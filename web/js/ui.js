@@ -649,6 +649,7 @@
     const [px, py] = LH.world.plotOf(x, y);
     if (UI.mode === 'land') {
       if (!LH.world.plotUnlocked(px, py)) openLand(px, py);
+      else if (RENDERERS.districts) { sfx('select'); openSheet('districts', { px, py }); }
       return;
     }
     // idle
@@ -1066,7 +1067,9 @@
       </div>
       ${evs.length ? `<div class="group"><h3>${t('events')}</h3>${evs.map(({ ev, left }) => `<div class="line"><span class="k">${L(ev.title)}</span><span class="v">${Math.ceil(left)}s</span>${ev.fix ? `<button class="btn" style="height:34px" data-fix="${ev.id}">${t('fixFor', { n: fmt(ev.fix) })}</button>` : ''}</div>`).join('')}</div>` : ''}
       <div class="group"><h3>${t('stats')}</h3>
-        ${row(t('population'), fmt(s.pop))}${row(t('buildings'), fmt(s.blist.filter((b) => LH.DEFS[b.id].cat !== 'roads').length))}${row(t('territories'), s.plots.size)}${row(t('earned'), fmt(s.stats.earned))}${row(t('day'), s.day)}</div>`;
+        ${row(t('population'), fmt(s.pop))}${row(t('buildings'), fmt(s.blist.filter((b) => LH.DEFS[b.id].cat !== 'roads').length))}${row(t('territories'), s.plots.size)}${row(t('earned'), fmt(s.stats.earned))}${row(t('day'), s.day)}</div>
+      ${RENDERERS.policies ? `<div class="actions two"><button class="btn dark" data-open="policies">${ic('flag')}${t('policies')}</button><button class="btn dark" data-open="districts">${ic('map')}${t('districts')}</button></div>` : ''}`;
+    body.querySelectorAll('[data-open]').forEach((el) => (el.onclick = () => { sfx('tap'); openSheet(el.dataset.open); }));
     body.querySelector('[data-x]').onclick = () => closeSheet();
     drawSpark(body.querySelector('.spark'), s.hist.gold);
     const rng = body.querySelector('[data-tax]');

@@ -12,7 +12,7 @@
   const listeners = {};
   G.on = (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); };
   // extension points for later content files (life.js): sec = every sim second, day = new day, load = after new/load
-  const hooks = (G.hooks = { sec: [], day: [], load: [] });
+  const hooks = (G.hooks = { sec: [], day: [], load: [], fx: [], upk: [] });
   G.emit = (ev, a, b) => emit(ev, a, b);
   function emit(ev, a, b) { (listeners[ev] || []).forEach((f) => f(a, b)); }
   const keyOf = (s) => (s === 'main' ? BASE_KEY : BASE_KEY + '.' + s);
@@ -147,7 +147,7 @@
   function serialize() {
     return JSON.stringify({
       v: 2, seed: st.seed, gold: st.gold, pop: st.pop, happy: st.happy, time: st.time, day: st.day, speed: st.speed, stage: st.stage,
-      plots: [...st.plots], cleared: [...st.cleared], b: st.blist.map((b) => [b.id, b.x, b.y, b.lv || 0, b.uid, Math.ceil(b.bt || 0), b.btT || 0, b.paid || 0]), nextUid: st.nextUid,
+      plots: [...st.plots], cleared: [...st.cleared], b: st.blist.map((b) => (b.paint ? [b.id, b.x, b.y, b.lv || 0, b.uid, Math.ceil(b.bt || 0), b.btT || 0, b.paid || 0, b.paint] : [b.id, b.x, b.y, b.lv || 0, b.uid, Math.ceil(b.bt || 0), b.btT || 0, b.paid || 0])), nextUid: st.nextUid,
       missions: st.missions, ach: st.ach, unlocks: [...st.unlocks], stats: Object.assign({}, st.stats, { biomes: [...st.stats.biomes], seasons: [...st.stats.seasons] }),
       tax: st.tax, simT: st.simT, nextEvent: st.nextEvent, events: st.events, hist: st.hist, net: st.econ.net || 0, lastSave: Date.now(),
       tutorial: st.tutorial, settings: st.settings, scenario: st.scenario, world: st.world, terra: [...st.terra], requests: st.requests, reqNext: st.reqNext,
@@ -209,7 +209,7 @@
     st.stats.biomes = new Set(ss.biomes || ['meadow']);
     st.stats.seasons = new Set(ss.seasons || ['spring']);
     st.album = new Set(d.album || []);
-    for (const [id, x, y, lv, uid, bt, btT, paid] of d.b || []) { if (!LH.DEFS[id]) continue; register({ id, x, y, lv, uid: uid || st.nextUid++, bt: bt || 0, btT: btT || 0, paid: paid || 0 }); }
+    for (const [id, x, y, lv, uid, bt, btT, paid, paint] of d.b || []) { if (!LH.DEFS[id]) continue; const nb = { id, x, y, lv, uid: uid || st.nextUid++, bt: bt || 0, btT: btT || 0, paid: paid || 0 }; if (paint && typeof paint === 'object') nb.paint = { w: paint.w, r: paint.r }; register(nb); }
     st.season = seasonOf(st.day);
     markDirty();
     step(true);
@@ -592,6 +592,8 @@
       const x = w.fx;
       if (x.rain) f.rain = 1; if (x.happy) f.happy += x.happy; if (x.farm) f.farm *= x.farm; if (x.beach) f.beach *= x.beach; if (x.tour) f.tour *= x.tour;
     }
+    // policies, traffic (city2.js / roads.js): { key: multiplier } and happy as a sum
+    for (const fn of G.hooks.fx) { const x = fn(st); if (!x) continue; for (const k in x) { if (k === 'happy') f.happy += x[k]; else if (k in f && k !== 'rain' && k !== 'waterStop') f[k] *= x[k]; } }
     return f;
   }
   // ---------- weather: a new sky every few hours, picked by season; snow settles and melts ----------
@@ -812,8 +814,11 @@
     const tourists = Math.round(attraction * 1.6 * tourMult);
     const stay = Math.min(tourists, beds);
     const tourInc = (stay * 2.2 + (tourists - stay) * 0.7) * fx.all * lvInc;
+    // policies (city2.js) and other running costs per minute
+    let xUpk = 0; for (const fn of hooks.upk) xUpk += fn(st) || 0;
+    upk += xUpk;
     const net = taxInc + shopInc + indInc + tourInc - upk;
-    st.econ = { taxInc, shopInc, indInc, tourInc, upk, net, pwS, pwU, waS, waU, pr, wr, jobs, workers, unemp, cap, staffing, agg, taxAdj, shortAdj, unempAdj: -unemp * 16, evAdj: fx.happy, hall,
+    st.econ = { taxInc, shopInc, indInc, tourInc, upk, net, pwS, pwU, waS, waU, pr, wr, jobs, workers, unemp, cap, staffing, agg, taxAdj, shortAdj, unempAdj: -unemp * 16, evAdj: fx.happy, hall, xUpk,
       seasonAdj, chains, port, exported, exportMult, tourists, beds, attraction, rp, lines: valid.length, lineHomes: lineHomes.size };
     if (!silent) {
       st.gold += net / 60;
