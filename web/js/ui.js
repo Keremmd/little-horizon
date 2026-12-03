@@ -480,7 +480,7 @@
     sub.className = 'psub';
     if (UI.mode === 'place' || UI.mode === 'move') {
       const def = UI.mode === 'move' ? LH.DEFS[UI.moving.id] : UI.def;
-      bar.querySelector('.pthumb').src = R().thumb(def.id, UI.mode === 'move' ? UI.moving.lv : 0);
+      bar.querySelector('.pthumb').style.backgroundImage = `url("${R().thumb(def.id, UI.mode === 'move' ? UI.moving.lv : 0)}")`;
       bar.querySelector('.ptitle').innerHTML = `${L(def.name)} ${UI.mode === 'move' ? '' : `${coin}${fmt(G().costOf(def))}`}`;
       const g = R().ghost;
       if (def.quick && UI.mode === 'place') {
@@ -497,7 +497,7 @@
         } else { sub.textContent = t('tapToPlace'); ok.disabled = true; }
       }
     } else if (UI.mode === 'bulldoze') {
-      bar.querySelector('.pthumb').src = R().thumb('road', 0);
+      bar.querySelector('.pthumb').style.backgroundImage = `url("${R().thumb('road', 0)}")`;
       bar.querySelector('.ptitle').innerHTML = `${ic('trash')} ${t('bulldoze')}`;
       const b = UI.bdTarget;
       if (b) {
@@ -506,13 +506,13 @@
       } else { sub.textContent = t('bulldozeHint'); ok.hidden = false; ok.disabled = false; ok.querySelector('span').textContent = t('done'); }
     } else if (UI.mode === 'line') {
       const d = UI.lineDraft || [];
-      bar.querySelector('.pthumb').src = R().thumb('busstop', 0);
+      bar.querySelector('.pthumb').style.backgroundImage = `url("${R().thumb('busstop', 0)}")`;
       bar.querySelector('.ptitle').innerHTML = `${ic('road')} ${t('newLine')}`;
       sub.textContent = d.length ? `${t('lineStops', { n: d.length })} · ${t('lineHint')}` : t('lineHint');
       if (d.length >= 2) sub.classList.add('good');
       ok.hidden = false; ok.disabled = false; ok.querySelector('span').textContent = t('done');
     } else if (UI.mode === 'land') {
-      bar.querySelector('.pthumb').src = R().thumb('tree', 0);
+      bar.querySelector('.pthumb').style.backgroundImage = `url("${R().thumb('tree', 0)}")`;
       bar.querySelector('.ptitle').innerHTML = `${ic('map')} ${t('buyLand')}`;
       sub.textContent = t('landHint');
       ok.hidden = false; ok.disabled = false; ok.querySelector('span').textContent = t('done');

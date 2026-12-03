@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "web/index.html"
+        ],
+        "createdAt": "2026-12-03T20:11:06.091Z",
+        "reason": "Claude: the only looping animation is #coach, a 4px vertical bob on the one-time onboarding hint, already off under prefers-reduced-motion"
+      }
+    ]
+  }
+}
