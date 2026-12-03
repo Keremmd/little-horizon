@@ -44,6 +44,7 @@
     coin: '<circle cx="12" cy="12" r="8.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="5" stroke="#fff" stroke-width="1.6" opacity=".6"/>',
     key: '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7M12 17v.4"/>',
     mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4.5 7.5l7.5 5.5 7.5-5.5"/>',
     link: '<path d="M14 5h5v5M19 5l-8 8M17 14v4a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 5 18V8.5A1.5 1.5 0 0 1 6.5 7H10"/>',
     heart: '<path d="M12 19.5s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z"/>',
@@ -1175,10 +1176,12 @@
       <p class="hint" data-newhint hidden>${t(G().isFree() ? 'newHintFree' : 'newHint')}</p></div>` : ''}
       <button class="about-row" data-shop>${ic('star')}<span><b>${t('shop')}</b><small>${LH.iap && LH.iap.isFounder() ? t('founderPack') + ' · ' + t('owned') : t('buyGold') + ' · ' + t('founderPack')}</small></span><i class="chev">›</i></button>
       <button class="about-row" data-restore>${ic('up')}<span><b>${t(LH.iap && LH.iap.restoring ? 'restoring' : 'restore')}</b></span></button>
+      <button class="about-row" data-guide>${ic('help')}<span><b>${t('howTo')}</b><small>${t('howToSub')}</small></span><i class="chev">›</i></button>
       <button class="about-row" data-about>${ic('info')}<span><b>${t('about')}</b><small>${t('version', { v: appVersion() })} · ${LH.ABOUT ? LH.ABOUT.dev : ''}</small></span><i class="chev">›</i></button>
       <p class="empty">Little Horizon · ${t('credits')}</p>`;
     body.querySelector('[data-x]').onclick = () => closeSheet();
     body.querySelector('[data-about]').onclick = () => { sfx('tap'); openSheet('about'); };
+    body.querySelector('[data-guide]').onclick = () => { sfx('tap'); openSheet('guide'); };
     body.querySelector('[data-music]').oninput = (e) => { st.music = e.target.value / 100; LH.audio.setMusic(st.music); };
     body.querySelector('[data-sfx]').oninput = (e) => { st.sfx = e.target.value / 100; LH.audio.setSfx(st.sfx); };
     body.querySelector('[data-sfx]').onchange = () => sfx('coin');
@@ -1545,6 +1548,7 @@
     $('#mAch').onclick = () => { if (!S()) { if (!G().load()) G().newGame(); } UI.mTab = 'ach'; openSheet('missions'); };
     $('#mSet').onclick = () => openSheet('settings');
     $('#mAbout').onclick = () => { sfx('tap'); openSheet('about'); };
+    $('#mGuide').onclick = () => { sfx('tap'); openSheet('guide'); };
     $('#mScen').onclick = () => { if (LH.audio) LH.audio.unlock(); openSheet('scenarios'); };
     $$('.langs button').forEach((b) => (b.onclick = () => setLang(b.dataset.lang)));
 
