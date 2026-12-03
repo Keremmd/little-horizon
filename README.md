@@ -32,7 +32,7 @@ There are no timers to chase and no ads, and the game never needs the internet.
 ## Features
 
 **Build**
-- 127 buildings in 11 tabs: homes, shops, industry, services, nature, decor, landmarks, a waterfront with 18 builds, mountain lodges and more, plus 13 souvenir, cup and pack pieces.
+- 134 buildings in 11 tabs: homes, shops, industry, services, nature, decor, 10 landmarks, sports grounds (basketball court, football pitch, two stadiums), a waterfront with 18 builds, mountain lodges and more, plus 13 souvenir, cup and pack pieces.
 - Every upgrade changes how a building looks.
 - Drag to draw roads and paths. Bridges stand on real piers and rise over the water.
 - Reshape the land with terraform tools and buy new territories as the map expands into sea, forest, lakes and hills.
@@ -47,7 +47,7 @@ There are no timers to chase and no ads, and the game never needs the internet.
 
 **Grow**
 - 7 stages, from Hamlet to Horizon City.
-- 97 missions, 76 achievements, 25 research projects and an endless city level.
+- 104 missions, 78 achievements, 25 research projects and an endless city level.
 - Production chains (wheat → flour, grapes → wine, fish → cans, wood → furniture), a daily market and a trade port.
 - Tourism, citizen requests and calm events such as a lost cat or a small fire.
 - Two-way events where every choice has a price: hire a guide, risk the storm, sell the catch or throw a fish fest.

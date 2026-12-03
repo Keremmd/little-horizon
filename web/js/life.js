@@ -21,7 +21,7 @@
   // buildings: souvenirs, the weekly cup, the cosmetic packs and the supporter flag
   // ======================================================================================
   const D = LH.DEF_LIST;
-  function B(id, cat, o) { o.id = id; o.cat = cat; o.size = o.size || 1; o.stage = o.stage || 0; o.unlockHidden = true; D.push(o); LH.DEFS[id] = o; return o; }
+  function B(id, cat, o) { if (LH.DEFS[id]) throw new Error('duplicate building id ' + id); o.id = id; o.cat = cat; o.size = o.size || 1; o.stage = o.stage || 0; o.unlockHidden = true; D.push(o); LH.DEFS[id] = o; return o; }
   const { box, cyl, rect, tree, P, C } = LH.ART_KIT;
   const A = LH.ART;
 
@@ -81,6 +81,92 @@
   ['bluedome', 'whitehouse', 'whitemill', 'olivegrove'].forEach((id) => (LH.DEFS[id].lockLabel = N('Coast Pack', 'Kıyı Paketi')));
   ['xmasfir', 'snowfamily', 'sleigh', 'gingerhouse'].forEach((id) => (LH.DEFS[id].lockLabel = N('Winter Tale', 'Kış Masalı')));
   LH.DEFS.supflag.lockLabel = N('Supporter', 'Destekçi');
+
+  // ======================================================================================
+  // sports grounds and four more landmarks (these count in the Guide like any building)
+  // ======================================================================================
+  function B2(id, cat, o) { if (LH.DEFS[id]) throw new Error('duplicate building id ' + id); o.id = id; o.cat = cat; o.size = o.size || 1; o.stage = o.stage || 0; D.push(o); LH.DEFS[id] = o; return o; }
+  const LM = (o) => Object.assign(o, { tab: 'landmark', unique: true, size: 2 });
+  B2('bball', 'services', { stage: 0, cost: 260, svc: 'sports', name: N('Basketball Court', 'Basketbol Sahası'), desc: N('Two hoops and a game every evening.', 'İki pota ve her akşam bir maç.'),
+    lv: [{ jobs: 1, upk: 6, hap: { r: 4, v: 5 } }, { jobs: 1, upk: 8, up: 400, hap: { r: 5, v: 6 } }] });
+  B2('pitch', 'services', { stage: 1, size: 2, cost: 950, svc: 'sports', name: N('Football Pitch', 'Futbol Sahası'), desc: N('Striped grass, two goals and a Sunday league.', 'Çizgili çim, iki kale ve pazar ligi.'),
+    lv: [{ jobs: 2, upk: 14, hap: { r: 6, v: 7 } }, { jobs: 3, upk: 20, pw: 2, up: 1400, hap: { r: 7, v: 9 } }] });
+  B2('citystadium', 'services', { stage: 3, size: 2, cost: 9000, svc: 'sports', tour: 12, name: N('City Stadium', 'Şehir Stadyumu'), desc: N('Stands on both sides and floodlights for night matches.', 'İki yanda tribünler, gece maçları için projektörler.'),
+    lv: [{ jobs: 16, upk: 110, pw: 6, wa: 4, hap: { r: 9, v: 11 } }, { jobs: 22, upk: 140, pw: 8, wa: 5, up: 12000, hap: { r: 10, v: 13 } }] });
+  if (LH.DEFS.stadium) { LH.DEFS.stadium.name = N('Olympic Stadium', 'Olimpiyat Stadyumu'); LH.DEFS.stadium.desc = N('A bowl for sixty thousand. Match days fill the whole city with noise.', 'Altmış bin kişilik bir kase. Maç günleri bütün şehri coşturur.'); }
+  B2('aqueduct', 'decor', LM({ stage: 1, cost: 3500, btime: 70, tour: 18, perk: { farm: 1.15 }, name: N('Aqueduct', 'Su Kemeri'),
+    desc: N('Stone arches carry water to the fields. Farms +15% income.', 'Taş kemerler suyu tarlalara taşır. Çiftlikler +%15 gelir.'), lv: [{ hap: { r: 6, v: 9 } }] }));
+  B2('grandbazaar', 'decor', LM({ stage: 3, cost: 16000, btime: 120, tour: 45, perk: { shop: 1.12 }, name: N('Grand Bazaar', 'Büyük Çarşı'),
+    desc: N('Domed halls full of lamps, spices and carpets. Shops +12%.', 'Lambalar, baharatlar ve halılarla dolu kubbeli salonlar. Dükkânlar +%12.'), lv: [{ hap: { r: 8, v: 11 } }] }));
+  B2('cablecar', 'decor', LM({ stage: 4, cost: 26000, btime: 140, tour: 70, perk: { tour: 1.2, happy: 1 }, name: N('Cable Car', 'Teleferik'),
+    desc: N('Cabins glide up to a lookout tower. Tourism +20%, +1 happiness.', 'Kabinler seyir kulesine süzülür. Turizm +%20, +1 mutluluk.'), lv: [{ hap: { r: 9, v: 12 } }] }));
+  B2('spaceport', 'decor', LM({ stage: 6, cost: 150000, btime: 220, tour: 150, perk: { tour: 1.15, happy: 2 }, name: N('Space Port', 'Uzay Üssü'),
+    desc: N('A white rocket on the pad, ready for the stars. Tourism +15%, +2 happiness.', 'Rampada yıldızlara hazır beyaz bir roket. Turizm +%15, +2 mutluluk.'), lv: [{ hap: { r: 11, v: 15 } }] }));
+
+  A.bball = (lv) => [rect(.04, .04, .92, .92, lv ? '#4f7fae' : '#c9784f'), rect(.12, .12, .76, .76, lv ? '#5c8fbf' : '#d9895e'),
+    P('lines', { u0: .12, u1: .88, v0: .12, v1: .88, n: 2, c: '#f3f1ea' }), rect(.12, .47, .76, .03, '#f3f1ea', { z: 0.35 }),
+    box(.48, .1, .04, .04, 15, '#7b8085'), box(.4, .13, .2, .03, 6, '#f6f4ef', { z: 13 }), cyl(.5, .2, .05, 1, '#e0673c', { z: 12 }),
+    box(.48, .86, .04, .04, 15, '#7b8085'), box(.4, .84, .2, .03, 6, '#f6f4ef', { z: 13 }), cyl(.5, .8, .05, 1, '#e0673c', { z: 12 }),
+    ...(lv ? [P('lamp', { u: .06, v: .06, h: 22 }), P('lamp', { u: .94, v: .94, h: 22 })] : [])];
+  const pitchBase = (u0, v0, u1, v1) => {
+    const out = [], n = 6, w = (u1 - u0) / n;
+    for (let i = 0; i < n; i++) out.push(rect(u0 + i * w, v0, w, v1 - v0, i % 2 ? '#86b86a' : '#93c477'));
+    const lc = '#f6f4ef', t = 0.025, z = { z: 0.4 };
+    out.push(rect(u0, v0, u1 - u0, t, lc, z), rect(u0, v1 - t, u1 - u0, t, lc, z), rect(u0, v0, t, v1 - v0, lc, z), rect(u1 - t, v0, t, v1 - v0, lc, z),
+      rect((u0 + u1) / 2 - t / 2, v0, t, v1 - v0, lc, z), P('disc', { u: (u0 + u1) / 2, v: (v0 + v1) / 2, r: .16, c: '#8cbd70' }));
+    const vm = (v0 + v1) / 2;
+    out.push(rect(u0, vm - 0.24, 0.16, 0.48, '#9ccb80', z), rect(u1 - 0.16, vm - 0.24, 0.16, 0.48, '#9ccb80', z));
+    // goals: two posts and a crossbar at each end
+    for (const gu of [u0 - 0.015, u1 - 0.015]) out.push(box(gu, vm - 0.13, 0.03, 0.03, 6, '#ffffff'), box(gu, vm + 0.1, 0.03, 0.03, 6, '#ffffff'), box(gu, vm - 0.13, 0.03, 0.26, 1.2, '#ffffff', { z: 6, roof: { t: 'flat', c: '#ffffff' } }));
+    return out;
+  };
+  A.pitch = (lv) => [rect(.02, .02, 1.96, 1.96, '#a6cc86'), ...pitchBase(.18, .22, 1.82, 1.66),
+    box(.3, 1.74, 1.4, .18, 4, '#d9d2c1', { roof: { t: 'flat', c: '#cfc6b4' } }), ...(lv ? [box(.3, 1.82, 1.4, .1, 8, '#7ea6c9', { roof: { t: 'flat', c: '#6f97ba' } }), P('lamp', { u: .08, v: .08, h: 30 }), P('lamp', { u: 1.92, v: .08, h: 30 })] : []),
+];
+  A.citystadium = (lv) => [rect(.02, .02, 1.96, 1.96, '#d6d0c4'), ...pitchBase(.34, .4, 1.66, 1.5),
+    box(.1, .08, 1.8, .26, lv ? 20 : 15, '#ece6d8', { roof: { t: 'flat', c: lv ? '#7ea6c9' : '#e58f7a' } }), box(.1, .08, 1.8, .12, lv ? 26 : 20, '#e2dbcb', { roof: { t: 'flat', c: lv ? '#6f97ba' : '#d9705f' } }),
+    box(.1, 1.6, 1.8, .3, lv ? 18 : 12, '#ece6d8', { roof: { t: 'flat', c: lv ? '#7ea6c9' : '#e58f7a' } }),
+    box(.06, .06, .05, .05, 48, C.steel), box(1.89, .06, .05, .05, 48, C.steel), box(.06, 1.89, .05, .05, 48, C.steel), box(1.89, 1.89, .05, .05, 48, C.steel),
+    cyl(.085, .085, .08, 3, '#fff2c4', { z: 48, glow: 1 }), cyl(1.915, .085, .08, 3, '#fff2c4', { z: 48, glow: 1 }), cyl(.085, 1.915, .08, 3, '#fff2c4', { z: 48, glow: 1 }), cyl(1.915, 1.915, .08, 3, '#fff2c4', { z: 48, glow: 1 }),
+    P('flag', { u: 1, v: .1, z: lv ? 26 : 20, h: 14, c: '#e58f7a' })];
+  A.aqueduct = () => {
+    const out = [rect(.02, .02, 1.96, 1.96, C.lawn), P('path', { pts: [[.02, .9], [1.98, .9], [1.98, 1.1], [.02, 1.1]] }), tree(.3, .3, .55, 'oak'), tree(1.7, .35, .5, 'oak')];
+    for (let i = 0; i < 6; i++) out.push(box(.1 + i * .33, .9, .1, .2, 26, '#d8c9a8', { roof: { t: 'flat', c: '#cbbb98' } }));
+    out.push(box(.06, .88, 1.88, .24, 7, '#d8c9a8', { z: 26, roof: { t: 'flat', c: '#cbbb98' } }), rect(.08, .95, 1.84, .1, C.water, { z: 33.2 }),
+      box(.06, .88, 1.88, .03, 2, '#c8b893', { z: 33 }), box(.06, 1.09, 1.88, .03, 2, '#c8b893', { z: 33 }),
+      tree(.4, 1.6, .5, 'oak'), tree(1.6, 1.7, .55, 'cherry'), rect(.9, 1.3, .3, .5, '#c7b07a'));
+    return out;
+  };
+  A.grandbazaar = () => {
+    const out = [rect(.02, .02, 1.96, 1.96, '#e4d8c0'), box(.15, .2, 1.7, 1.3, 18, '#e9dcc0', { roof: { t: 'flat', c: '#ddcfb2' }, win: { r: 1, n: 6, m: 1 }, door: 1 })];
+    for (const [u, v, r] of [[.5, .55, .22], [1, .55, .22], [1.5, .55, .22], [.5, 1.15, .22], [1, 1.15, .3], [1.5, 1.15, .22]]) out.push(cyl(u, v, r, 3, '#b9a37a', { z: 18 }), cyl(u, v, r * .8, 3, '#c8b38a', { z: 21 }), cyl(u, v, r * .5, 3, '#d4c09a', { z: 24 }), cyl(u, v, .03, 4, '#d8b14a', { z: 27 }));
+    out.push(cyl(1.82, .3, .1, 46, '#efe5d0', { top: 8, topc: '#b9a37a' }), P('umb', { u: .4, v: 1.75, c: '#c96a5b' }), P('umb', { u: .9, v: 1.8, c: '#e8c873' }), P('umb', { u: 1.4, v: 1.75, c: '#7ea6c9' }),
+      box(.3, 1.62, .2, .14, 4, '#b38b62'), box(1.25, 1.62, .2, .14, 4, '#b38b62'), P('lights', { u0: .2, u1: 1.8, v: 1.55, z: 16 }));
+    return out;
+  };
+  A.cablecar = () => [rect(.02, .02, 1.96, 1.96, C.lawn), rect(1.3, .1, .6, .6, '#bfb6a5'),
+    box(.15, 1.4, .45, .42, 14, '#e8e1d2', { roof: { t: 'gable', h: 8, c: '#c96a5b' }, win: { r: 1, n: 2, m: 1 }, door: 1 }),
+    box(1.4, .2, .4, .4, 40, '#e8e1d2', { roof: { t: 'pyr', h: 10, c: '#c96a5b' }, win: { r: 3, n: 1, m: 2 } }), box(1.36, .16, .48, .48, 3, '#d9d2c1', { z: 40, roof: { t: 'flat' } }),
+    box(.95, .95, .06, .06, 30, C.steel), P('gondola', { u0: .38, v0: 1.6, z0: 16, u1: 1.6, v1: .4, z1: 42 }), tree(.3, .3, .6, 'pine'), tree(.7, .2, .5, 'pine'), tree(1.7, 1.6, .55, 'pine'), tree(1.3, 1.8, .5, 'pine')];
+  A.spaceport = () => [rect(.02, .02, 1.96, 1.96, '#cfd2d4'), P('disc', { u: 1, v: 1, r: .55, c: '#9aa0a5' }),
+    box(.08, 1.45, .6, .45, 14, '#eef0f1', { roof: { t: 'flat', c: '#dfe3e6' }, win: { r: 1, n: 3, m: 1 }, door: 1 }), cyl(.4, .4, .22, 3, '#eef0f1', { z: 0 }), cyl(.4, .4, .2, 2, '#c9ced2', { z: 3, top: 4, topc: '#dfe3e6' }),
+    box(1.32, .78, .12, .12, 92, '#d9584a'), box(1.2, .9, .14, .05, 3, '#d9584a', { z: 70 }), box(1.2, .9, .14, .05, 3, '#d9584a', { z: 45 }),
+    cyl(1, 1, .16, 70, '#f4f5f6', { z: 6, bands: '#d9584a' }), cyl(1, 1, .16, 2, '#22252a', { z: 50 }), cyl(1, 1, .16, 1, '#f4f5f6', { z: 76, top: 20, topc: '#d9584a' }),
+    cyl(.86, 1.12, .06, 14, '#f4f5f6', { z: 6, top: 5, topc: '#d9584a' }), cyl(1.14, .88, .06, 14, '#f4f5f6', { z: 6, top: 5, topc: '#d9584a' }), P('flag', { u: .2, v: 1.5, z: 14, h: 16, c: '#7ea6c9' })];
+
+  {
+    const MS = (stage, id, g, title, reward) => LH.MISSIONS.push(Object.assign({ stage, req: false, title }, g, { of: g.id, id, reward }));
+    MS(0, 'l0a', { t: 'count', id: 'bball', n: 1 }, N('Build a basketball court', 'Bir basketbol sahası yap'), { gold: 200 });
+    MS(1, 'l1a', { t: 'count', id: 'pitch', n: 1 }, N('Open a football pitch', 'Bir futbol sahası aç'), { gold: 600 });
+    MS(1, 'l1b', { t: 'count', id: 'aqueduct', n: 1 }, N('Build the Aqueduct', 'Su Kemerini inşa et'), { gold: 1500 });
+    MS(3, 'l3a', { t: 'count', id: 'citystadium', n: 1 }, N('Build the City Stadium', 'Şehir Stadyumunu inşa et'), { gold: 5000 });
+    MS(3, 'l3b', { t: 'count', id: 'grandbazaar', n: 1 }, N('Build the Grand Bazaar', 'Büyük Çarşıyı inşa et'), { gold: 8000 });
+    MS(4, 'l4a', { t: 'count', id: 'cablecar', n: 1 }, N('Build the Cable Car', 'Teleferiği inşa et'), { gold: 12000 });
+    MS(6, 'l6a', { t: 'count', id: 'spaceport', n: 1 }, N('Build the Space Port', 'Uzay Üssünü inşa et'), { gold: 60000 });
+    const AC = (id, icon, g, title, reward) => LH.ACHIEVEMENTS.push(Object.assign({ icon, title }, g, { of: g.id, id, reward }));
+    AC('lm10', 'star', { t: 'tab', tab: 'landmark', n: 10 }, N('Every landmark: all ten', 'Bütün simge yapılar: onu da'), { gold: 150000 });
+    AC('sports3', 'trophy', { t: 'count', id: 'pitch', n: 3 }, N('Football town: 3 pitches', 'Futbol kasabası: 3 saha'), { gold: 1500 });
+  }
 
   // ======================================================================================
   // two-way events (every option is shown with its price)
