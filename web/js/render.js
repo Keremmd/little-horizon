@@ -897,6 +897,20 @@
         void x0; void y0;
         return;
       }
+      case 'wwheel': {
+        // a water wheel in the plane facing +u: paddles turn with the stream
+        const c0 = P(p.u, p.v, p.z * ZS), R0 = p.r, rz = p.r * 36 * ZS, a0 = -T * 0.9;
+        const pt = (a, k) => { const q = P(p.u, p.v + Math.cos(a) * R0 * k, (p.z * ZS) + Math.sin(a) * rz * k); return [OX + q[0], OY + q[1]]; };
+        ctx.strokeStyle = C('#6f5a43'); ctx.lineWidth = 1.6 * ZS;
+        ctx.beginPath(); for (let i = 0; i <= 24; i++) { const [x, y] = pt((i / 24) * Math.PI * 2, 1); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke();
+        ctx.lineWidth = 0.9 * ZS; ctx.beginPath();
+        for (let i = 0; i < 8; i++) { const a = a0 + (i / 8) * Math.PI * 2, [x, y] = pt(a, 1); ctx.moveTo(OX + c0[0], OY + c0[1]); ctx.lineTo(x, y); }
+        ctx.stroke();
+        ctx.fillStyle = C('#8a6a48');
+        for (let i = 0; i < 8; i++) { const a = a0 + (i / 8) * Math.PI * 2, [x, y] = pt(a, 1.08); ctx.fillRect(x - 1.6 * ZS, y - 1.2 * ZS, 3.2 * ZS, 2.4 * ZS); }
+        if (SNOW < 0.5) { ctx.fillStyle = 'rgba(255,255,255,0.7)'; const [x, y] = pt(-Math.PI * 0.5, 1); for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x + Math.sin(T * 6 + i * 2) * 3, y + 1 + i * 0.8, 0.9, 0, 7); ctx.fill(); } }
+        return;
+      }
       case 'wheel': {
         const [x, y] = P(p.u, p.v, p.z * ZS);
         const cx = OX + x, cy = OY + y, r = p.r * ZS;
@@ -1154,7 +1168,8 @@
     const st = LH.state;
     if (!st) return;
     const roads = st.roadList || [];
-    const targetCars = Math.min(70, Math.floor(roads.length * 0.25 + st.pop / 30));
+    const jam = (LH.traffic && !st.demo && LH.traffic.level) || 0;
+    const targetCars = Math.min(96, Math.floor((roads.length * 0.25 + st.pop / 30) * (1 + 0.8 * jam)));
     if (cars.length < targetCars && roads.length && Math.random() < 0.3) {
       const r = roads[Math.floor(Math.random() * roads.length)];
       const opts = DIRS.map((d, i) => i).filter((i) => roadAt(r.x + DIRS[i][0], r.y + DIRS[i][1]));
@@ -1164,9 +1179,32 @@
     }
     if (cars.length > targetCars + 4) cars.pop();
     const sp = dt * (st.speed || 1) * (st.paused ? 0 : 1);
+    // queues: a car keeps its distance to the one in front in the same lane, waits at red lights,
+    // and crawls on busy roads (traffic from roads.js)
+    const lanes = new Map(), entering = new Map();
+    for (const c of cars) {
+      const k = c.x + ',' + c.y + ',' + c.d + ',' + (c.din != null ? c.din : c.d);
+      (lanes.get(k) || lanes.set(k, []).get(k)).push(c);
+      const k2 = c.x + ',' + c.y + ',' + (c.din != null ? c.din : c.d);
+      if (c.p < 0.35) entering.set(k2, Math.min(entering.get(k2) == null ? 1 : entering.get(k2), c.p));
+    }
+    const green = Math.floor(T / 5) % 2;
     for (let i = cars.length - 1; i >= 0; i--) {
       const c = cars[i];
-      c.p += c.sp * sp;
+      const load = LH.traffic && !st.demo ? LH.traffic.loadAt(c.x, c.y) : 0;
+      let np = c.p + c.sp * sp * (1 - 0.6 * load);
+      if (sp > 0 && (c.wait || 0) < 6) {
+        const k = c.x + ',' + c.y + ',' + c.d + ',' + (c.din != null ? c.din : c.d);
+        for (const o of lanes.get(k) || []) if (o !== c && o.p > c.p && np > o.p - 0.34) np = Math.max(c.p, o.p - 0.34);
+        if (np >= 1) {
+          const nx = c.x + DIRS[c.d][0], ny = c.y + DIRS[c.d][1];
+          const nb = LH.game.at(nx, ny);
+          const ahead = entering.get(nx + ',' + ny + ',' + c.d);
+          if ((nb && nb.id === 'signal' && c.d % 2 !== green) || (ahead != null && ahead < 0.3)) np = Math.max(c.p, 0.995);
+        }
+        c.wait = np - c.p < 0.0005 ? (c.wait || 0) + sp : 0;
+      } else if (sp > 0) c.wait = Math.max(0, (c.wait || 0) - sp * 3);
+      c.p = np;
       if (!roadAt(c.x, c.y)) { cars.splice(i, 1); continue; }
       if (c.p >= 1) {
         c.x += DIRS[c.d][0]; c.y += DIRS[c.d][1]; c.p -= 1;
@@ -1202,9 +1240,115 @@
       if (!walkAt(w.x, w.y)) walkers.splice(i, 1);
     }
   }
+  // ---------- trains: back and forth between two stations joined by rail ----------
+  const trains = new Map();
+  let railNet = null, railTick = 0;
+  function updateTrains(dt) {
+    const st = LH.state;
+    if (!st || !LH.rail || R.menuMode) { trains.clear(); return; }
+    if (!railNet || ++railTick % 30 === 0) railNet = LH.rail.network(st);
+    const sp = dt * (st.speed || 1) * (st.paused ? 0 : 1), live = new Set();
+    for (const r of railNet.routes) {
+      live.add(r.id);
+      let tr = trains.get(r.id);
+      if (!tr || tr.path !== r.path) { tr = { path: r.path, s: 0, dir: 1, wait: 1 + Math.random() * 2 }; trains.set(r.id, tr); }
+      const n = r.path.length - 1;
+      if (tr.wait > 0) { tr.wait -= sp; continue; }
+      // ease in and out of the stations
+      const edge = tr.dir > 0 ? n - tr.s : tr.s;
+      tr.s += tr.dir * sp * Math.max(0.35, Math.min(1.7, 0.35 + edge * 0.7, 0.35 + (tr.dir > 0 ? tr.s : n - tr.s) * 0.7));
+      if (tr.s >= n) { tr.s = n; tr.dir = -1; tr.wait = 3; } else if (tr.s <= 0) { tr.s = 0; tr.dir = 1; tr.wait = 3; }
+    }
+    for (const k of [...trains.keys()]) if (!live.has(k)) trains.delete(k);
+  }
+  function trainPos(path, s) {
+    const n = path.length - 1;
+    s = Math.max(0, Math.min(n, s));
+    const i = Math.min(n - 1, Math.floor(s)), f = s - i, a = path[i], b = path[i + 1];
+    return [a[0] + 0.5 + (b[0] - a[0]) * f, a[1] + 0.5 + (b[1] - a[1]) * f, b[0] !== a[0] ? 0 : 1];
+  }
+  function trainObjs(objs) {
+    for (const tr of trains.values()) {
+      const n = tr.path.length - 1, cars = Math.max(1, Math.min(3, Math.floor(n / 0.8) + 1));
+      for (let i = 0; i < cars; i++) {
+        const [u, v, ax] = trainPos(tr.path, tr.s - tr.dir * i * 0.78);
+        if (isTunnelT(Math.floor(u), Math.floor(v))) continue;
+        objs.push({ d: u + v + 0.05, k: 15, u, v, ax, loco: i === 0, dir: tr.dir });
+      }
+    }
+  }
+  function drawTrainCar(o) {
+    OX = 0; OY = 0; ZS = 1;
+    const L = 0.68, Wd2 = 0.26, w = o.ax === 0 ? L : Wd2, d = o.ax === 0 ? Wd2 : L;
+    const u = o.u - w / 2, v = o.v - d / 2;
+    const body = o.loco ? '#c96a5b' : '#efe5d3', roof = o.loco ? '#9b4f44' : '#7e8c99';
+    drawBox({ u, v, w, d, h: 3.2, c: body, roof: { t: 'flat', c: body }, nosnow: 1 });
+    drawBox({ u, v, w, d, z: 3.2, h: 1.8, c: o.loco ? '#e9e4d8' : '#a9c3d1', roof: { t: 'flat', c: body }, nosnow: 1 });
+    drawBox({ u, v, w, d, z: 5, h: 1.2, c: body, roof: { t: 'flat', c: roof } });
+    if (o.loco && env.night > 0.35) {
+      const f = o.dir > 0 ? 1 : -1, [x, y] = P(o.u + (o.ax === 0 ? f * L / 2 : 0), o.v + (o.ax === 1 ? f * L / 2 : 0), 3);
+      lights.push([x, y, 16, '255,240,200', 0.55 * env.night]);
+    }
+    if (env.night > 0.35 && !o.loco) { const [x, y] = P(o.u, o.v, 4); lights.push([x, y, 10, '255,225,160', 0.3 * env.night]); }
+  }
+  // tunnel: a mound of rock (or grassy hill) over the road, joined with tunnel tiles next to it; portals where a road goes in
+  function drawTunnel(b, solo) {
+    const x = b.x, y = b.y, Wo = Wd();
+    const rock = solo || Wo.typeAt(x, y) === Wo.T.ROCK;
+    const nb = solo ? [0, 0, 0, 0] : conn(x, y, isTunnelT), rd = solo ? [1, 0, 1, 0] : conn(x, y, isRoadT);
+    const H = rock ? 15 : 11, ins = nb.map((q) => (q ? 0 : 0.2));
+    const u0 = ins[2], u1 = 1 - ins[0], v0 = ins[3], v1 = 1 - ins[1];
+    if (!solo) { const o = P(x, y, 0); OX = o[0]; OY = o[1]; }
+    ZS = 1;
+    const side = rock ? '#b3ad9f' : '#9fb07f', top = rock ? '#c9c3b5' : '#b3c78c';
+    const snowTop = (hex) => C(SNOW > 0 ? mixHex(hex, '#eef2f3', 0.75 * SNOW) : hex);
+    if (!nb[2]) poly([[0, 0, 0], [0, 1, 0], [u0, v1, H], [u0, v0, H]], C(side, 0.06));
+    if (!nb[3]) poly([[0, 0, 0], [1, 0, 0], [u1, v0, H], [u0, v0, H]], C(side, 0.09));
+    if (!nb[0]) poly([[1, 0, 0], [1, 1, 0], [u1, v1, H], [u1, v0, H]], C(side, -0.14));
+    if (!nb[1]) poly([[0, 1, 0], [1, 1, 0], [u1, v1, H], [u0, v1, H]], C(side, -0.03));
+    poly([[u0, v0, H], [u1, v0, H], [u1, v1, H], [u0, v1, H]], snowTop(top));
+    const hp = 7.5;
+    if (rd[0] && !nb[0]) {
+      const ua = 1 - (1 - u1) * (hp / H), ub = 1 - (1 - u1) * ((hp + 3) / H);
+      poly([[1, 0.27, 0], [1, 0.73, 0], [ua, 0.73, hp], [ub, 0.5, hp + 3], [ua, 0.27, hp]], C('#d9d3c6', -0.1));
+      poly([[1, 0.32, 0], [1, 0.68, 0], [ua + 0.01, 0.68, hp - 1], [ub + 0.01, 0.5, hp + 1.6], [ua + 0.01, 0.32, hp - 1]], '#34332f');
+    }
+    if (rd[1] && !nb[1]) {
+      const va = 1 - (1 - v1) * (hp / H), vb = 1 - (1 - v1) * ((hp + 3) / H);
+      poly([[0.27, 1, 0], [0.73, 1, 0], [0.73, va, hp], [0.5, vb, hp + 3], [0.27, va, hp]], C('#d9d3c6', -0.02));
+      poly([[0.32, 1, 0], [0.68, 1, 0], [0.68, va + 0.01, hp - 1], [0.5, vb + 0.01, hp + 1.6], [0.32, va + 0.01, hp - 1]], '#34332f');
+    }
+    if (!rock && Wo.hash(x, y, 61) < 0.45 && cam.z > 0.4) { const [tx, ty] = P(0.5, 0.5, H); drawTreeAt(OX + tx, OY + ty, 0.36, Wo.hash(x, y, 62) < 0.5 ? 'pine' : 'oak', Math.sin(T * 1.3 + x) * 0.6, cam.z < 0.42); }
+    if (!solo) { OX = 0; OY = 0; }
+  }
+  // traffic lights on the four corners of a junction; the u-road and the v-road take turns
+  function drawSignal(b) {
+    const green = Math.floor(T / 5) % 2, amber = T % 5 > 4.3;
+    for (const [u, v, ax] of [[0.1, 0.1, 0], [0.9, 0.1, 1], [0.1, 0.9, 1], [0.9, 0.9, 0]]) {
+      const [x0, y0] = P(b.x + u, b.y + v, 0), [x1, y1] = P(b.x + u, b.y + v, 15);
+      ctx.strokeStyle = C('#55606b'); ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.fillStyle = C('#3c3f44'); ctx.fillRect(x1 - 1.6, y1 - 6, 3.2, 6.5);
+      const go = ax === green, col = go ? (amber ? '#f0c24a' : '#5fd08a') : '#e5604f';
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x1, go ? y1 - 1.2 : y1 - 4.4, 1.1, 0, 7); ctx.fill();
+      if (env.night > 0.3) lights.push([x1, y1 - 3, 7, go ? (amber ? '240,194,74' : '95,208,138') : '229,96,79', 0.5 * env.night]);
+    }
+  }
+  // avenue trees: two per tile on opposite corners
+  function drawAvenueTree(o) {
+    const [x, y] = P(o.u, o.v, 0);
+    drawTreeAt(x, y, 0.4, o.kind, Math.sin(T * 1.3 + o.u * 3) * 0.6, cam.z < 0.42);
+  }
+
   // position on tile (x,y) for a vehicle that came in heading din and leaves heading dout, p 0..1 from edge to edge.
   // Turns follow a curve that stays in the vehicle's own lane instead of jumping to the other edge of the tile.
   function laneAt(x, y, din, dout, p) {
+    const r = laneAt0(x, y, din, dout, p);
+    if (!roundT(x, y)) return r;
+    // on a roundabout, swing out around the island
+    const cx = x + 0.5, cy = y + 0.5, dx = r[0] - cx, dy = r[1] - cy, d = Math.hypot(dx, dy) || 0.001, want = 0.16 + 0.17 * Math.sin(Math.PI * p);
+    return d >= want ? r : [cx + (dx / d) * want, cy + (dy / d) * want];
+  }
+  function laneAt0(x, y, din, dout, p) {
     const lane = 0.16, cx = x + 0.5, cy = y + 0.5;
     const [ax, ay] = DIRS[din], [bx, by] = DIRS[dout];
     const E = [cx - ax * 0.5 - ay * lane, cy - ay * 0.5 + ax * lane];
@@ -1214,6 +1358,7 @@
     const a = (1 - p) * (1 - p), b = 2 * (1 - p) * p, c = p * p;
     return [a * E[0] + b * Q[0] + c * X[0], a * E[1] + b * Q[1] + c * X[1]];
   }
+  function roundT(x, y) { const b = LH.game && LH.game.at(x, y); return !!(b && b.id === 'roundabout'); }
   R.carSnapshot = () => cars.map((c) => [c.x, c.y, ...carPos(c)]); // used by tests
   const carDir = (c) => (c.p < 0.5 && c.din != null ? c.din : c.d);
   function carPos(c) { return laneAt(c.x, c.y, c.din != null ? c.din : c.d, c.d, Math.min(1, Math.max(0, c.p))); }
@@ -1317,6 +1462,22 @@
   function conn(x, y, test) { return [test(x + 1, y), test(x, y + 1), test(x - 1, y), test(x, y - 1)]; }
   function isRoadT(x, y) { const b = LH.game.at(x, y); return !!(b && LH.DEFS[b.id].road); }
   function isWalkT(x, y) { const b = LH.game.at(x, y); return !!(b && (LH.DEFS[b.id].road || b.id === 'path' || b.id === 'plaza')); }
+  function isRailT(x, y) { const b = LH.game.at(x, y); return !!(b && (LH.DEFS[b.id].rail || b.id === 'trainstation')); }
+  function isTunnelT(x, y) { const b = LH.game.at(x, y); return !!(b && b.id === 'tunnel'); }
+  // two steel rails on sleepers along each connected arm (m: [+u, +v, -u, -v]); a lone piece runs along u
+  function railArms(x, y, m, paths, ballast) {
+    const arms = m[0] || m[1] || m[2] || m[3] ? m : [1, 0, 1, 0];
+    const q = (u0, v0, u1, v1) => [[x + u0, y + v0], [x + u1, y + v0], [x + u1, y + v1], [x + u0, y + v1]];
+    if (ballast) addQuad(paths.ballast, q(0.27, 0.27, 0.73, 0.73));
+    for (let k = 0; k < 4; k++) {
+      if (!arms[k]) continue;
+      const along = k % 2 === 0, lo = k === 0 || k === 1 ? 0.5 : 0, hi = k === 0 || k === 1 ? 1 : 0.5;
+      if (ballast) addQuad(paths.ballast, along ? q(lo, 0.27, hi, 0.73) : q(0.27, lo, 0.73, hi));
+      for (let i = 0; i < 3; i++) { const c = lo + 0.08 + i * 0.16; addQuad(paths.sleeper, along ? q(c, 0.3, c + 0.06, 0.7) : q(0.3, c, 0.7, c + 0.06)); }
+      const a = k === 0 || k === 1 ? 0.38 : 0, b = k === 0 || k === 1 ? 1 : 0.62;
+      for (const r of [0.38, 0.6]) addQuad(paths.steel, along ? q(a, r, b, r + 0.025) : q(r, a, r + 0.025, b));
+    }
+  }
   function roadPieces(kind, x, y, m, out) {
     // m: [+u, +v, -u, -v]
     const a = kind === 'path' ? 0.36 : 0.2, b = 1 - a;
@@ -1327,17 +1488,23 @@
     if (m[1]) out.push(q(a, 0.5, b, 1));
     if (m[3]) out.push(q(a, 0, b, 0.5));
   }
-  function drawRoadTile(kind, x, y, m, paths) {
+  function drawRoadTile(kind, x, y, m, paths, rm) {
     const pieces = [];
-    if (kind === 'road' || kind === 'bridge') {
-      if (kind === 'road') addDiamond(paths.side, x, y, 0.4 / cam.z);
+    if (kind === 'road' || kind === 'bridge' || kind === 'avenue' || kind === 'signal' || kind === 'tunnel' || kind === 'railcross') {
+      if (kind !== 'bridge') addDiamond(paths.side, x, y, 0.4 / cam.z);
       else { addQuad(paths.deckSide, [[x + 0.08, y + 0.08], [x + 0.92, y + 0.08], [x + 0.92, y + 0.92], [x + 0.08, y + 0.92]]); }
       roadPieces('road', x, y, m, pieces);
       pieces.forEach((q) => addQuad(kind === 'bridge' ? paths.deck : paths.asphalt, q));
       if (cam.z > 0.55) {
         const straightU = m[0] && m[2] && !m[1] && !m[3], straightV = m[1] && m[3] && !m[0] && !m[2];
-        if (straightU) { addQuad(paths.dash, [[x + 0.15, y + 0.48], [x + 0.4, y + 0.48], [x + 0.4, y + 0.52], [x + 0.15, y + 0.52]]); addQuad(paths.dash, [[x + 0.65, y + 0.48], [x + 0.9, y + 0.48], [x + 0.9, y + 0.52], [x + 0.65, y + 0.52]]); }
-        if (straightV) { addQuad(paths.dash, [[x + 0.48, y + 0.15], [x + 0.52, y + 0.15], [x + 0.52, y + 0.4], [x + 0.48, y + 0.4]]); addQuad(paths.dash, [[x + 0.48, y + 0.65], [x + 0.52, y + 0.65], [x + 0.52, y + 0.9], [x + 0.48, y + 0.9]]); }
+        if (kind === 'avenue') {
+          // a planted median instead of the centre line
+          if (straightU) addQuad(paths.median, [[x, y + 0.45], [x + 1, y + 0.45], [x + 1, y + 0.55], [x, y + 0.55]]);
+          if (straightV) addQuad(paths.median, [[x + 0.45, y], [x + 0.55, y], [x + 0.55, y + 1], [x + 0.45, y + 1]]);
+        } else if (kind === 'railcross') {
+          // no centre line over the track
+        } else if (straightU) { addQuad(paths.dash, [[x + 0.15, y + 0.48], [x + 0.4, y + 0.48], [x + 0.4, y + 0.52], [x + 0.15, y + 0.52]]); addQuad(paths.dash, [[x + 0.65, y + 0.48], [x + 0.9, y + 0.48], [x + 0.9, y + 0.52], [x + 0.65, y + 0.52]]); }
+        if (straightV && kind !== 'avenue' && kind !== 'railcross') { addQuad(paths.dash, [[x + 0.48, y + 0.15], [x + 0.52, y + 0.15], [x + 0.52, y + 0.4], [x + 0.48, y + 0.4]]); addQuad(paths.dash, [[x + 0.48, y + 0.65], [x + 0.52, y + 0.65], [x + 0.52, y + 0.9], [x + 0.48, y + 0.9]]); }
         const n = m[0] + m[1] + m[2] + m[3];
         if (n >= 3) {
           // zebra crossings on junction arms
@@ -1353,6 +1520,13 @@
           }
         }
       }
+      if (kind === 'railcross') { const r = rm || conn(x, y, isRailT); railArms(x, y, r[0] || r[1] || r[2] || r[3] ? r : m[0] || m[2] ? [0, 1, 0, 1] : [1, 0, 1, 0], paths, false); }
+    } else if (kind === 'roundabout') {
+      addDiamond(paths.side, x, y, 0.4 / cam.z);
+      addQuad(paths.asphalt, [[x + 0.04, y + 0.04], [x + 0.96, y + 0.04], [x + 0.96, y + 0.96], [x + 0.04, y + 0.96]]);
+      paths.islands.push([x + 0.5, y + 0.5]);
+    } else if (kind === 'rail') {
+      railArms(x, y, m, paths, true);
     } else if (kind === 'path') {
       roadPieces('path', x, y, m, pieces);
       pieces.forEach((q) => addQuad(paths.gravel, q));
@@ -1386,8 +1560,8 @@
   }
   function newRoadPaths() {
     const o = {};
-    ['side', 'asphalt', 'dash', 'gravel', 'plaza', 'plazaIn', 'deck', 'deckSide', 'cobble', 'cobbleDot', 'parkSide'].forEach((k) => (o[k] = new Path2D()));
-    o.parked = [];
+    ['side', 'asphalt', 'dash', 'gravel', 'plaza', 'plazaIn', 'deck', 'deckSide', 'cobble', 'cobbleDot', 'parkSide', 'median', 'ballast', 'sleeper', 'steel'].forEach((k) => (o[k] = new Path2D()));
+    o.parked = []; o.islands = [];
     return o;
   }
   function fillRoadPaths(paths, raw) {
@@ -1403,6 +1577,17 @@
     ctx.fillStyle = f('#b9ab93'); ctx.fill(paths.cobble);
     ctx.fillStyle = f('#cfc3ad'); ctx.fill(paths.cobbleDot);
     ctx.fillStyle = f('#f4f1e6'); ctx.fill(paths.dash);
+    ctx.fillStyle = f('#8fb36f'); ctx.fill(paths.median);
+    ctx.fillStyle = f('#c9bea6'); ctx.fill(paths.ballast);
+    ctx.fillStyle = raw ? '#8a6a4c' : C('#8a6a4c'); ctx.fill(paths.sleeper);
+    ctx.fillStyle = raw ? '#8d9196' : C('#9aa0a6'); ctx.fill(paths.steel);
+    // roundabout islands: a kerb ring, grass and a few flowers
+    for (const [u, v] of paths.islands) {
+      const [cx, cy] = P(u, v, 0);
+      ctx.beginPath(); ctx.ellipse(cx, cy, 0.21 * RX, 0.21 * RY, 0, 0, 7); ctx.fillStyle = f('#ebe6da'); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx, cy, 0.17 * RX, 0.17 * RY, 0, 0, 7); ctx.fillStyle = raw ? '#9cc27c' : C(SNOW > 0 ? mixHex('#9cc27c', '#eef2f3', 0.6 * SNOW) : '#9cc27c'); ctx.fill();
+      if (cam.z > 0.5 && SNOW < 0.4) for (let i = 0; i < 6; i++) { const a = i * 1.05; ctx.fillStyle = ['#e9b7c4', '#f3f1ea', '#e8c873'][i % 3]; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 4.5, cy + Math.sin(a) * 2.2, 0.9, 0, 7); ctx.fill(); }
+    }
     const so = OX, sy = OY, sz = ZS;
     for (const [x, y, u, v, c] of paths.parked) { const o = P(x, y, 0); OX = o[0]; OY = o[1]; ZS = 1; drawCar(u, v, 1, c, true); }
     OX = so; OY = sy; ZS = sz;
@@ -1522,7 +1707,7 @@
     const lamps = [];
     for (const b of list) {
       const kind = b.id;
-      const m = kind === 'path' || kind === 'plaza' ? conn(b.x, b.y, isWalkT) : conn(b.x, b.y, isRoadT);
+      const m = kind === 'path' || kind === 'plaza' ? conn(b.x, b.y, isWalkT) : kind === 'rail' ? conn(b.x, b.y, isRailT) : conn(b.x, b.y, isRoadT);
       drawRoadTile(kind, b.x, b.y, m, paths);
       if ((kind === 'road' || kind === 'cobble') && LH.state.stage >= 1 && Wd().hash(b.x, b.y, 5) < 0.2) lamps.push(b);
     }
@@ -1614,6 +1799,16 @@
 
   function drawHeat() {
     if (R.view === 'none') return;
+    if (R.view === 'traffic') {
+      const tp = [new Path2D(), new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+      const tc = ['rgba(90,170,110,0.55)', 'rgba(150,200,120,0.5)', 'rgba(235,215,130,0.55)', 'rgba(225,160,100,0.6)', 'rgba(205,90,80,0.65)'];
+      for (const r of LH.state.roadList || []) {
+        const v = LH.traffic ? LH.traffic.loadAt(r.x, r.y) : 0;
+        addDiamond(tp[Math.max(0, Math.min(4, Math.floor(v * 5)))], r.x, r.y, 0.2);
+      }
+      tp.forEach((p, i) => { ctx.fillStyle = tc[i]; ctx.fill(p); });
+      return;
+    }
     const paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D(), new Path2D()];
     const cols = R.view === 'pollution' ? ['rgba(0,0,0,0)', 'rgba(190,160,110,0.28)', 'rgba(180,120,80,0.38)', 'rgba(170,90,70,0.48)', 'rgba(150,60,60,0.58)']
       : ['rgba(205,90,80,0.42)', 'rgba(225,160,100,0.36)', 'rgba(235,215,130,0.3)', 'rgba(150,200,120,0.34)', 'rgba(90,170,110,0.45)'];
@@ -1761,7 +1956,17 @@
       const cx = (b.x - b.y) * HW, cy = (b.x + b.y + s) * HH;
       if (cx < VR.wl - 80 * s || cx > VR.wr + 80 * s || cy < VR.wt - 40 || cy > VR.wb + 220) continue;
       if (b.id === 'bridge') { objs.push({ d: b.x + b.y + 0.99, k: 12, b, part: 'base' }); objs.push({ d: b.x + b.y + 2.75, k: 12, b, part: 'front' }); }
-      else if (def.cat === 'roads') roadList.push(b);
+      else if (def.cat === 'roads') {
+        roadList.push(b);
+        if (b.id === 'tunnel') objs.push({ d: b.x + b.y + 1, k: 14, b });
+        else if (b.id === 'signal' && cam.z > 0.4) objs.push({ d: b.x + b.y + 1.02, k: 16, b });
+        else if (b.id === 'avenue' && cam.z > 0.3) {
+          // a row of trees on both kerbs of straight stretches; junctions and bends stay open
+          const m = conn(b.x, b.y, isRoadT), su = m[0] && m[2] && !m[1] && !m[3], sv = m[1] && m[3] && !m[0] && !m[2], lone = !(m[0] || m[1] || m[2] || m[3]);
+          const spots = su || lone ? [[0.5, 0.07], [0.5, 0.93]] : sv ? [[0.07, 0.5], [0.93, 0.5]] : [];
+          for (const [u, v] of spots) objs.push({ d: b.x + b.y + u + v, k: 13, u: b.x + u, v: b.y + v, kind: 'oak' });
+        }
+      }
       else objs.push({ d: b.x + b.y + 2 * s - 1 - 0.01 * s * s, k: 0, b });
     }
     updateBridges(lst);
@@ -1786,8 +1991,9 @@
     // agents on or next to a bridge are drawn after the deck tiles around them (but before the front railing)
     const nearBridge = (u, v) => { const x = Math.floor(u), y = Math.floor(v); return isBridgeT(x, y) || isBridgeT(x + 1, y) || isBridgeT(x - 1, y) || isBridgeT(x, y + 1) || isBridgeT(x, y - 1); };
     const onDeck = (u, v, d) => (bridgeKey && nearBridge(u, v) ? [u + v + 1, bridgeLift(u, v)] : [d, 0]);
-    for (const c of cars) { const [u, v] = carPos(c); if (Math.abs((u - v) * HW - cam.x) < W / cam.z) { const [d, lift] = onDeck(u, v, u + v + 0.02); objs.push({ d, k: 6, c, u, v, lift }); } }
-    if (cam.z > 0.5) for (const w of walkers) { const [u, v] = walkerPos(w); const [d, lift] = onDeck(u, v, u + v); objs.push({ d, k: 7, w, u, v, lift }); }
+    for (const c of cars) { const [u, v] = carPos(c); if (Math.abs((u - v) * HW - cam.x) < W / cam.z && !isTunnelT(Math.floor(u), Math.floor(v))) { const [d, lift] = onDeck(u, v, u + v + 0.02); objs.push({ d, k: 6, c, u, v, lift }); } }
+    if (cam.z > 0.5) for (const w of walkers) { const [u, v] = walkerPos(w); if (isTunnelT(Math.floor(u), Math.floor(v))) continue; const [d, lift] = onDeck(u, v, u + v); objs.push({ d, k: 7, w, u, v, lift }); }
+    updateTrains(dt); trainObjs(objs);
     updateBoats(dt);
     for (const bt of boats) objs.push({ d: bt.u + bt.v, k: 8, bt });
     if (R.extraBoats && !R.menuMode) for (const bt of R.extraBoats()) objs.push({ d: bt.u + bt.v, k: 8, bt });
@@ -1809,6 +2015,14 @@
         drawLampAt(x, y, 18, x, y, lampOn(Wd().hash(b.x, b.y, 11)));
       } else if (o.k === 12) {
         drawBridge(o.b, o.part); OX = 0; OY = 0;
+      } else if (o.k === 13) {
+        drawAvenueTree(o);
+      } else if (o.k === 14) {
+        drawTunnel(o.b);
+      } else if (o.k === 15) {
+        drawTrainCar(o); OX = 0; OY = 0;
+      } else if (o.k === 16) {
+        drawSignal(o.b);
       } else if (o.k === 6) {
         OX = 0; OY = 0; ZS = 1;
         if (o.lift) { ctx.save(); ctx.translate(0, -o.lift); }
@@ -2624,11 +2838,14 @@
       const paths = newRoadPaths();
       const zsave = cam.z; cam.z = 1;
       if (id === 'bridge') drawBridge({ x: 0, y: 0 }, 'base', { axis: 0, e0: 13, e1: 13, c: 13 });
-      else drawRoadTile(id, 0, 0, [1, 0, 1, 0], paths);
+      else drawRoadTile(id, 0, 0, id === 'signal' || id === 'roundabout' ? [1, 1, 1, 1] : [1, 0, 1, 0], paths, [0, 1, 0, 1]);
       cam.z = zsave;
       fillRoadPaths(paths, true);
       if (id === 'bridge') { drawBridge({ x: 0, y: 0 }, 'front', { axis: 0, e0: 13, e1: 13, c: 13 }); OX = 0; OY = 0; }
       if (id === 'road') { OX = 0; OY = 0; ZS = 1; drawCar(0.5, 0.66, 0, '#e58f7a', true); }
+      if (id === 'tunnel') { OX = 0; OY = 0; drawTunnel({ x: 0, y: 0 }, true); }
+      if (id === 'signal') { OX = 0; OY = 0; T = 2; drawSignal({ x: 0, y: 0 }); }
+      if (id === 'avenue') { OX = 0; OY = 0; for (const [u, v] of [[0.5, 0.07], [0.5, 0.93]]) drawAvenueTree({ u, v, kind: 'oak' }); }
     } else {
       drawBuilding({ id, x: 0, y: 0, lv: lv || 0, uid: 3 });
     }

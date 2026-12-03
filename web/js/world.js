@@ -7,6 +7,7 @@
   const cache = new Map();
   let seed = 1337;
   let mode = 'normal'; // normal | island | forest | dry | fjord | archi | oasis (scenario worlds)
+  let rivers = false; // winding rivers (cities started from v7 on; older saves keep their map)
 
   function h2(x, y, s) {
     let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 1442695041);
@@ -77,6 +78,14 @@
     else if (m > 0.555) type = T.FOREST;
     else type = T.GRASS;
     if (mode === 'oasis' && type === T.GRASS && Math.hypot(x - 12.5, y - 12.5) > 4.6 && d > 5.5) type = T.SAND;
+    // rivers: the zero line of a warped noise field, kept away from the starting hamlet; sandy banks where they meet hills
+    if (rivers && d > 10 && type !== T.SEA && type !== T.SHALLOW && type !== T.LAKE) {
+      const wx = x + (vn(x / 15, y / 15, seed + 311) - 0.5) * 18, wy = y + (vn(x / 15 + 9, y / 15 - 4, seed + 313) - 0.5) * 18;
+      const rv = Math.abs(fbm(wx / 38, wy / 38, seed + 307, 2) - 0.5);
+      const w = 0.014 * Math.min(1, (d - 10) / 6);
+      if (rv < w) type = T.LAKE;
+      else if (rv < w + 0.006 && type === T.ROCK) type = T.HILL;
+    }
     const r = h2(x, y, seed + 7);
     let nat = 0;
     if (type === T.FOREST) nat = r < 0.45 ? 2 : r < 0.82 ? 6 : r < 0.93 ? 1 : 3;
@@ -126,6 +135,8 @@
     P, T,
     setSeed(s) { seed = s | 0; cache.clear(); },
     setMode(m) { mode = m || 'normal'; cache.clear(); },
+    setRivers(on) { rivers = !!on; cache.clear(); },
+    hasRivers() { return rivers; },
     getMode() { return mode; },
     // terraforming: permanent per-tile override stored in the save
     setType(x, y, t) {

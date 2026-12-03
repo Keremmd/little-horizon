@@ -12,7 +12,7 @@
   const listeners = {};
   G.on = (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); };
   // extension points for later content files (life.js): sec = every sim second, day = new day, load = after new/load
-  const hooks = (G.hooks = { sec: [], day: [], load: [], fx: [], upk: [] });
+  const hooks = (G.hooks = { sec: [], day: [], load: [], fx: [], upk: [], hap: [] });
   G.emit = (ev, a, b) => emit(ev, a, b);
   function emit(ev, a, b) { (listeners[ev] || []).forEach((f) => f(a, b)); }
   const keyOf = (s) => (s === 'main' ? BASE_KEY : BASE_KEY + '.' + s);
@@ -104,8 +104,10 @@
     slot = slotId || sc.id;
     st = LH.state = fresh(seed || sc.seed);
     st.scenario = sc.id; st.world = sc.world || 'normal';
+    st.rivers = !['island', 'archi', 'oasis'].includes(st.world);
     if (sc.gold) st.gold = sc.gold;
     LH.world.setMode(st.world);
+    LH.world.setRivers(st.rivers);
     LH.world.setSeed(st.seed);
     // starter hamlet: a crossroad, two homes, a well and a turbine
     for (let i = 2; i <= 9; i++) place('road', i, 6, { free: 1, quiet: 1 });
@@ -150,7 +152,7 @@
       plots: [...st.plots], cleared: [...st.cleared], b: st.blist.map((b) => (b.paint ? [b.id, b.x, b.y, b.lv || 0, b.uid, Math.ceil(b.bt || 0), b.btT || 0, b.paid || 0, b.paint] : [b.id, b.x, b.y, b.lv || 0, b.uid, Math.ceil(b.bt || 0), b.btT || 0, b.paid || 0])), nextUid: st.nextUid,
       missions: st.missions, ach: st.ach, unlocks: [...st.unlocks], stats: Object.assign({}, st.stats, { biomes: [...st.stats.biomes], seasons: [...st.stats.seasons] }),
       tax: st.tax, simT: st.simT, nextEvent: st.nextEvent, events: st.events, hist: st.hist, net: st.econ.net || 0, lastSave: Date.now(),
-      tutorial: st.tutorial, settings: st.settings, scenario: st.scenario, world: st.world, terra: [...st.terra], requests: st.requests, reqNext: st.reqNext,
+      tutorial: st.tutorial, settings: st.settings, scenario: st.scenario, world: st.world, rivers: st.rivers || undefined, terra: [...st.terra], requests: st.requests, reqNext: st.reqNext,
       story: st.story, daily: st.daily, research: st.research, lines: st.lines.map((l) => ({ id: l.id, c: l.c, stops: l.stops })), nextLine: st.nextLine,
       album: [...st.album], won: st.won, name: st.name || '',
       finds: st.finds, findNext: st.findNext, festNext: st.festNext, journal: st.journal, popMs: st.popMs, setSeen: st.setSeen, xp: st.xp, lvl: st.lvl, weather: st.weather, snow: st.snow, x: st.x,
@@ -184,8 +186,9 @@
     slot = s;
     st = LH.state = fresh(d.seed);
     st.terra = new Map(d.terra || []);
-    st.scenario = d.scenario || s; st.world = d.world || 'normal';
+    st.scenario = d.scenario || s; st.world = d.world || 'normal'; st.rivers = !!d.rivers;
     LH.world.setMode(st.world);
+    LH.world.setRivers(st.rivers);
     LH.world.setSeed(d.seed);
     Object.assign(st, {
       gold: d.gold, pop: d.pop, happy: d.happy, time: d.time, day: d.day, speed: d.speed || 1, stage: d.stage || 0,
@@ -324,6 +327,7 @@
       if (def.onWater) { if (!W.bridgeable(t)) return { ok: false, reason: 'onlyWater' }; }
       else if (def.onSand) { if (t !== W.T.SAND) return { ok: false, reason: 'onlySand' }; }
       else if (def.onHill) { if (t !== W.T.HILL) return { ok: false, reason: 'onlyHill' }; }
+      else if (def.onRock) { if (t !== W.T.HILL && t !== W.T.ROCK) return { ok: false, reason: 'onlyRock' }; }
       else if (!W.isBuildLand(t)) return { ok: false, reason: 'notLand' };
     }
     if (def.needWater) {
@@ -733,7 +737,9 @@
     const taxAdj = (1 - st.tax) * 25;
     const shortAdj = -((1 - pr) * 22 + (1 - wr) * 22);
     const seasonAdj = sea.happy + perk.happy + (G.hasTech('greenroof') ? 2 : 0) + (G.hasTech('happy2') ? 3 : 0) + G.levelPerks().happy;
-    const globalAdj = taxAdj + shortAdj - unemp * 16 + fx.happy + (hall ? 5 : 0) + seasonAdj;
+    // policies, traffic (city2.js / roads.js): [{ k: label, v: points }]
+    const xHap = []; for (const fn of hooks.hap) { const r = fn(st); if (r && r.v) xHap.push(r); }
+    const globalAdj = taxAdj + shortAdj - unemp * 16 + fx.happy + (hall ? 5 : 0) + seasonAdj + xHap.reduce((a, r) => a + r.v, 0);
     const ctx = { sources, svcOnly, globalAdj, lineHomes, setHap };
     let cap = 0, hsum = 0, wsum = 0;
     const agg = { nat: 0, svc: 0, pol: 0, shopV: 0, miss: 0, bio: 0, set: 0 };
@@ -818,7 +824,7 @@
     let xUpk = 0; for (const fn of hooks.upk) xUpk += fn(st) || 0;
     upk += xUpk;
     const net = taxInc + shopInc + indInc + tourInc - upk;
-    st.econ = { taxInc, shopInc, indInc, tourInc, upk, net, pwS, pwU, waS, waU, pr, wr, jobs, workers, unemp, cap, staffing, agg, taxAdj, shortAdj, unempAdj: -unemp * 16, evAdj: fx.happy, hall, xUpk,
+    st.econ = { taxInc, shopInc, indInc, tourInc, upk, net, pwS, pwU, waS, waU, pr, wr, jobs, workers, unemp, cap, staffing, agg, taxAdj, shortAdj, unempAdj: -unemp * 16, evAdj: fx.happy, hall, xUpk, xHap,
       seasonAdj, chains, port, exported, exportMult, tourists, beds, attraction, rp, lines: valid.length, lineHomes: lineHomes.size };
     if (!silent) {
       st.gold += net / 60;

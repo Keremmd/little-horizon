@@ -1063,11 +1063,11 @@
       </div>
       <div class="group"><h3>${t('whatAffects')} · ${Math.round(s.happy)}%</h3>
         ${row(t('baseH'), '48')}${hrow(t('parks'), agg.nat || 0)}${hrow(t('servicesH'), agg.svc || 0)}${hrow(t('shopsH'), agg.shopV || 0)}${hrow(t('biomeH'), agg.bio || 0)}
-        ${hrow(t('pollutionH'), -(agg.pol || 0))}${hrow(LH.lang === 'tr' ? 'Eksik hizmetler' : 'Missing services', -(agg.miss || 0))}${hrow(t('taxesH'), e.taxAdj || 0)}${hrow(t('shortageH'), e.shortAdj || 0)}${hrow(t('unemploymentH'), e.unempAdj || 0)}${hrow(t('eventsH'), e.evAdj || 0)}${hrow(t('setsH'), agg.set || 0)}${hrow(`${SEASON_E[s.season || 0]} ${L(LH.SEASONS[s.season || 0].name)}`, e.seasonAdj || 0)}${e.hall ? hrow(L(LH.DEFS.cityhall.name), 5) : ''}
+        ${hrow(t('pollutionH'), -(agg.pol || 0))}${hrow(LH.lang === 'tr' ? 'Eksik hizmetler' : 'Missing services', -(agg.miss || 0))}${hrow(t('taxesH'), e.taxAdj || 0)}${hrow(t('shortageH'), e.shortAdj || 0)}${hrow(t('unemploymentH'), e.unempAdj || 0)}${hrow(t('eventsH'), e.evAdj || 0)}${(e.xHap || []).map((r) => hrow(r.k, r.v)).join('')}${hrow(t('setsH'), agg.set || 0)}${hrow(`${SEASON_E[s.season || 0]} ${L(LH.SEASONS[s.season || 0].name)}`, e.seasonAdj || 0)}${e.hall ? hrow(L(LH.DEFS.cityhall.name), 5) : ''}
       </div>
       ${evs.length ? `<div class="group"><h3>${t('events')}</h3>${evs.map(({ ev, left }) => `<div class="line"><span class="k">${L(ev.title)}</span><span class="v">${Math.ceil(left)}s</span>${ev.fix ? `<button class="btn" style="height:34px" data-fix="${ev.id}">${t('fixFor', { n: fmt(ev.fix) })}</button>` : ''}</div>`).join('')}</div>` : ''}
       <div class="group"><h3>${t('stats')}</h3>
-        ${row(t('population'), fmt(s.pop))}${row(t('buildings'), fmt(s.blist.filter((b) => LH.DEFS[b.id].cat !== 'roads').length))}${row(t('territories'), s.plots.size)}${row(t('earned'), fmt(s.stats.earned))}${row(t('day'), s.day)}</div>
+        ${row(t('population'), fmt(s.pop))}${row(t('buildings'), fmt(s.blist.filter((b) => LH.DEFS[b.id].cat !== 'roads').length))}${row(t('territories'), s.plots.size)}${LH.traffic && s.pop > 400 ? row(t('trafficKpi'), LH.traffic.label()) : ''}${row(t('earned'), fmt(s.stats.earned))}${row(t('day'), s.day)}</div>
       ${RENDERERS.policies ? `<div class="actions two"><button class="btn dark" data-open="policies">${ic('flag')}${t('policies')}</button><button class="btn dark" data-open="districts">${ic('map')}${t('districts')}</button></div>` : ''}`;
     body.querySelectorAll('[data-open]').forEach((el) => (el.onclick = () => { sfx('tap'); openSheet(el.dataset.open); }));
     body.querySelector('[data-x]').onclick = () => closeSheet();
@@ -1096,7 +1096,7 @@
   // ---------- views ------------------------------------------------------------------------------
   RENDERERS.views = function (body) {
     const opts = [['none', t('viewNone'), 'linear-gradient(135deg,#b8cd90,#8ebccb)'], ['happy', t('viewHappy'), 'linear-gradient(135deg,#cd5a50,#e9d782,#5aaa6e)'],
-      ['pollution', t('viewPollution'), 'linear-gradient(135deg,#d6c7a0,#965050)'], ['services', t('viewServices'), 'linear-gradient(135deg,#cd5a50,#5aaa6e)'], ['land', t('viewLand'), 'linear-gradient(135deg,#e1a064,#5aaa6e)']];
+      ['pollution', t('viewPollution'), 'linear-gradient(135deg,#d6c7a0,#965050)'], ['services', t('viewServices'), 'linear-gradient(135deg,#cd5a50,#5aaa6e)'], ['land', t('viewLand'), 'linear-gradient(135deg,#e1a064,#5aaa6e)'], ...(LH.traffic ? [['traffic', t('viewTraffic'), 'linear-gradient(135deg,#5aaa6e,#e9d782,#cd5a50)']] : [])];
     body.innerHTML = `<div class="sh-head"><h2>${t('views')}</h2><button class="xbtn" data-x>${ic('close')}</button></div>
       <div class="vopts">${opts.map(([id, n, bg]) => `<button data-v="${id}" class="${R().view === id ? 'on' : ''}"><span class="sw" style="background:${bg}"></span>${n}</button>`).join('')}</div>
       <div class="group"><div class="line"><span class="k">${t('grid')}</span><button class="toggle ${R().gridOn ? 'on' : ''}" data-grid></button></div></div>`;

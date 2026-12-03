@@ -212,7 +212,8 @@
   // ======================================================================================
   // policies feed the economy: effects through activeFx, cost through upkeep (per minute)
   // ======================================================================================
-  G.hooks.fx.push(() => life.policyFx());
+  G.hooks.fx.push(() => { const f = Object.assign({}, life.policyFx()); delete f.happy; return f; });
+  G.hooks.hap.push(() => { const v = life.policyFx().happy || 0; return v ? { k: t('policies'), v } : null; });
   G.hooks.upk.push((st) => (st.demo ? 0 : life.policyUpkeep()));
 
   // ======================================================================================
