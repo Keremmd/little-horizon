@@ -67,7 +67,7 @@
   R.snow = () => SNOW;
   function seasonKind(kind) {
     if (SEAS === 2 && (kind === 'oak' || kind === 'cherry' || kind === 'willow')) return 'autumn';
-    if (SEAS === 3 && (kind === 'oak' || kind === 'cherry' || kind === 'autumn' || kind === 'willow')) return 'bare';
+    if (SEAS === 3 && (kind === 'oak' || kind === 'cherry' || kind === 'autumn' || kind === 'willow' || kind === 'maple')) return 'bare';
     if (SEAS === 1 && kind === 'cherry') return 'oak';
     return kind;
   }
@@ -354,8 +354,8 @@
       ctx.beginPath(); ctx.ellipse(x - 2 * s, y - 6 * s, 5 * s, 3.5 * s, 0, 0, Math.PI * 2); ctx.fillStyle = C('#82b072'); ctx.fill();
       return;
     }
-    const base = kind === 'cherry' ? '#e7aebf' : kind === 'autumn' ? '#d9a35c' : '#7fa86c';
-    const hi = kind === 'cherry' ? '#f4cbd6' : kind === 'autumn' ? '#e9bd78' : '#95bb7c';
+    const base = kind === 'cherry' ? '#e7aebf' : kind === 'autumn' ? '#d9a35c' : kind === 'maple' ? '#c95a45' : '#7fa86c';
+    const hi = kind === 'cherry' ? '#f4cbd6' : kind === 'autumn' ? '#e9bd78' : kind === 'maple' ? '#e07b5f' : '#95bb7c';
     if (!lod) { ctx.fillStyle = C('#7a5b45'); ctx.fillRect(x - 1.3 * s, y - 9 * s, 2.6 * s, 9 * s); }
     ctx.beginPath(); ctx.arc(x + sw * 0.5, y - 16 * s, 8.5 * s, 0, Math.PI * 2); ctx.fillStyle = C(base); ctx.fill();
     if (!lod) {
@@ -895,6 +895,202 @@
           ctx.strokeStyle = C('#5c6166'); ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(OX + x, OY + y - 2); ctx.lineTo(OX + x, OY + y - 9); ctx.stroke();
         }
         void x0; void y0;
+        return;
+      }
+      case 'koi': {
+        // koi circling in a pond
+        for (let i = 0; i < 4; i++) {
+          const a = T * (0.35 + i * 0.07) * (i % 2 ? -1 : 1) + i * 1.7, rr = p.r * (0.45 + 0.4 * hash(BID + i, 3));
+          const [x, y] = P(p.u + Math.cos(a) * rr, p.v + Math.sin(a) * rr, 0.4), [x2, y2] = P(p.u + Math.cos(a - 0.25 * (i % 2 ? -1 : 1)) * rr, p.v + Math.sin(a - 0.25 * (i % 2 ? -1 : 1)) * rr, 0.4);
+          ctx.strokeStyle = ['#f08a3c', '#f4f1ea', '#e9583f', '#f2b04a'][i]; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(OX + x2, OY + y2); ctx.lineTo(OX + x, OY + y); ctx.stroke(); ctx.lineCap = 'butt';
+        }
+        return;
+      }
+      case 'archbridge': {
+        // a small red arched footbridge along u
+        const pt = (t, dz) => { const [x, y] = P(p.u0 + (p.u1 - p.u0) * t, p.v, (Math.sin(t * Math.PI) * 7 + 1 + dz) * ZS); return [OX + x, OY + y]; };
+        for (const [dv, w, c] of [[0, 4.2, C(p.c || '#c4473a', -0.15)], [0, 3, C(p.c || '#c4473a')]]) {
+          ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath();
+          for (let i = 0; i <= 12; i++) { const [x, y] = pt(i / 12, dv); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+          ctx.stroke();
+        }
+        ctx.strokeStyle = C(p.c || '#c4473a', 0.05); ctx.lineWidth = 0.9; ctx.beginPath();
+        for (let i = 0; i <= 12; i++) { const [x, y] = pt(i / 12, 4); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+        for (let i = 0; i <= 6; i++) { const [x, y] = pt(i / 6, 0), [x2, y2] = pt(i / 6, 4); ctx.moveTo(x, y); ctx.lineTo(x2, y2); }
+        ctx.stroke();
+        return;
+      }
+      case 'tulips': case 'sunflowers': {
+        // a field in rows; it changes with the seasons
+        const sun = p.k === 'sunflowers', rows = 7, cols = 11;
+        const col = sun ? null : ['#e5484d', '#f2c14b', '#e98ab0', '#9b6fd0', '#f4f1ea', '#f08a3c', '#e5484d'];
+        const bare = SEAS === 3 || (SEAS === 2 && !sun);
+        for (let i = 0; i < rows; i++) {
+          const v = p.v0 + ((i + 0.5) / rows) * (p.v1 - p.v0);
+          const a = P(p.u0, v, 0.3), b = P(p.u1, v, 0.3);
+          ctx.strokeStyle = bare ? C('#8f7458') : SEAS === 0 && !sun ? C(col[i]) : C(sun && SEAS === 2 ? '#9a8a52' : '#6f9a55');
+          ctx.lineWidth = bare ? 1.2 : 3; ctx.beginPath(); ctx.moveTo(OX + a[0], OY + a[1]); ctx.lineTo(OX + b[0], OY + b[1]); ctx.stroke();
+        }
+        if (bare || cam.z < 0.6) return;
+        // sunflower heads turn with the sun (east in the morning, west at dusk)
+        const hour = LH.state ? (LH.state.time / 60) % 24 : 12, look = Math.max(-1, Math.min(1, (hour - 13) / 6));
+        for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+          const u = p.u0 + ((j + 0.5 + (i % 2) * 0.4) / (cols + 0.4)) * (p.u1 - p.u0), v = p.v0 + ((i + 0.5) / rows) * (p.v1 - p.v0);
+          const [x, y] = P(u, v, 0), sw = Math.sin(T * 1.6 + i + j * 0.7) * 0.5;
+          if (sun) {
+            const h = SEAS === 0 ? 4 : 9;
+            ctx.strokeStyle = C('#5f8b4a'); ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(OX + x, OY + y); ctx.lineTo(OX + x + sw, OY + y - h); ctx.stroke();
+            if (SEAS === 0) continue;
+            const hx = OX + x + sw + look * 1.2, hy = OY + y - h + (SEAS === 2 ? 1.5 : 0);
+            ctx.fillStyle = C(SEAS === 2 ? '#8a6a3a' : '#f2c230'); ctx.beginPath(); ctx.ellipse(hx, hy, 2.1, 1.7, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = C('#6b4a2a'); ctx.beginPath(); ctx.arc(hx + look * 0.4, hy, 0.8, 0, 7); ctx.fill();
+          } else {
+            ctx.strokeStyle = C('#5f8b4a'); ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(OX + x, OY + y); ctx.lineTo(OX + x + sw * 0.5, OY + y - 3.5); ctx.stroke();
+            if (SEAS !== 0) continue;
+            ctx.fillStyle = C(col[i]); ctx.beginPath(); ctx.ellipse(OX + x + sw * 0.5, OY + y - 4.3, 1.1, 1.4, 0, 0, 7); ctx.fill();
+          }
+        }
+        return;
+      }
+      case 'mazewalkers': {
+        // little people wandering the hedge maze along its paths, back and forth
+        const pts = p.pts, n = pts.length - 1;
+        for (let i = 0; i < (p.n || 3); i++) {
+          const k = (T * 0.09 + i * 0.37 + hash(BID, i) * 0.5) % 2, t = (k > 1 ? 2 - k : k) * n, j = Math.min(n - 1, Math.floor(t)), f = t - j;
+          const u = pts[j][0] + (pts[j + 1][0] - pts[j][0]) * f, v = pts[j][1] + (pts[j + 1][1] - pts[j][1]) * f;
+          const [x, y] = P(u, v, 0);
+          ctx.fillStyle = C(['#e58f7a', '#7ea6c9', '#e8c873', '#86b07a'][i % 4], -0.1); ctx.fillRect(OX + x - 1, OY + y - 5, 2, 4.5);
+          ctx.fillStyle = C('#e9c9a8'); ctx.beginPath(); ctx.arc(OX + x, OY + y - 6.3, 1.3, 0, 7); ctx.fill();
+        }
+        return;
+      }
+      case 'ladder': {
+        const a = P(p.u, p.v, 0), b = P(p.u, p.v, p.z * ZS);
+        ctx.strokeStyle = C('#8a6a48'); ctx.lineWidth = 0.8; ctx.beginPath();
+        ctx.moveTo(OX + a[0] - 1.6, OY + a[1]); ctx.lineTo(OX + b[0] - 1.6, OY + b[1]); ctx.moveTo(OX + a[0] + 1.6, OY + a[1]); ctx.lineTo(OX + b[0] + 1.6, OY + b[1]);
+        for (let z = 3; z < p.z; z += 3) { const [x, y] = P(p.u, p.v, z * ZS); ctx.moveTo(OX + x - 1.6, OY + y); ctx.lineTo(OX + x + 1.6, OY + y); }
+        ctx.stroke();
+        return;
+      }
+      case 'campfire': {
+        const [x, y] = P(p.u, p.v, 0), cx = OX + x, cy = OY + y;
+        ctx.fillStyle = C('#9b9488'); for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 4.5, cy + Math.sin(a) * 2.3, 1.1, 0, 7); ctx.fill(); }
+        ctx.strokeStyle = C('#6f5a43'); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(cx - 3, cy + 0.6); ctx.lineTo(cx + 3, cy - 0.8); ctx.moveTo(cx - 3, cy - 0.8); ctx.lineTo(cx + 3, cy + 0.6); ctx.stroke();
+        const lit = env.night > 0.2 || (LH.state && LH.state.time > 17 * 60);
+        if (!lit || env.rain) return;
+        for (let i = 0; i < 3; i++) {
+          const h = 5 + Math.sin(T * 9 + i * 2) * 1.5 + i, w = 2.2 - i * 0.5;
+          ctx.fillStyle = ['#f08a3c', '#f2c14b', '#fff0b8'][i];
+          ctx.beginPath(); ctx.moveTo(cx - w, cy - 0.5); ctx.quadraticCurveTo(cx - w * 0.6, cy - h * 0.6, cx + Math.sin(T * 7 + i) * 0.6, cy - h); ctx.quadraticCurveTo(cx + w * 0.6, cy - h * 0.6, cx + w, cy - 0.5); ctx.closePath(); ctx.fill();
+        }
+        lights.push([x + CUR_UVx(), y - 3 + CUR_UVy(), 34, '255,170,90', 0.6 * Math.max(0.35, env.night)]);
+        if (Math.random() < 0.08 && ZS >= 1) emit(cx, cy - 6, 'spark', 0.6);
+        return;
+      }
+      case 'snowcastle': {
+        // stands only in winter; the rest of the year a little sign waits for snow
+        const winter = SEAS === 3 || SNOW > 0.35;
+        if (!winter) {
+          const [x, y] = P(p.u, p.v, 0);
+          ctx.strokeStyle = C('#8a6a48'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(OX + x, OY + y); ctx.lineTo(OX + x, OY + y - 9); ctx.stroke();
+          ctx.fillStyle = C('#efe5d3'); ctx.fillRect(OX + x - 5, OY + y - 14, 10, 6);
+          ctx.fillStyle = C('#7ea6c9'); ctx.font = 'bold 5px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('❄', OX + x, OY + y - 9.5);
+          return;
+        }
+        const sn = '#f2f5f6';
+        drawBox({ u: p.u - 0.28, v: p.v - 0.28, w: 0.56, d: 0.4, h: 7, c: sn, roof: { t: 'flat', c: '#ffffff' }, nosnow: 1 });
+        for (const [du, dv] of [[-0.3, -0.3], [0.26, -0.3], [-0.3, 0.12], [0.26, 0.12]]) drawCyl({ u: p.u + du + 0.02, v: p.v + dv + 0.02, r: 0.08, h: 11, c: sn, topc: '#ffffff' });
+        const [fx, fy] = P(p.u + 0.28, p.v - 0.28, 14);
+        ctx.strokeStyle = C('#8a6a48'); ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(OX + fx, OY + fy + 3); ctx.lineTo(OX + fx, OY + fy - 4); ctx.stroke();
+        ctx.fillStyle = '#e5484d'; ctx.fillRect(OX + fx, OY + fy - 4, 4, 2.4);
+        // an igloo in front
+        const [ix, iy] = P(p.u + 0.05, p.v + 0.32, 0);
+        ctx.fillStyle = C('#e9eef0'); ctx.beginPath(); ctx.ellipse(OX + ix, OY + iy, 7, 6, 0, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = 'rgba(160,180,190,0.5)'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(OX + ix - 6.5, OY + iy - 2.5); ctx.lineTo(OX + ix + 6.5, OY + iy - 2.5); ctx.moveTo(OX + ix - 4.5, OY + iy - 4.6); ctx.lineTo(OX + ix + 4.5, OY + iy - 4.6); ctx.stroke();
+        ctx.fillStyle = C('#5d6f86'); ctx.beginPath(); ctx.ellipse(OX + ix + 2, OY + iy, 2, 2.8, 0, Math.PI, 0); ctx.fill();
+        return;
+      }
+      case 'queue': {
+        // a short line of customers, shuffling forward now and then
+        for (let i = 0; i < (p.n || 3); i++) {
+          const [x, y] = P(p.u + (p.du || 0.14) * i, p.v + (p.dv || 0) * i, 0), b = Math.abs(Math.sin(T * 2 + i * 1.3)) * 0.6;
+          ctx.fillStyle = C(['#7ea6c9', '#e58f7a', '#86b07a', '#b49ad0'][i % 4], -0.1); ctx.fillRect(OX + x - 1, OY + y - 5 - b, 2, 4.5);
+          ctx.fillStyle = C('#e9c9a8'); ctx.beginPath(); ctx.arc(OX + x, OY + y - 6.3 - b, 1.3, 0, 7); ctx.fill();
+        }
+        return;
+      }
+      case 'simits': {
+        for (let i = 0; i < 5; i++) {
+          const [x, y] = P(p.u + (i % 3) * 0.07, p.v + Math.floor(i / 3) * 0.08, p.z * ZS);
+          ctx.strokeStyle = C('#b9773f'); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(OX + x, OY + y, 1.9, 1.1, 0, 0, 7); ctx.stroke();
+        }
+        return;
+      }
+      case 'bees': {
+        if (SEAS === 3 || env.night > 0.4 || env.rain || cam.z < 0.7) return;
+        ctx.fillStyle = '#3a3530';
+        for (let i = 0; i < 9; i++) {
+          const a = T * (1.2 + hash(BID + i, 8)) + i * 2.1, r = p.r * (0.4 + 0.6 * hash(BID + i, 9));
+          const [x, y] = P(p.u + Math.cos(a) * r, p.v + Math.sin(a * 1.3) * r, 6 + Math.sin(a * 3) * 3);
+          ctx.fillStyle = i % 2 ? '#f2c230' : '#3a3530'; ctx.fillRect(OX + x, OY + y, 1.2, 1.2);
+        }
+        return;
+      }
+      case 'cats': {
+        // cats from the map's lost-kitten finds, living at the shelter (places.js)
+        const n = Math.min(6, (LH.state && LH.state.x && LH.state.x.cats) || 0);
+        for (let i = 0; i < n; i++) {
+          const k = (T * 0.05 + i * 0.31) % 2, t = k > 1 ? 2 - k : k;
+          const u = p.u0 + (p.u1 - p.u0) * (0.1 + 0.8 * ((t + i * 0.27) % 1)), v = p.v0 + (p.v1 - p.v0) * (0.15 + 0.7 * hash(BID + i, 4));
+          const [x, y] = P(u, v, 0), c = ['#e0a35c', '#6b6660', '#f1efe6', '#3c3f44', '#c98d70', '#e0a35c'][i];
+          ctx.fillStyle = C(c); ctx.beginPath(); ctx.ellipse(OX + x, OY + y - 1.6, 2.4, 1.3, 0, 0, 7); ctx.fill();
+          ctx.beginPath(); ctx.arc(OX + x + 2.2, OY + y - 2.6, 1.1, 0, 7); ctx.fill();
+          ctx.strokeStyle = C(c); ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(OX + x - 2.2, OY + y - 1.8); ctx.quadraticCurveTo(OX + x - 4, OY + y - 4 + Math.sin(T * 4 + i) * 0.8, OX + x - 3, OY + y - 5); ctx.stroke();
+        }
+        return;
+      }
+      case 'lifetree': {
+        // the Tree of Life: roots, a broad trunk and a crown that follows the seasons; lanterns glow at night
+        const [x, y] = P(p.u, p.v, 0), cx = OX + x, cy = OY + y, s = ZS;
+        ctx.strokeStyle = C('#7a5a3e'); ctx.lineCap = 'round';
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.3; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(cx, cy - 2 * s); ctx.quadraticCurveTo(cx + Math.cos(a) * 14 * s, cy + Math.sin(a) * 4 * s - 2 * s, cx + Math.cos(a) * 26 * s, cy + Math.sin(a) * 11 * s); ctx.stroke(); }
+        ctx.fillStyle = C('#7a5a3e'); ctx.beginPath(); ctx.moveTo(cx - 9 * s, cy); ctx.quadraticCurveTo(cx - 5 * s, cy - 30 * s, cx - 6 * s, cy - 52 * s); ctx.lineTo(cx + 6 * s, cy - 52 * s); ctx.quadraticCurveTo(cx + 5 * s, cy - 30 * s, cx + 9 * s, cy); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = C('#5f4530'); ctx.fillRect(cx + 1 * s, cy - 50 * s, 4 * s, 48 * s);
+        ctx.lineWidth = 3.4 * s; ctx.strokeStyle = C('#7a5a3e');
+        const br = [[-1, -48, -30, -66], [1, -48, 30, -64], [0, -50, -8, -82], [0, -50, 12, -80]];
+        for (const [x0, y0, x1, y1] of br) { ctx.beginPath(); ctx.moveTo(cx + x0 * s, cy + y0 * s); ctx.quadraticCurveTo(cx + x1 * 0.4 * s, cy + (y0 + y1) * 0.55 * s, cx + x1 * s, cy + y1 * s); ctx.stroke(); }
+        ctx.lineCap = 'butt';
+        const bare = SEAS === 3;
+        const pal = SEAS === 0 ? ['#e9a9bf', '#f4cbd6', '#d98aa6'] : SEAS === 2 ? ['#e0a04a', '#eec070', '#c9733a'] : ['#6f9e5c', '#8dbb72', '#5a8a4c'];
+        const blobs = [[-30, -70, 20], [30, -68, 20], [-10, -86, 22], [14, -88, 22], [0, -72, 24], [-38, -60, 13], [40, -58, 13], [2, -102, 15]];
+        if (!bare) for (let k = 0; k < 3; k++) for (const [bx, by, r] of blobs) {
+          const sway = Math.sin(T * 0.8 + bx * 0.05) * 1.2;
+          ctx.fillStyle = C(pal[k]); ctx.beginPath(); ctx.arc(cx + (bx + sway + (k - 1) * 3) * s, cy + (by - k * 3) * s, r * (1 - k * 0.25) * s, 0, 7); ctx.fill();
+        }
+        else { ctx.strokeStyle = C('#7a5a3e'); ctx.lineWidth = 1.2 * s; for (const [bx, by] of blobs) { ctx.beginPath(); ctx.moveTo(cx + bx * 0.5 * s, cy + (by + 14) * s); ctx.lineTo(cx + bx * s, cy + by * s); ctx.stroke(); } }
+        // lanterns in the crown; in winter strings of lights on the bare branches
+        const glow = env.night > 0.25;
+        for (let i = 0; i < 14; i++) {
+          const [bx, by] = blobs[i % blobs.length], lx = cx + (bx + (hash(i, 31) - 0.5) * 26) * s, ly = cy + (by + (hash(i, 32) - 0.3) * 16) * s;
+          ctx.fillStyle = glow ? (i % 3 ? '#ffe6a0' : '#fff6d8') : C('#f3e2b0'); ctx.beginPath(); ctx.arc(lx, ly, (glow ? 1.6 : 1.1) * s, 0, 7); ctx.fill();
+          if (glow && i % 2 === 0) lights.push([lx - OX + CUR_UVx(), ly - OY + CUR_UVy(), 26, '255,220,150', 0.4 * env.night]);
+        }
+        // a swing on the low branch
+        const [sx, sy] = [cx - 28 * s, cy - 63 * s], sw = Math.sin(T * 1.4) * 3 * s;
+        ctx.strokeStyle = C('#d9cfb8'); ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + sw - 2 * s, sy + 34 * s); ctx.moveTo(sx + 4 * s, sy); ctx.lineTo(sx + sw + 2 * s, sy + 34 * s); ctx.stroke();
+        ctx.fillStyle = C('#8a6a48'); ctx.fillRect(sx + sw - 3 * s, sy + 34 * s, 6 * s, 1.6 * s);
+        return;
+      }
+      case 'ticker': {
+        // stock exchange screen: green when the market is up today, red when it is down (places.js)
+        const up = LH.places ? LH.places.stockToday() >= 1 : true;
+        const a = P(p.u0, p.v, p.z * ZS), b = P(p.u1, p.v, p.z * ZS);
+        ctx.fillStyle = '#1f2326'; ctx.beginPath(); ctx.moveTo(OX + a[0], OY + a[1]); ctx.lineTo(OX + b[0], OY + b[1]); ctx.lineTo(OX + b[0], OY + b[1] - 5); ctx.lineTo(OX + a[0], OY + a[1] - 5); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = up ? '#5fd08a' : '#e5604f'; ctx.lineWidth = 0.9; ctx.beginPath();
+        for (let i = 0; i <= 10; i++) { const t = i / 10, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t - 2.5 + Math.sin(i * 1.7 + T * 2) * 1.4 + (up ? -t : t) * 1.2; if (i) ctx.lineTo(OX + x, OY + y); else ctx.moveTo(OX + x, OY + y); }
+        ctx.stroke();
+        if (env.night > 0.3) lights.push([(a[0] + b[0]) / 2 + CUR_UVx(), (a[1] + b[1]) / 2 - 3 + CUR_UVy(), 14, up ? '95,208,138' : '229,96,79', 0.35 * env.night]);
         return;
       }
       case 'wwheel': {
@@ -2800,9 +2996,11 @@
 
   // ---------- thumbnails ----------------------------------------------------------
   const thumbCache = new Map();
-  R.thumb = function (id, lv, k) {
+  R.thumb = function (id, lv, k, paint) {
     k = k || 1;
-    const key = id + ':' + (lv || 0) + ':' + k;
+    // painted buildings (city2.js) get their own picture in the info panel
+    if (paint && !paint.w && !paint.r) paint = null;
+    const key = id + ':' + (lv || 0) + ':' + k + (paint ? ':' + (paint.w || '') + ':' + (paint.r || '') : '');
     if (thumbCache.has(key)) return thumbCache.get(key);
     const def = LH.DEFS[id];
     const c = document.createElement('canvas');
@@ -2847,7 +3045,7 @@
       if (id === 'signal') { OX = 0; OY = 0; T = 2; drawSignal({ x: 0, y: 0 }); }
       if (id === 'avenue') { OX = 0; OY = 0; for (const [u, v] of [[0.5, 0.07], [0.5, 0.93]]) drawAvenueTree({ u, v, kind: 'oak' }); }
     } else {
-      drawBuilding({ id, x: 0, y: 0, lv: lv || 0, uid: 3 });
+      drawBuilding(paint ? { id, x: 0, y: 0, lv: lv || 0, uid: 3, paint } : { id, x: 0, y: 0, lv: lv || 0, uid: 3 });
     }
     lights.length = 0;
     const url = c.toDataURL('image/png');

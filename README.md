@@ -32,8 +32,9 @@ There are no timers to chase and no ads, and the game never needs the internet.
 ## Features
 
 **Build**
-- 145 buildings in 11 tabs: homes, shops, industry, services, nature, decor, 10 landmarks, sports grounds (basketball court, football pitch, two stadiums), a zoo, an aquarium and an amusement park with animated animals and rides, a waterfront with 18 builds, mountain lodges and more, plus 13 souvenir, cup and pack pieces.
+- 163 buildings in 11 tabs: homes, shops, industry, services, nature, decor, 10 landmarks, sports grounds (basketball court, football pitch, two stadiums), a zoo, an aquarium and an amusement park with animated animals and rides, a waterfront with 18 builds, mountain lodges and more, plus 13 souvenir, cup and pack pieces.
 - Paint any home, shop, service or workplace: 10 wall colours and 10 roof colours.
+- Gardens and fields that follow the seasons: a Japanese garden with koi, tulip and sunflower fields, a hedge maze, a tree house, a campsite with a fire at night, a snow fort that stands only in winter, a simit cart that grows into a food truck, a golf course, an animal shelter for the kittens you find, and the Tree of Life landmark.
 - Every upgrade changes how a building looks.
 - Drag to draw roads and paths. Bridges stand on real piers and rise over the water.
 - Road types: tree-lined avenues, roundabouts, junctions with working traffic lights and tunnels through hills and rock.
@@ -52,7 +53,8 @@ There are no timers to chase and no ads, and the game never needs the internet.
 **Grow**
 - 7 stages, from Hamlet to Horizon City.
 - 104 missions, 78 achievements, 25 research projects and an endless city level.
-- Production chains (wheat → flour, grapes → wine, fish → cans, wood → furniture), a daily market and a trade port.
+- Production chains (wheat → flour, grapes → wine, fish → cans, wood → furniture, stone from a quarry on rock → marble, milk → cheese, and honey that sells as it comes), a daily market and a trade port.
+- A bank that pays interest on the treasury and a stock exchange whose income rises and falls each day.
 - Tourism, citizen requests and calm events such as a lost cat or a small fire.
 - Traffic: in a big town with too few roads, cars queue and people get unhappy. Bus lines, the metro, linked train stations, roundabouts and traffic lights ease it. A Traffic view colours every road by how busy it is.
 - Municipal policies you can switch on and off, each with a cost per minute (Car-free Sundays, Night Market, Zero Waste, Free Buses and more).
@@ -140,6 +142,7 @@ The full-size App Store sets are in [`appstore/screenshots/en-US`](appstore/scre
 | `web/js/weather.js` | Weather types (clear, cloudy, rain, thunderstorm, fog, snow, blizzard), their small effects and per-season odds. `updateWeather()` in game.js picks a new sky every few in-game hours and builds/melts the snow cover `st.snow` (0–1). render.js tints ground, roofs, roads and pines by that cover and draws rain with splashes, lightning (plus `LH.audio.thunder`), fog banks, drifting cloud shadows and snow or blizzard |
 | `web/js/city2.js` | v7 city (loaded after life.js): zoo, aquarium and amusement park, building paint (`b.paint`, saved as the 9th field of each building), municipal policies (`st.x.pol`, effects through `G.hooks.fx` / `hap`, cost through `G.hooks.upk`), neighbourhoods (`st.x.dist`, named 12×12 territories) |
 | `web/js/roads.js` | v7 roads (loaded after city2.js): avenue, roundabout, traffic lights, tunnel (`onRock`), railway and level crossing (`rail` flag), watermill; the rail network (`LH.rail.network`) and the traffic model (`LH.traffic`). Drawing is in render.js. Rivers are in world.js and only on cities started from v7 (`st.rivers`) |
+| `web/js/places.js` | v8 places (loaded after roads.js): gardens, fields and small decor, quarry (`onStone`), marble works, dairy, creamery, apiary (`goods.fn`, honey `sell`), bank and stock exchange (income through `G.hooks.inc`), golf course (Golf Club set), animal shelter (`st.x.cats`), Tree of Life landmark |
 | `web/js/life.js` | v6 town life (loaded after ui.js): two-way events with a price on every choice, voyages from a pier to three islands (real time, souvenir decorations), a changing story line in the info panel of homes and workplaces, 12 city badges flown as flags at the city hall, seasonal dressing (snowmen and lit firs, window flowers, parasols, pumpkins, drifting petals and leaves), three maps (Snowy Fjord, Archipelago, Desert Oasis), the weekly challenge (same seed for everyone, a day limit, a cup decoration for all cities) and the Coast / Winter Tale / Supporter one-time purchases. State is `st.x` in the save; extension points are `G.hooks`, `UI.infoHooks`, `UI.storeExtra`, `R.extraParts`, `R.extraBoats` |
 | `web/js/store.js` | In-app purchases (`LH.iap`): 4 gold packs `lh.gold.*` and the non-consumable `lh.founder`. Credits only shell-verified transactions, de-duplicates by transaction id in the meta file, keeps gold in `meta.iap.bank` until a city is open. `?iapdemo` fakes a store in the browser. The native side is `IAPStore` (StoreKit 2) in GameView.swift; `ios/LittleHorizon.storekit` is the local test config used by the shared scheme |
 | `web/js/i18n.js` | Turkish / English strings (auto-detected, switchable in Settings and on the menu) |

@@ -630,3 +630,9 @@ details.paint .linkbtn { margin: 0 auto 6px; }
 .dist .dv.neg { color: #b5634f; }
 .dist .dv .ic svg { width: 14px; height: 14px; }
 .actions.two { margin-bottom: 12px; } .actions.two .btn { height: 46px; font-size: 14px; }
+/* v8 places: stock exchange week */
+.stock-days { display: flex; align-items: flex-end; justify-content: center; gap: 8px; height: 50px; padding: 0 4px 12px; }
+.stock-days span { flex: 1; max-width: 34px; border-radius: 4px 4px 2px 2px; background: #c9c2b0; }
+.stock-days span.none { height: 4px; opacity: .4; }
+.stock-days span.up { background: #5aaa6e; } .stock-days span.down { background: #cd5a50; } .stock-days span.flat { background: #e1b964; }
+.stock-days span:last-child { outline: 2px solid rgba(43,45,42,.25); outline-offset: 2px; }

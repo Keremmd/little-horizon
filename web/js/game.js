@@ -12,7 +12,7 @@
   const listeners = {};
   G.on = (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); };
   // extension points for later content files (life.js): sec = every sim second, day = new day, load = after new/load
-  const hooks = (G.hooks = { sec: [], day: [], load: [], fx: [], upk: [], hap: [] });
+  const hooks = (G.hooks = { sec: [], day: [], load: [], fx: [], upk: [], hap: [], inc: [] });
   G.emit = (ev, a, b) => emit(ev, a, b);
   function emit(ev, a, b) { (listeners[ev] || []).forEach((f) => f(a, b)); }
   const keyOf = (s) => (s === 'main' ? BASE_KEY : BASE_KEY + '.' + s);
@@ -328,6 +328,7 @@
       else if (def.onSand) { if (t !== W.T.SAND) return { ok: false, reason: 'onlySand' }; }
       else if (def.onHill) { if (t !== W.T.HILL) return { ok: false, reason: 'onlyHill' }; }
       else if (def.onRock) { if (t !== W.T.HILL && t !== W.T.ROCK) return { ok: false, reason: 'onlyRock' }; }
+      else if (def.onStone) { if (t !== W.T.ROCK) return { ok: false, reason: 'onlyStone' }; }
       else if (!W.isBuildLand(t)) return { ok: false, reason: 'notLand' };
     }
     if (def.needWater) {
@@ -692,7 +693,7 @@
         if (def.port) port = true;
         if (L.inc) earners.push({ b, def, L, bio });
         if (def.proc) procs.push({ b, def, L });
-        if (def.goods) raw[def.goods.k] = (raw[def.goods.k] || 0) + def.goods.n * (1 + 0.5 * (b.lv || 0)) * (def.season ? def.season[sIdx] : 1) * fx.farm;
+        if (def.goods) raw[def.goods.k] = (raw[def.goods.k] || 0) + def.goods.n * (def.goods.fn ? def.goods.fn(b) : 1) * (1 + 0.5 * (b.lv || 0)) * (def.season ? def.season[sIdx] : 1) * fx.farm;
         if (def.rp) rp += def.rp;
         if (def.tour) attraction += def.tour * (1 + 0.3 * (b.lv || 0));
         const bd = L.beds || def.beds; if (bd) beds += bd;
@@ -814,7 +815,14 @@
       indInc += inc; exported += used;
       chains.push({ in: k, out: pdef.out, raw: have, cap: capTot, used, inc });
     }
-    for (const k in raw) if (!byIn[k]) chains.push({ in: k, out: null, raw: raw[k], cap: 0, used: 0, inc: 0 });
+    for (const k in raw) {
+      if (byIn[k]) continue;
+      // goods sold as they come (honey): no processing building needed
+      const sell = LH.GOODS[k] && LH.GOODS[k].sell;
+      const inc = sell ? raw[k] * sell * exportMult * fx.all * (k === mk.good ? mk.mult : 1) : 0;
+      if (sell) { indInc += inc; exported += raw[k]; }
+      chains.push({ in: k, out: sell ? k : null, raw: raw[k], cap: sell ? raw[k] : 0, used: sell ? raw[k] : 0, inc });
+    }
     // tourism
     const tourMult = sea.tour * perk.tour * (G.hasTech('tourism') ? 1.2 : 1) * (G.hasTech('tour2') ? 1.2 : 1) * (0.5 + happy / 200) * fx.tour;
     const tourists = Math.round(attraction * 1.6 * tourMult);
@@ -823,12 +831,15 @@
     // policies (city2.js) and other running costs per minute
     let xUpk = 0; for (const fn of hooks.upk) xUpk += fn(st) || 0;
     upk += xUpk;
-    const net = taxInc + shopInc + indInc + tourInc - upk;
-    st.econ = { taxInc, shopInc, indInc, tourInc, upk, net, pwS, pwU, waS, waU, pr, wr, jobs, workers, unemp, cap, staffing, agg, taxAdj, shortAdj, unempAdj: -unemp * 16, evAdj: fx.happy, hall, xUpk, xHap,
+    // bank interest, stock exchange (places.js): [{ k: label, v: gold per minute }]
+    const xInc = []; for (const fn of hooks.inc) { const r = fn(st); if (r && r.v) xInc.push(r); }
+    const xIncSum = xInc.reduce((a, r) => a + r.v, 0);
+    const net = taxInc + shopInc + indInc + tourInc + xIncSum - upk;
+    st.econ = { taxInc, shopInc, indInc, tourInc, upk, net, pwS, pwU, waS, waU, pr, wr, jobs, workers, unemp, cap, staffing, agg, taxAdj, shortAdj, unempAdj: -unemp * 16, evAdj: fx.happy, hall, xUpk, xHap, xInc,
       seasonAdj, chains, port, exported, exportMult, tourists, beds, attraction, rp, lines: valid.length, lineHomes: lineHomes.size };
     if (!silent) {
       st.gold += net / 60;
-      st.stats.earned += Math.max(0, taxInc + shopInc + indInc + tourInc) / 60;
+      st.stats.earned += Math.max(0, taxInc + shopInc + indInc + tourInc + Math.max(0, xIncSum)) / 60;
       // research points
       st.research.pts += rp / 60;
       const cur = st.research.cur && LH.TECH.find((x) => x.id === st.research.cur);
@@ -1242,6 +1253,7 @@
 
   // ---------- market: one processed good is in demand each game day --------------------
   const MARKET = ['flour', 'wine', 'cans', 'furniture'];
+  G.MARKET = MARKET; // places.js adds marble, cheese and honey
   G.market = function () {
     const i = Math.floor(LH.world.hash(st.day, 7, (st.seed % 997) + 3) * MARKET.length) % MARKET.length;
     return { good: MARKET[i], mult: 1.6 };

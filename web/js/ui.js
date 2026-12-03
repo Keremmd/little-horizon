@@ -737,7 +737,7 @@
       R().showLines = true;
     }
     body.innerHTML = `
-      <div class="info-hero"><img src="${R().thumb(b.id, lv)}" alt=""><div style="flex:1"><h2>${L(def.name)}</h2>
+      <div class="info-hero"><img src="${R().thumb(b.id, lv, 0, b.paint)}" alt=""><div style="flex:1"><h2>${L(def.name)}</h2>
         <div class="lvdots">${max > 1 ? def.lv.map((_, i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('') + `<span>${t('level')} ${lv + 1}</span>` : `<span>${L((LH.CATS.find((c) => c.id === (def.tab || def.cat)) || LH.CATS.find((c) => c.id === def.cat)).name)}</span>`}</div>
         ${def.lvName ? `<div class="lvdots"><span>${lvName}</span></div>` : ''}</div><button class="xbtn" data-x>${ic('close')}</button></div>
       ${status}
@@ -1051,7 +1051,7 @@
       <div class="group" style="padding-top:12px;padding-bottom:10px"><small style="color:var(--muted);font-weight:700;font-size:12px">${t('netIncome')}</small>
         <div class="big-net" data-e="net">${sign(e.net || 0)}<small>${t('goldMin')}</small></div><canvas class="spark" width="600" height="128"></canvas></div>
       <div class="group"><h3>${t('balance')}</h3>
-        ${row(t('taxes'), '+' + fmt(e.taxInc || 0), 'pos')}${row(t('commerce'), '+' + fmt(e.shopInc || 0), 'pos')}${row(t('industryInc'), '+' + fmt(e.indInc || 0), 'pos')}${e.tourInc ? row(t('tourIncome'), '+' + fmt(e.tourInc), 'pos') : ''}${row(t('services'), '−' + fmt(e.upk || 0), 'neg')}
+        ${row(t('taxes'), '+' + fmt(e.taxInc || 0), 'pos')}${row(t('commerce'), '+' + fmt(e.shopInc || 0), 'pos')}${row(t('industryInc'), '+' + fmt(e.indInc || 0), 'pos')}${e.tourInc ? row(t('tourIncome'), '+' + fmt(e.tourInc), 'pos') : ''}${(e.xInc || []).map((r) => row(r.k, (r.v >= 0 ? '+' : '−') + fmt(Math.abs(Math.round(r.v))), r.v >= 0 ? 'pos' : 'neg')).join('')}${row(t('services'), '−' + fmt(e.upk || 0), 'neg')}
         <div class="line"><span class="k">${t('taxRate')}</span><span class="v" data-e="tax">${Math.round(s.tax * 10)}%</span></div>
         <input type="range" min="6" max="14" step="1" value="${Math.round(s.tax * 10)}" data-tax>
         <div class="legend-l" style="margin-bottom:10px"><span>${t('taxLow')} · +${t('happy')}</span><span>${t('taxHigh')} · +${t('gold')}</span></div></div>
