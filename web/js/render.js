@@ -1562,6 +1562,26 @@
   let lastT = performance.now();
   let fwTimer = 0, birdTimer = 3;
   const clouds = [];
+  // ---------- title-screen camera ------------------------------------------------------------
+  // Behind the menu the camera circles slowly around the middle of the town (an isometric ellipse,
+  // about 80 s a lap) instead of drifting off the map. It eases in from wherever it was.
+  let menuC = null, menuA = 0;
+  function menuOrbit(st, dt) {
+    if (!menuC) {
+      let su = 0, sv = 0, n = 0;
+      for (const b of st.blist) { const s = LH.DEFS[b.id].size; su += b.x + s / 2; sv += b.y + s / 2; n++; }
+      if (!n) { const bd = LH.world.bounds(); su = (bd.minx + bd.maxx + 1) * 6; sv = (bd.miny + bd.maxy + 1) * 6; n = 1; }
+      const [x, y] = P(su / n, sv / n, 0);
+      menuC = { x, y, k: 0 };
+      menuA = Math.atan2((cam.y - y) / 48, (cam.x - x) / 96) || 0;
+    }
+    menuA += dt * 0.08;
+    menuC.k = Math.min(1, menuC.k + dt * 0.35);
+    const tx = menuC.x + Math.cos(menuA) * 96, ty = menuC.y + Math.sin(menuA) * 48;
+    const e = Math.min(1, dt * (0.6 + menuC.k * 3));
+    cam.x += (tx - cam.x) * e; cam.y += (ty - cam.y) * e;
+  }
+
   R.frame = function (now) {
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
@@ -1569,7 +1589,7 @@
     const st = LH.state;
     if (!st || !ctx) return;
     if (cv.width !== Math.round(W * dpr)) R.resize();
-    if (R.menuMode) { cam.x += dt * 9; cam.y += dt * 3; const b = LH.world.bounds(); }
+    if (R.menuMode) menuOrbit(st, dt); else menuC = null;
     const hour = (st.time / 60) % 24;
     if ((st.season || 0) !== SEAS) { SEAS = st.season || 0; colCache.clear(); }
     SNOW = Math.round((st.snow || 0) * 10) / 10;
