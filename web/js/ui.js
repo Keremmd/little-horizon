@@ -11,6 +11,8 @@
   const S = () => LH.state;
 
   const ICONS = {
+    boat: '<path d="M12 3v12" stroke-width="2"/><path d="M12 4l6.5 10H12z" fill="currentColor" stroke-width="1.4"/><path d="M11 6.5L6 14h5z" fill="currentColor" opacity=".6" stroke-width="1.2"/><path d="M3.5 17h17l-2.6 3.4H6.1z" fill="currentColor" stroke-width="1.4"/>',
+    ribbon: '<circle cx="12" cy="9" r="5.6" fill="currentColor" stroke-width="1.6"/><path d="M8.6 13.4L7 21l5-2.6 5 2.6-1.6-7.6" stroke-width="1.8"/>',
     hand: '<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
     flag: '<path d="M6.5 21V4" stroke-width="2.3"/><path d="M6.5 4.5h11l-2.5 4 2.5 4h-11z" fill="currentColor" stroke-width="1.6"/>',
     cube: '<path d="M12 2.8l8.2 4.6v9.2L12 21.2l-8.2-4.6V7.4z" fill="currentColor" opacity=".55" stroke="none"/><path d="M12 2.8l8.2 4.6L12 12 3.8 7.4z" fill="currentColor" stroke="none"/><path d="M12 12v9.2l8.2-4.6V7.4z" fill="currentColor" opacity=".8" stroke="none"/>',
@@ -196,6 +198,7 @@
   }
 
   const UI = (LH.ui = { mode: 'idle', def: null, cat: 'homes', sheet: null, moving: null });
+  UI.kit = { ic, coin, sfx, haptic, hydrateIcons };
 
   // ---------- static text --------------------------------------------------------
   function applyText() {
@@ -269,18 +272,29 @@
     el.className = 'event';
     let btns = '';
     if (info.choice) btns = `<div class="row"><button class="btn" data-a="no">${t('decline')}</button><button class="btn primary" data-a="yes">${t('accept')}</button></div>`;
+    else if (info.opts) btns = `<div class="row opts">${ev.opts.map((o, i) => { const g = G().optGold(o); return `<button class="btn ${i ? 'primary' : ''}" data-o="${i}"><span>${L(o.label)}</span>${g ? `<small>${g > 0 ? '+' : '−'}${coin}${fmt(Math.abs(g))}</small>` : ''}</button>`; }).join('')}</div>`;
     else if (ev.fix) btns = `<div class="row"><button class="btn" data-a="ok">${t('close')}</button><button class="btn dark" data-a="fix">${t('fixFor', { n: fmt(ev.fix) })}</button></div>`;
     el.innerHTML = `<h4>${ic('star')} ${L(ev.title)}</h4><p>${L(ev.text)}</p>${btns}`;
     box.appendChild(el);
     const kill = () => { el.classList.add('out'); setTimeout(() => el.remove(), 320); };
     el.addEventListener('click', (e) => {
       const a = e.target.closest('[data-a]');
-      if (!a) { if (!info.choice) kill(); return; }
+      const o = e.target.closest('[data-o]');
+      if (o) {
+        const r = G().answerOpt(ev.id, +o.dataset.o);
+        if (!r.ok) { sfx('error'); haptic('light'); toast(t('tooPoor'), 'bad'); return; }
+        const op = ev.opts[+o.dataset.o];
+        sfx(r.gold > 0 ? 'coin' : 'tap'); haptic('medium');
+        if (r.risk) setTimeout(() => toast(`${ic('star')} ${L(r.risk.title)} · ${L(r.risk.text)}`, 'bad', 4200), 400);
+        else if (op.after) setTimeout(() => toast(L(op.after), 'good', 3200), 300);
+        kill(); refreshHUD(); return;
+      }
+      if (!a) { if (!info.choice && !info.opts) kill(); return; }
       if (a.dataset.a === 'yes') { G().answerEvent(ev.id, true); sfx('coin'); haptic('medium'); }
       if (a.dataset.a === 'fix') { if (G().fixEvent(ev.id)) { sfx('coin'); toast(t('done'), 'good'); } else { sfx('error'); toast(t('tooPoor'), 'bad'); } }
       kill(); refreshHUD();
     });
-    if (!info.choice) setTimeout(kill, ev.fix ? 9000 : 5500);
+    if (!info.choice && !info.opts) setTimeout(kill, ev.fix ? 9000 : 5500);
   }
 
   // ---------- HUD -------------------------------------------------------------------
@@ -375,6 +389,8 @@
   UI.rerender = rerender;
 
   const RENDERERS = {};
+  UI.RENDERERS = RENDERERS;
+  UI.infoHooks = []; UI.infoWire = [];
 
   // ---------- build sheet ------------------------------------------------------------------
   function statLine(def, lv) {
@@ -420,7 +436,7 @@
     defs.sort((a, b) => (G().unlocked(b) - G().unlocked(a)) || (a.stage - b.stage) || (a.cost - b.cost));
     wrap.innerHTML = defs.map((d) => {
       const un = G().unlocked(d);
-      const lockTxt = d.iap ? `${ic('star')} ${t('founderShort')}` : G().banned(d) ? t('banned') : d.unlock ? t('missionReward') : t('unlocksAt', { s: L(LH.STAGES[d.stage].name) });
+      const lockTxt = d.lockLabel ? `${ic(d.iap ? 'star' : 'lock')} ${L(d.lockLabel)}` : d.iap ? `${ic('star')} ${t('founderShort')}` : G().banned(d) ? t('banned') : d.unlock ? t('missionReward') : t('unlocksAt', { s: L(LH.STAGES[d.stage].name) });
       const isNew = un && d.stage === s.stage && s.stage > 0 && !d.unlock;
       return `<button class="card ${un ? '' : 'locked'}" data-id="${d.id}">
         <div class="th"><img alt="" src="${R().thumb(d.id, 0)}"></div>
@@ -433,6 +449,7 @@
       const c = e.target.closest('.card'); if (!c) return;
       const d = LH.DEFS[c.dataset.id];
       if (d.iap && !G().unlocked(d)) { sfx('tap'); openSheet('store'); return; }
+      if (!G().unlocked(d) && d.lockHint) { sfx('tap'); haptic('light'); toast(L(d.lockHint), '', 3200); return; }
       if (!G().unlocked(d)) { sfx('error'); haptic('light'); toast(G().banned(d) ? t('banned') : d.unlock ? t('missionReward') : t('needsStage', { s: L(LH.STAGES[d.stage].name) })); return; }
       sfx('select'); haptic('light');
       closeSheet(true);
@@ -710,6 +727,7 @@
     if (def.perk) extra += `<div class="status ok">${ic('star')}${L(def.desc)}</div>`;
     if (def.rp) extra += `<div class="actions" style="margin-bottom:12px"><button class="btn" data-research>${ic('key')}${t('research')}</button></div>`;
     if (!building) extra += setInfo(b);
+    for (const f of UI.infoHooks) extra += f(b, def, building) || '';
     if (!building && ['cityhall', 'plaza', 'park', 'bigpark'].includes(b.id)) extra += festCard();
     if (b.id === 'busstop' && !building) {
       const mine = s.lines.filter((l) => l.stops.includes(b.uid));
@@ -734,6 +752,7 @@
     const fb = body.querySelector('[data-finish]');
     if (fb) fb.onclick = () => { if (G().finishNow(b)) { sfx('upgrade'); haptic('medium'); refreshHUD(); rerender(); } else { sfx('error'); toast(t('tooPoor'), 'bad'); } };
     wireFest(body);
+    for (const f of UI.infoWire) f(body, b);
     const rb = body.querySelector('[data-research]');
     if (rb) rb.onclick = () => { UI.eTab = 'research'; openSheet('economy'); };
     const nl = body.querySelector('[data-newline]');
@@ -900,8 +919,8 @@
     } else if (UI.mTab === 'daily') {
       html += dailyTab();
     } else if (UI.mTab === 'album') {
-      html += `<div class="seg">${[['col', t('collection')], ['sets', t('sets')], ['mem', t('memories')]].map(([id, n]) => `<button data-gtab="${id}" class="${UI.gTab === id ? 'on' : ''}">${n}</button>`).join('')}</div>`;
-      html += UI.gTab === 'sets' ? setsTab() : UI.gTab === 'mem' ? memoriesTab() : albumTab();
+      html += `<div class="seg">${[['col', t('collection')], ['sets', t('sets')], ['badge', t('badges')], ['mem', t('memories')]].map(([id, n]) => `<button data-gtab="${id}" class="${UI.gTab === id ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+      html += UI.gTab === 'sets' ? setsTab() : UI.gTab === 'mem' ? memoriesTab() : UI.gTab === 'badge' && LH.life ? LH.life.badgesTab() : albumTab();
     } else {
       const list = LH.ACHIEVEMENTS.slice().sort((a, b) => ((s.ach[b.id] === 1) - (s.ach[a.id] === 1)) || (!!s.ach[a.id] - !!s.ach[b.id]));
       const done = Object.keys(s.ach).length;
@@ -1108,6 +1127,7 @@
       </div>
       <div class="group"><h3>${t('goldPacks')}</h3><div class="packs">${I.products.map((p) => `<button class="pack" data-buy="${p.id}" ${dis(p.id)}>
         ${p.tag ? `<span class="ptag ${p.tag}">${t(p.tag === 'best' ? 'bestValue' : 'popular')}</span>` : ''}${pile(p.coins)}<b>${fmt(p.gold)}</b><small>${t('goldWord')}</small><span class="pprice">${price(p.id)}</span></button>`).join('')}</div></div>
+      ${UI.storeExtra ? UI.storeExtra(price, dis) : ''}
       <button class="linkbtn" data-restore ${I.restoring ? 'disabled' : ''}>${t(I.restoring ? 'restoring' : 'restore')}</button>
       <p class="fine">${t('shopFine')}</p>`;
     body.querySelector('[data-x]').onclick = () => closeSheet();
@@ -1126,6 +1146,7 @@
     sfx('coin'); haptic('heavy'); refreshHUD();
     if (id === LH.iap.founder && !LH.iap.restoring) setTimeout(() => toast(`${ic('star')} ${t('iapFounder')}`, 'good', 4200), gold ? 2600 : 0);
     if (gold) toast(`${coin} ${credited ? t('iapThanks', { n: fmt(gold) }) : t('iapBanked', { n: fmt(gold) })}`, 'good', 3200);
+    if (LH.life && !LH.iap.restoring) LH.life.onPurchase(id);
   };
   UI.onPurchaseResult = (id, status) => {
     if (status === 'pending') toast(t('iapPending'), '', 4200);
@@ -1219,6 +1240,7 @@
         <div class="ab-pills">${pill('🚫', 'pNoAds')}${pill('🔒', 'pNoData')}${pill('✈️', 'pOffline')}${pill('🎵', 'pMusic')}</div></div>
       <div class="group"><h3>${t('aboutDev')}</h3>
         <div class="ab-dev"><div class="ab-mono">${A.initials || ''}</div><div><b>${A.dev || ''}</b>${A.role ? `<small>${L(A.role)}</small>` : ''}</div></div>
+        ${LH.iap && LH.iap.owns('lh.supporter') ? `<p class="ab-thanks">${ic('heart')}${t('supThanks')}</p>` : ''}
         ${A.bio ? `<p class="ab-text">${L(A.bio)}</p>` : ''}
         <div class="ab-links">
           ${A.email ? `<button class="btn sm" data-url="mailto:${A.email}?subject=Little%20Horizon">${ic('mail')}${t('writeMe')}</button>` : ''}
@@ -1237,7 +1259,7 @@
   };
 
   // ---------- saves: up to 3 named free-play cities ------------------------------------------------
-  const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = (UI.esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
   function ago(ms) {
     const m = Math.max(0, (Date.now() - (ms || Date.now())) / 60000);
     return m < 2 ? t('agoNow') : m < 60 ? t('agoM', { n: Math.floor(m) }) : m < 1440 ? t('agoH', { n: Math.floor(m / 60) }) : t('agoD', { n: Math.floor(m / 1440) });
@@ -1323,7 +1345,8 @@
   };
 
   // ---------- scenarios ------------------------------------------------------------------------------
-  const SCEN_E = { main: '🏡', island: '🏝️', forest: '🌲', drought: '🌵', paradise: '🏖️' };
+  const SCEN_E = { main: '🏡', island: '🏝️', forest: '🌲', drought: '🌵', paradise: '🏖️', fjord: '🏔️', archi: '⛵', oasis: '🌴', weekly: '📅' };
+  UI.SCEN_E = SCEN_E;
   RENDERERS.scenarios = function (body) {
     const meta = G().meta();
     body.innerHTML = `<div class="sh-head"><h2>${t('scenarios')}</h2><button class="xbtn" data-x>${ic('close')}</button></div>` +
@@ -1334,6 +1357,7 @@
           <p>${L(sc.desc)}</p>${n ? `<div class="scen-save">${ic('layers')}${t('slotsN', { n })}</div>` : ''}
           <div class="actions">${n ? `<button class="btn primary" data-saves>${t('saves')}</button>` : ''}<button class="btn ${n ? '' : 'primary'}" data-newcity>${ic('plus')}${t('newCity')}</button></div></div>`;
         }
+        if (sc.card) return sc.card(G().peek(sc.id));
         const pk = G().peek(sc.id), won = meta.won && meta.won[sc.id];
         return `<div class="scen" style="--c:${sc.color}"><div class="scen-h"><span class="scen-ic">${SCEN_E[sc.id] || '🏙️'}</span><div class="scen-t"><b>${L(sc.name)}</b>${won ? `<span class="won">${ic('trophy')}${t('completed')}</span>` : ''}</div></div>
           <p>${L(sc.desc)}</p>
@@ -1348,7 +1372,7 @@
       if (go) { closeSheet(true); startGame(false, go.dataset.go); return; }
       const nw = e.target.closest('[data-new]');
       if (nw) {
-        if (G().peek(nw.dataset.new) && !nw.dataset.sure) { nw.dataset.sure = 1; nw.textContent = t('resetConfirm'); haptic('light'); return; }
+        if (G().peek(nw.dataset.new) && !nw.dataset.sure && !nw.dataset.fresh) { nw.dataset.sure = 1; nw.textContent = t('resetConfirm'); haptic('light'); return; }
         closeSheet(true); startGame(true, nw.dataset.new);
       }
     };

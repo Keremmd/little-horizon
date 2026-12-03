@@ -6,7 +6,7 @@
   // natural objects: 0 none, 1 oak, 2 pine, 3 bush, 4 rock, 5 flowers, 6 oak cluster, 7 palm, 8 reeds
   const cache = new Map();
   let seed = 1337;
-  let mode = 'normal'; // normal | island | forest | dry (scenario worlds)
+  let mode = 'normal'; // normal | island | forest | dry | fjord | archi | oasis (scenario worlds)
 
   function h2(x, y, s) {
     let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 1442695041);
@@ -47,8 +47,24 @@
       m += 0.22;
     } else if (mode === 'dry') {
       l -= 0.3; e += 0.06; m -= 0.08;
+    } else if (mode === 'fjord') {
+      // steep snowy ridges cut by long, narrow sea arms; pine forests on the slopes
+      e += 0.07 + Math.max(0, d - 10) * 0.004;
+      const arm = Math.abs(vn(x / 8 + 3, y / 22 - 5, seed + 77) - 0.5);
+      if (d > 9 && arm < 0.07) e -= (0.07 - arm) * 6;
+      m += 0.12; l -= 0.2;
+    } else if (mode === 'archi') {
+      // a home island and dozens of others across shallow straits
+      const isl = fbm(x / 9 + 11, y / 9 - 7, seed + 91, 3);
+      e = Math.max(0.62 - sstep(4.5, 8.5, d) * 0.34, 0.02 + isl * 0.7) + (e - 0.5) * 0.08;
+      l = 0.4; m -= 0.06;
+    } else if (mode === 'oasis') {
+      // sand sea; a palm-ringed pool next to the starting hamlet, rare rocky outcrops
+      const dl = Math.hypot(x - 12.5, y - 12.5);
+      l = dl < 2.3 ? 0.7 : 0.3; m = dl < 5 ? 0.42 : 0.2;
+      e = 0.5 + (e - 0.5) * 0.5;
     }
-    const k = mode === 'island' ? 1 : sstep(7, 15, d);
+    const k = mode === 'island' || mode === 'archi' ? 1 : mode === 'oasis' ? 1 : sstep(7, 15, d);
     e = 0.52 + (e - 0.52) * k; m = 0.42 + (m - 0.42) * k; l = 0.4 + (l - 0.4) * k;
     let type;
     if (e < 0.35) type = T.SEA;
@@ -60,13 +76,15 @@
     else if (l > 0.635) type = T.SAND;
     else if (m > 0.555) type = T.FOREST;
     else type = T.GRASS;
+    if (mode === 'oasis' && type === T.GRASS && Math.hypot(x - 12.5, y - 12.5) > 4.6 && d > 5.5) type = T.SAND;
     const r = h2(x, y, seed + 7);
     let nat = 0;
     if (type === T.FOREST) nat = r < 0.45 ? 2 : r < 0.82 ? 6 : r < 0.93 ? 1 : 3;
     else if (type === T.GRASS) nat = r < 0.045 ? 1 : r < 0.065 ? 3 : r < 0.08 ? 5 : r < 0.09 ? 2 : 0;
     else if (type === T.HILL) nat = r < 0.12 ? 2 : r < 0.22 ? 4 : r < 0.27 ? 3 : 0;
     else if (type === T.ROCK) nat = r < 0.55 ? 4 : 0;
-    else if (type === T.SAND) nat = r < 0.05 ? 7 : 0;
+    else if (type === T.SAND) nat = mode === 'fjord' ? (r < 0.04 ? 4 : 0) : mode === 'oasis' ? (r < 0.012 ? 7 : r < 0.03 ? 4 : r < 0.036 ? 3 : 0) : r < 0.05 ? 7 : 0;
+    if (mode === 'oasis' && type === T.GRASS && r < 0.16) nat = 7;
     else if (type === T.LAKE || type === T.SHALLOW) nat = r < 0.04 ? 8 : 0;
     if (d < 4.5) nat = 0;
     return { type, nat, v: (h2(x, y, seed + 3) * 255) | 0 };

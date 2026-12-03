@@ -101,6 +101,66 @@
       "productID": "lh.founder",
       "referenceName": "Founder Pack",
       "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "6E0A0006",
+      "localizations": [
+        {
+          "description": "Four whitewashed seaside pieces: blue-dome chapel, white house, white windmill and olive grove.",
+          "displayName": "Coast Pack",
+          "locale": "en_US"
+        },
+        {
+          "description": "Dört beyaz badanalı kıyı yapısı: mavi kubbeli şapel, beyaz ev, beyaz değirmen ve zeytinlik.",
+          "displayName": "Kıyı Paketi",
+          "locale": "tr"
+        }
+      ],
+      "productID": "lh.pack.coast",
+      "referenceName": "Coast Pack",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "6E0A0007",
+      "localizations": [
+        {
+          "description": "Ice rink, log cabin, lit fir and snowman family for every season.",
+          "displayName": "Winter Tale Pack",
+          "locale": "en_US"
+        },
+        {
+          "description": "Buz pisti, kütük ev, ışıklı köknar ve kardan adam ailesi; her mevsim kullanılabilir.",
+          "displayName": "Kış Masalı Paketi",
+          "locale": "tr"
+        }
+      ],
+      "productID": "lh.pack.winter",
+      "referenceName": "Winter Tale Pack",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "6E0A0008",
+      "localizations": [
+        {
+          "description": "Say thanks to the developer. Adds a heart to About and a Supporter flag to your city.",
+          "displayName": "Supporter",
+          "locale": "en_US"
+        },
+        {
+          "description": "Geliştiriciye teşekkür et. Hakkında sayfasına bir kalp ve şehrine Destekçi bayrağı ekler.",
+          "displayName": "Destekçi",
+          "locale": "tr"
+        }
+      ],
+      "productID": "lh.supporter",
+      "referenceName": "Supporter",
+      "type": "NonConsumable"
     }
   ],
   "settings": {

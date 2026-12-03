@@ -113,11 +113,14 @@ Kod hazır (`web/js/store.js` + `ios/LittleHorizon/GameView.swift` içindeki `IA
 | `lh.gold.12000` | Consumable | 12.000 Altın / 12,000 Gold | ~5,99 $ |
 | `lh.gold.30000` | Consumable | 30.000 Altın / 30,000 Gold | ~12,99 $ |
 | `lh.founder` | Non-Consumable (Tüketilemez) | Kurucu Paketi / Founder Pack | ~3,99 $ |
+| `lh.pack.coast` | Non-Consumable | Kıyı Paketi / Coast Pack | ~2,99 $ |
+| `lh.pack.winter` | Non-Consumable | Kış Masalı Paketi / Winter Tale Pack | ~2,99 $ |
+| `lh.supporter` | Non-Consumable | Destekçi / Supporter | en düşük basamak (~0,99 $) |
 
    - Fiyatı ABD doları basamağı olarak seç; Apple Türkiye fiyatını (₺) kendisi hesaplar. Oyun fiyatı App Store'dan okuyup gösterir, koda fiyat yazılı değil.
    - Her ürüne TR ve EN **görünen ad + açıklama** gir (metinler `ios/LittleHorizon.storekit` dosyasında hazır).
    - Her ürüne bir **inceleme ekran görüntüsü** ekle: oyunda altına dokunup açılan *Mağaza* ekranı yeterli.
-3. **İlk sürümle birlikte gönder:** Sürüm sayfasında *In-App Purchases and Subscriptions* bölümünde 5 ürünü seç. Apple ilk satın alımları uygulamayla beraber inceler.
+3. **İlk sürümle birlikte gönder:** Sürüm sayfasında *In-App Purchases and Subscriptions* bölümünde 8 ürünü seç. Apple ilk satın alımları uygulamayla beraber inceler.
 4. **Gizlilik:** "Veri Toplanmaz" etiketi değişmez. Ödemeyi Apple işliyor ve bize hiçbir veri gelmiyor. `docs/privacy.html` buna göre güncellendi; sayfayı tekrar yayınla.
 5. **Deneme:**
    - Xcode'da *Run* ile çalıştır. Paylaşılan şema `ios/LittleHorizon.storekit` dosyasını kullanır, gerçek para çekilmez.
@@ -126,7 +129,10 @@ Kod hazır (`web/js/store.js` + `ios/LittleHorizon/GameView.swift` içindeki `IA
 Oyundaki karşılıkları:
 - **Altın:** Altın, açık olan şehrin kasasına girer. O sırada menüdeysen açılan ilk şehre eklenir.
 - **Kurucu Paketi:** 5.000 altın, sadece kuruculara özel *Altın Çeşme* (Doğa sekmesi), çevrimdışı kazanç 3 yerine 8 saat ve %50 fazla, aşama çipinde ★ rozet.
-- **Geri yükleme:** Ayarlar'daki "Satın alımları geri yükle" (Apple bunu zorunlu tutuyor) Kurucu Paketi'ni geri getirir. Altınlar tüketilebilir olduğu için geri gelmez.
+- **Kıyı Paketi:** Mavi Kubbeli Şapel, Beyaz Kıyı Evi, Beyaz Değirmen, Zeytinlik (sadece görünüm; oyun gücü vermez).
+- **Kış Masalı Paketi:** Işıklı Köknar, Kardan Adam Ailesi, Kızak Durağı, Kurabiye Ev (bütün yıl kullanılabilir).
+- **Destekçi:** Hakkında sayfasında teşekkür satırı, belediye binasında pembe Destekçi bayrağı ve yerleştirilebilir Destekçi Bayrağı.
+- **Geri yükleme:** Ayarlar'daki "Satın alımları geri yükle" (Apple bunu zorunlu tutuyor) Kurucu Paketi'ni, görünüm paketlerini ve Destekçi'yi geri getirir. Altınlar tüketilebilir olduğu için geri gelmez.
 - **Aynı satın alımın iki kez sayılması:** Her işlem numarası saklanıyor, aynı satın alım iki kez sayılmaz. İşlem, oyun kaydedildikten sonra kapatılır.
 
 Reklam bilerek eklenmedi:

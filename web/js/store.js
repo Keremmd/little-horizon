@@ -14,9 +14,11 @@
     { id: 'lh.gold.30000', gold: 30000, coins: 4, tag: 'best' },
   ];
   const FOUNDER_GOLD = 5000;
-  const DEMO_PRICES = { 'lh.gold.1500': '₺39,99', 'lh.gold.5000': '₺99,99', 'lh.gold.12000': '₺199,99', 'lh.gold.30000': '₺399,99', [FOUNDER]: '₺149,99' };
+  const DEMO_PRICES = { 'lh.gold.1500': '₺39,99', 'lh.gold.5000': '₺99,99', 'lh.gold.12000': '₺199,99', 'lh.gold.30000': '₺399,99', [FOUNDER]: '₺149,99', 'lh.pack.coast': '₺119,99', 'lh.pack.winter': '₺119,99', 'lh.supporter': '₺39,99' };
+  // one-time products (owned for good, restorable); life.js adds the cosmetic packs and the supporter pack
+  const NONCONS = [FOUNDER];
 
-  const iap = { products: PRODUCTS, founder: FOUNDER, founderGold: FOUNDER_GOLD, prices: {}, status: 'idle', busy: null, restoring: false };
+  const iap = { products: PRODUCTS, nonCons: NONCONS, founder: FOUNDER, founderGold: FOUNDER_GOLD, prices: {}, status: 'idle', busy: null, restoring: false };
   const demo = /[?&]iapdemo\b/.test(location.search);
   const bridge = () => { try { return (window.__LH_NATIVE__ && window.webkit.messageHandlers.lh) || null; } catch (e) { return null; } };
   const post = (m) => { const b = bridge(); if (!b) return false; try { b.postMessage(m); return true; } catch (e) { return false; } };
@@ -28,7 +30,7 @@
     return m.iap;
   }
 
-  iap.ids = () => PRODUCTS.map((p) => p.id).concat(FOUNDER);
+  iap.ids = () => PRODUCTS.map((p) => p.id).concat(NONCONS);
   iap.owns = (id) => { try { return box().owned.includes(id); } catch (e) { return false; } };
   iap.isFounder = () => iap.owns(FOUNDER);
   iap.demo = demo;
@@ -56,7 +58,7 @@
 
   iap.buy = function (id) {
     if (iap.busy || iap.status !== 'ready') return;
-    if (id === FOUNDER && iap.isFounder()) return;
+    if (NONCONS.includes(id) && iap.owns(id)) return;
     iap.busy = id; changed();
     if (demo) { setTimeout(() => { iap.deliver(id, 'demo-' + Date.now()); iap.onResult(id, 'ok'); }, 500); return; }
     if (!post({ type: 'iap.buy', id })) { iap.busy = null; changed(); }
@@ -76,7 +78,7 @@
     const p = PRODUCTS.find((x) => x.id === id);
     let gold = 0;
     if (p) gold = p.gold;
-    else if (id === FOUNDER) { if (!s.owned.includes(FOUNDER)) s.owned.push(FOUNDER); if (!restored) gold = FOUNDER_GOLD; }
+    else if (NONCONS.includes(id)) { if (!s.owned.includes(id)) s.owned.push(id); if (id === FOUNDER && !restored) gold = FOUNDER_GOLD; }
     else return; // unknown product: leave it unfinished so a later version can credit it
     s.bank += gold;
     s.tx.push(tx); if (s.tx.length > 400) s.tx.splice(0, s.tx.length - 400);
@@ -104,7 +106,7 @@
   iap.entitled = function (ids, restoring) {
     const s = box();
     let added = 0;
-    for (const id of ids || []) if (id === FOUNDER && !s.owned.includes(id)) { s.owned.push(id); added++; }
+    for (const id of ids || []) if (NONCONS.includes(id) && !s.owned.includes(id)) { s.owned.push(id); added++; }
     if (added) LH.game.saveMeta();
     if (restoring) { iap.restoring = false; if (LH.ui && LH.ui.onRestored) LH.ui.onRestored((ids || []).length, added); }
     changed();

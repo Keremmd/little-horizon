@@ -32,7 +32,7 @@ There are no timers to chase and no ads, and the game never needs the internet.
 ## Features
 
 **Build**
-- 127 buildings in 11 tabs: homes, shops, industry, services, nature, decor, landmarks, a waterfront with 18 builds, mountain lodges and more.
+- 127 buildings in 11 tabs: homes, shops, industry, services, nature, decor, landmarks, a waterfront with 18 builds, mountain lodges and more, plus 13 souvenir, cup and pack pieces.
 - Every upgrade changes how a building looks.
 - Drag to draw roads and paths. Bridges stand on real piers and rise over the water.
 - Reshape the land with terraform tools and buy new territories as the map expands into sea, forest, lakes and hills.
@@ -41,13 +41,18 @@ There are no timers to chase and no ads, and the game never needs the internet.
 - Day and night, with lit windows and warm street lamps.
 - Four seasons. Snow builds up and melts, and spring brings blossom.
 - A weather cycle: rain, storms with lightning, fog and blizzards. A rainbow appears after the rain.
-- Cars, buses on your own lines, walkers, boats, birds and fireworks on festival nights.
+- Cars, buses on your own lines, walkers, cyclists, boats, birds and fireworks on festival nights.
+- Seasonal dressing: snowmen and lit firs in winter, window flowers and drifting petals in spring, parasols in summer, pumpkins and falling leaves in autumn.
+- Every home, shop and workplace has a short, changing story about the people inside.
 
 **Grow**
 - 7 stages, from Hamlet to Horizon City.
 - 97 missions, 76 achievements, 25 research projects and an endless city level.
 - Production chains (wheat → flour, grapes → wine, fish → cans, wood → furniture), a daily market and a trade port.
 - Tourism, citizen requests and calm events such as a lost cat or a small fire.
+- Two-way events where every choice has a price: hire a guide, risk the storm, sell the catch or throw a fish fest.
+- Voyages: boats sail from your pier to three faraway islands in real time and bring back gold and souvenir decorations.
+- 12 city badges, flown as flags in front of the city hall.
 
 **Stories and surprises**
 - 5 characters with a story in 18 chapters.
@@ -57,7 +62,8 @@ There are no timers to chase and no ads, and the game never needs the internet.
 - A Memories journal that records your city's life.
 
 **Play your way**
-- Free play plus 4 scenarios: Island City, Forest Village, Drought and Tourist Paradise.
+- Free play plus 7 scenarios: Island City, Forest Village, Drought, Tourist Paradise, Snowy Fjord, Archipelago and Desert Oasis.
+- A weekly challenge: the same island for everyone, a goal and a day limit; winning adds a cup to every city.
 - Home and Lock Screen widgets:
   - **Postcard**: a real picture of your city.
   - **My City**: stats and your current goal.
@@ -125,6 +131,7 @@ The full-size App Store sets are in [`appstore/screenshots/en-US`](appstore/scre
 | `web/js/about.js` | About page content and release links: developer, contact, GitHub/LinkedIn, privacy & support URLs, `appStoreId` (fill in after launch). The About sheet itself is `RENDERERS.about` in ui.js |
 | `web/js/town.js` | v3 town life (loaded after extras.js): 9 neighbourhood sets (bonus when the right buildings stand close together), map surprises (shells, bottle letters, kittens, chests…), festivals, daily market demand, shooting-star wishes, the city's Memories journal, plus the missions and achievements for them. The logic is in game.js (`computeSets`, `startFestival`, `market`, `updateFinds`, `log`); the visuals are in render.js (finds, balloons, shooting star, winter chimney smoke, night water stars) |
 | `web/js/weather.js` | Weather types (clear, cloudy, rain, thunderstorm, fog, snow, blizzard), their small effects and per-season odds. `updateWeather()` in game.js picks a new sky every few in-game hours and builds/melts the snow cover `st.snow` (0–1). render.js tints ground, roofs, roads and pines by that cover and draws rain with splashes, lightning (plus `LH.audio.thunder`), fog banks, drifting cloud shadows and snow or blizzard |
+| `web/js/life.js` | v6 town life (loaded after ui.js): two-way events with a price on every choice, voyages from a pier to three islands (real time, souvenir decorations), a changing story line in the info panel of homes and workplaces, 12 city badges flown as flags at the city hall, seasonal dressing (snowmen and lit firs, window flowers, parasols, pumpkins, drifting petals and leaves), three maps (Snowy Fjord, Archipelago, Desert Oasis), the weekly challenge (same seed for everyone, a day limit, a cup decoration for all cities) and the Coast / Winter Tale / Supporter one-time purchases. State is `st.x` in the save; extension points are `G.hooks`, `UI.infoHooks`, `UI.storeExtra`, `R.extraParts`, `R.extraBoats` |
 | `web/js/store.js` | In-app purchases (`LH.iap`): 4 gold packs `lh.gold.*` and the non-consumable `lh.founder`. Credits only shell-verified transactions, de-duplicates by transaction id in the meta file, keeps gold in `meta.iap.bank` until a city is open. `?iapdemo` fakes a store in the browser. The native side is `IAPStore` (StoreKit 2) in GameView.swift; `ios/LittleHorizon.storekit` is the local test config used by the shared scheme |
 | `web/js/i18n.js` | Turkish / English strings (auto-detected, switchable in Settings and on the menu) |
 | `web/js/world.js` | Endless procedural terrain: 12×12 territories; sea to the east, hills west, forest north, lakes south |

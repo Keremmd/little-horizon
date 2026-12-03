@@ -934,6 +934,8 @@
       poly([[0.04, 0.04, 0.3], [s2 - 0.04, 0.04, 0.3], [s2 - 0.04, s2 - 0.04, 0.3], [0.04, s2 - 0.04, 0.3]], C('#cfc6b4'));
     }
     for (let i = 0; i < parts.length; i++) drawPart(parts[i], b);
+    // badge flags, seasonal dressing (life.js)
+    if (!building && R.extraParts && ZS > 0.7 && LH.state && LH.state.byUid.get(b.uid) === b) { const ex = R.extraParts(b, def); if (ex) for (let i = 0; i < ex.length; i++) drawPart(ex[i], b); }
     if (building) drawScaffold(b, def.size, zs);
     ctx.globalAlpha = 1;
     ZS = 1;
@@ -1062,7 +1064,9 @@
     if (walkers.length < targetW && walkable.length && Math.random() < 0.3) {
       const r = walkable[Math.floor(Math.random() * walkable.length)];
       const cat = Math.random() < 0.12;
-      walkers.push({ x: r.x, y: r.y, d: Math.floor(Math.random() * 4), p: Math.random(), sp: cat ? 0.1 : 0.16 + Math.random() * 0.12, side: Math.random() < 0.5 ? 0.36 : -0.36, c: cat ? ['#e0a35c', '#6b6660', '#f1efe6'][Math.floor(Math.random() * 3)] : CAR_COLS[Math.floor(Math.random() * CAR_COLS.length)], cat });
+      // about one in five people rides a bike (not in snow or rain); bikes are faster and keep to the kerb
+      const bike = !cat && st.pop > 20 && !env.rain && SNOW < 0.3 && Math.random() < 0.22;
+      walkers.push({ x: r.x, y: r.y, d: Math.floor(Math.random() * 4), p: Math.random(), sp: cat ? 0.1 : bike ? 0.4 + Math.random() * 0.15 : 0.16 + Math.random() * 0.12, side: bike ? (Math.random() < 0.5 ? 0.3 : -0.3) : Math.random() < 0.5 ? 0.36 : -0.36, c: cat ? ['#e0a35c', '#6b6660', '#f1efe6'][Math.floor(Math.random() * 3)] : CAR_COLS[Math.floor(Math.random() * CAR_COLS.length)], cat, bike });
     }
     if (walkers.length > targetW + 3) walkers.pop();
     for (let i = walkers.length - 1; i >= 0; i--) {
@@ -1647,6 +1651,7 @@
     if (cam.z > 0.5) for (const w of walkers) { const [u, v] = walkerPos(w); const [d, lift] = onDeck(u, v, u + v); objs.push({ d, k: 7, w, u, v, lift }); }
     updateBoats(dt);
     for (const bt of boats) objs.push({ d: bt.u + bt.v, k: 8, bt });
+    if (R.extraBoats && !R.menuMode) for (const bt of R.extraBoats()) objs.push({ d: bt.u + bt.v, k: 8, bt });
     for (const f of st.fires || []) objs.push({ d: f.x + f.y + 1.2, k: 10, f });
     updateLineBuses(dt);
     for (const lb of lineBuses) if (lb.u != null) { const [d, lift] = onDeck(lb.u, lb.v, lb.u + lb.v + 0.02); objs.push({ d, k: 11, u: lb.u, v: lb.v, c: lb.c, bd: lb.dir, lift }); }
@@ -1683,6 +1688,17 @@
           ctx.fillStyle = C(o.w.c); ctx.beginPath(); ctx.ellipse(x, y - 1.6, 2.4, 1.3, 0, 0, 7); ctx.fill();
           ctx.beginPath(); ctx.arc(x + 2.2, y - 2.6, 1.1, 0, 7); ctx.fill();
           ctx.strokeStyle = C(o.w.c); ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(x - 2.2, y - 1.8); ctx.quadraticCurveTo(x - 4, y - 4 + Math.sin(T * 4) * 0.8, x - 3, y - 5); ctx.stroke();
+        } else if (o.w.bike) {
+          // a bike seen at an angle: two wheels along the direction of travel, frame, rider
+          const dx = DIRS[o.w.d][0], dy = DIRS[o.w.d][1];
+          const ax = (dx - dy) * 2.6, ay = (dx + dy) * 1.3;
+          ctx.strokeStyle = C('#4a4f52'); ctx.lineWidth = 0.7;
+          ctx.beginPath(); ctx.ellipse(x - ax, y - 1.3 - ay, 1.3, 1.3, 0, 0, 7); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(x + ax, y - 1.3 + ay, 1.3, 1.3, 0, 0, 7); ctx.stroke();
+          ctx.strokeStyle = C(o.w.c, -0.15); ctx.lineWidth = 0.9;
+          ctx.beginPath(); ctx.moveTo(x - ax, y - 1.3 - ay); ctx.lineTo(x, y - 2.6); ctx.lineTo(x + ax, y - 1.3 + ay); ctx.stroke();
+          ctx.fillStyle = C(o.w.c, -0.1); ctx.fillRect(x - 0.9, y - 6.2, 1.8, 3.8);
+          ctx.fillStyle = C('#e9c9a8'); ctx.beginPath(); ctx.arc(x + ax * 0.15, y - 7.3, 1.2, 0, 7); ctx.fill();
         } else {
           ctx.fillStyle = C(o.w.c, -0.1); ctx.fillRect(x - 1, y - 5, 2, 4.5);
           ctx.fillStyle = C('#e9c9a8'); ctx.beginPath(); ctx.arc(x, y - 6.3, 1.3, 0, 7); ctx.fill();
@@ -1785,6 +1801,7 @@
     drawCloudShadows(dt);
     if (env.rain) drawRain(dt, (WX && WX.rain) || 1);
     else if (WX && WX.snow) drawSnow(dt, WX.snow);
+    else if ((SEAS === 0 || SEAS === 2) && cam.z > 0.35 && env.night < 0.6) drawDrift(dt, SEAS);
     if (WX && WX.storm) drawLightning(dt);
     if (WX && WX.fog) drawFog(dt);
     drawWeather(dt, hour);
@@ -2274,6 +2291,22 @@
   R.bubbleAt = function (sx, sy) { for (const b of R.bubbles) if (Math.hypot(b.x - sx, b.y - sy) < 22) return b.uid; return null; };
   // screen-space weather
   const flakes = [];
+  // spring petals and autumn leaves drifting across the screen on calm days
+  const drift = [];
+  function drawDrift(dt, season) {
+    const n = 26;
+    while (drift.length < n) drift.push({ x: Math.random() * W, y: Math.random() * H, s: 14 + Math.random() * 16, r: 1.6 + Math.random() * 1.6, ph: Math.random() * 6, c: Math.random() });
+    const cols = season === 0 ? ['#f6c9d4', '#fbe3e8', '#f2b4c4'] : ['#d98a3a', '#c9662f', '#e0ac4a', '#a65b2e'];
+    for (const f of drift) {
+      f.y += f.s * dt; f.x += (Math.sin(T * 0.9 + f.ph) * 14 + 8) * dt;
+      if (f.y > H + 6 || f.x > W + 6) { f.y = -6; f.x = Math.random() * W - 20; }
+      const a = Math.sin(T * 2 + f.ph);
+      ctx.fillStyle = cols[Math.floor(f.c * cols.length)];
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (season === 0 ? 1 : 1.3), f.r * Math.abs(a) * 0.6 + 0.4, a, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   function drawSnow(dt, k) {
     const n = Math.round(110 * k), wind = k > 1.5 ? 90 : 0;
     while (flakes.length < n) flakes.push({ x: Math.random() * W, y: Math.random() * H, s: 18 + Math.random() * 26, r: 0.8 + Math.random() * 1.7, ph: Math.random() * 6 });

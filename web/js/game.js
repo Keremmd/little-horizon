@@ -11,6 +11,9 @@
   const fieldCache = new Map();
   const listeners = {};
   G.on = (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); };
+  // extension points for later content files (life.js): sec = every sim second, day = new day, load = after new/load
+  const hooks = (G.hooks = { sec: [], day: [], load: [] });
+  G.emit = (ev, a, b) => emit(ev, a, b);
   function emit(ev, a, b) { (listeners[ev] || []).forEach((f) => f(a, b)); }
   const keyOf = (s) => (s === 'main' ? BASE_KEY : BASE_KEY + '.' + s);
   const scen = () => LH.SCENARIOS.find((x) => x.id === (st && st.scenario)) || LH.SCENARIOS[0];
@@ -33,6 +36,7 @@
       research: { done: [], cur: null, pts: 0 }, lines: [], nextLine: 1, album: new Set(), fires: [], fireNext: 420, won: false,
       finds: [], findNext: 70, festNext: 0, journal: [], popMs: 0, setSeen: [],
       own: {}, xp: 0, lvl: 1, weather: { k: 'clear', until: 150 }, snow: 0,
+      x: {}, // v6 life content (voyages, badges, challenge…) keeps its state here
     };
   }
   G.state = () => st;
@@ -98,7 +102,7 @@
     scenarioId = scenarioId || 'main';
     const sc = LH.SCENARIOS.find((x) => x.id === scenarioId) || LH.SCENARIOS[0];
     slot = slotId || sc.id;
-    st = LH.state = fresh(seed);
+    st = LH.state = fresh(seed || sc.seed);
     st.scenario = sc.id; st.world = sc.world || 'normal';
     if (sc.gold) st.gold = sc.gold;
     LH.world.setMode(st.world);
@@ -117,6 +121,8 @@
     st.blist.forEach((b) => (b.born = 0));
     st.popMs = 0;
     G.log('🏡', 'jFounded', sc.id);
+    if (sc.rules && sc.rules.season != null) st.season = sc.rules.season;
+    hooks.load.forEach((f) => f(st, true));
     markDirty();
     step(true);
     G.meta().last = slot; G.saveMeta();
@@ -147,7 +153,7 @@
       tutorial: st.tutorial, settings: st.settings, scenario: st.scenario, world: st.world, terra: [...st.terra], requests: st.requests, reqNext: st.reqNext,
       story: st.story, daily: st.daily, research: st.research, lines: st.lines.map((l) => ({ id: l.id, c: l.c, stops: l.stops })), nextLine: st.nextLine,
       album: [...st.album], won: st.won, name: st.name || '',
-      finds: st.finds, findNext: st.findNext, festNext: st.festNext, journal: st.journal, popMs: st.popMs, setSeen: st.setSeen, xp: st.xp, lvl: st.lvl, weather: st.weather, snow: st.snow,
+      finds: st.finds, findNext: st.findNext, festNext: st.festNext, journal: st.journal, popMs: st.popMs, setSeen: st.setSeen, xp: st.xp, lvl: st.lvl, weather: st.weather, snow: st.snow, x: st.x,
       widget: { pop: Math.floor(st.pop), gold: Math.floor(st.gold), happy: Math.round(st.happy), stage: st.stage, net: Math.round(st.econ.net || 0), season: st.season,
         stageName: LH.L(LH.STAGES[st.stage].name), seasonName: LH.L(LH.SEASONS[st.season || 0].name), city: G.slotName(slot, st), day: st.day, tourists: Math.round(st.econ.tourists || 0), lang: LH.lang, t: Date.now(), ...widgetExtra() },
     });
@@ -189,6 +195,7 @@
       research: Object.assign(st.research, d.research || {}), lines: d.lines || [], nextLine: d.nextLine || 1, won: !!d.won, name: d.name || '',
       finds: d.finds || [], findNext: d.findNext || (d.simT || 0) + 60, festNext: d.festNext || 0, journal: d.journal || [], setSeen: d.setSeen || [],
       xp: d.xp || 0, lvl: d.lvl || 1, weather: d.weather && LH.WEATHER[d.weather.k] ? d.weather : { k: 'clear', until: (d.simT || 0) + 60 }, snow: d.snow || 0,
+      x: d.x || {},
     });
     // older saves: count milestones already passed without filling the journal with them
     st.popMs = d.popMs != null ? d.popMs : POP_MS.filter((n) => (d.pop || 0) >= n).length;
@@ -213,6 +220,7 @@
       const gain = Math.round((d.net * away) / 60 * (G.hasTech('offline') ? 0.6 : 0.35) * (founder ? 1.5 : 1));
       if (gain > 0) st.pending = { away, gain };
     }
+    hooks.load.forEach((f) => f(st, false));
     G.meta().last = slot; G.saveMeta();
     return st;
   };
@@ -264,6 +272,8 @@
   // ---------- placement ------------------------------------------------------------
   G.unlocked = function (def) {
     if (def.iap) return !!(LH.iap && LH.iap.owns(def.iap));
+    if (def.metaUnlock) return (G.meta().unl || []).includes(def.id);
+    if (def.souvenir) return !!(st.x && st.x.souv && st.x.souv.includes(def.id));
     if (def.unlock) return st.unlocks.has(def.unlock);
     if (def.cat && (rules().banCats || []).includes(def.cat) && !def.tool) return false;
     return def.stage <= st.stage;
@@ -603,7 +613,7 @@
   G.weather = () => (st && LH.WEATHER[st.weather.k]) || LH.WEATHER.clear;
   function biomeAt(b) { return LH.world.getPlot(Math.floor(b.x / 12), Math.floor(b.y / 12)).biome; }
   function dist(a, sa, b, sb) { return Math.hypot(a.x + sa / 2 - (b.x + sb / 2), a.y + sa / 2 - (b.y + sb / 2)); }
-  function seasonOf(day) { return Math.floor((Math.max(1, day) - 1) / LH.SEASON_DAYS) % 4; }
+  function seasonOf(day) { const fx = st && rules().season; if (fx != null) return fx; return Math.floor((Math.max(1, day) - 1) / LH.SEASON_DAYS) % 4; }
   G.seasonOf = seasonOf;
 
   const HOME_NEEDS = (stage) => ({ school: stage >= 1, health: stage >= 2, safety: stage >= 1, shops: stage >= 1 });
@@ -824,15 +834,38 @@
     if (st.simT < st.nextEvent || st.pending) return;
     st.nextEvent = st.simT + 170 + Math.random() * 200;
     const active = new Set(st.events.filter((e) => e.until > st.simT).map((e) => e.id));
-    const pool = LH.EVENTS.filter((e) => st.pop >= e.minPop && !active.has(e.id) && (e.id !== 'storm' || st.blist.some((b) => LH.DEFS[b.id].onWater)) && (e.id !== 'heatwave' || st.season === 1));
+    const pool = LH.EVENTS.filter((e) => st.pop >= e.minPop && !active.has(e.id) && (e.id !== 'storm' || st.blist.some((b) => LH.DEFS[b.id].onWater)) && (e.id !== 'heatwave' || st.season === 1) && (!e.need || e.need(st)));
     if (!pool.length) return;
     const ev = pool[Math.floor(Math.random() * pool.length)];
     st.stats.events++;
     if (ev.gift) { st.gold += ev.gift; emit('event', ev, { gift: ev.gift }); return; }
     if (ev.choice) { emit('event', ev, { choice: true }); return; }
+    if (ev.opts) { emit('event', ev, { opts: true }); return; }
     st.events.push({ id: ev.id, until: st.simT + ev.dur, fx: ev.fx });
     emit('event', ev, {});
   }
+  // gold amounts in two-way events grow with the city
+  G.evScale = () => [1, 1.6, 2.6, 4, 6, 9, 13, 18][Math.min(7, st.stage || 0)];
+  G.optGold = (o) => Math.round(((o.gold || 0) * (o.flat ? 1 : G.evScale())) / 10) * 10;
+  // answer a two-way event (`opts`): returns { ok, gold, risk } (risk: the event that struck after a gamble)
+  G.answerOpt = function (id, i) {
+    const ev = LH.EVENTS.find((e) => e.id === id);
+    const o = ev && ev.opts && ev.opts[i];
+    if (!o) return { ok: false };
+    const g = G.optGold(o);
+    if (g < 0 && st.gold < -g) return { ok: false, poor: true };
+    st.gold += g;
+    if (g > 0) st.stats.earned += g;
+    if (o.fx) st.events.push({ id: ev.id, until: st.simT + (o.dur || 120), fx: o.fx });
+    if (o.xp) G.addXP(o.xp);
+    let risk = null;
+    if (o.risk && Math.random() < o.risk.p) {
+      const r = LH.EVENTS.find((e) => e.id === o.risk.ev);
+      if (r) { st.events = st.events.filter((e) => e.id !== r.id || e.until <= st.simT); st.events.push({ id: r.id, until: st.simT + r.dur, fx: r.fx }); risk = r; }
+    }
+    markDirty();
+    return { ok: true, gold: g, risk };
+  };
   G.answerEvent = function (id, yes) {
     const ev = LH.EVENTS.find((e) => e.id === id);
     if (!ev || !ev.choice || !yes) return;
@@ -1047,7 +1080,7 @@
       if (x >= y) { st.ach[a.id] = 1; emit('achievement', a); }
     }
     const sc = scen();
-    if (sc.goal && !st.won && !st.demo) {
+    if (sc.goal && !st.won && !st.demo && !(st.x && st.x.failed)) {
       const [a, b] = G.progress(sc.goal);
       if (a >= b) { st.won = true; const m = G.meta(); m.won[sc.id] = true; G.saveMeta(); G.log('🏆', 'jScenario', sc.id); emit('scenarioWon', sc); }
     }
@@ -1283,6 +1316,7 @@
       st.time -= 1440; st.day++; emit('day', st.day, G.market());
       const ns = seasonOf(st.day);
       if (ns !== st.season) { st.season = ns; st.weather.until = st.simT; if (ns === 3 && !st.stats.seasons.has('winter')) G.log('❄️', 'jWinter'); st.stats.seasons.add(LH.SEASONS[ns].id); markDirty(); emit('season', LH.SEASONS[ns]); }
+      hooks.day.forEach((f) => f(st));
     }
     acc += dt * sp;
     let n = 0;
@@ -1298,6 +1332,7 @@
       if (++slowTimer % 2 === 0) { updateRequests(); updateStory(); updateDaily(); updateFinds(); popMilestones(); }
       maybeFire(); updateFires();
       checkGoals();
+      for (const f of hooks.sec) f(st);
       histTimer++;
       if (histTimer >= 5) {
         histTimer = 0;
