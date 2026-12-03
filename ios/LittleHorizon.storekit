@@ -1,0 +1,115 @@
+{
+  "identifier": "4C48A11F",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "6E0A0001",
+      "localizations": [
+        {
+          "description": "A small pouch of gold for your city.",
+          "displayName": "1,500 Gold",
+          "locale": "en_US"
+        },
+        {
+          "description": "Şehrin için küçük bir kese altın.",
+          "displayName": "1.500 Altın",
+          "locale": "tr"
+        }
+      ],
+      "productID": "lh.gold.1500",
+      "referenceName": "Gold 1500",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "6E0A0002",
+      "localizations": [
+        {
+          "description": "A bag of gold for your city.",
+          "displayName": "5,000 Gold",
+          "locale": "en_US"
+        },
+        {
+          "description": "Şehrin için bir torba altın.",
+          "displayName": "5.000 Altın",
+          "locale": "tr"
+        }
+      ],
+      "productID": "lh.gold.5000",
+      "referenceName": "Gold 5000",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "5.99",
+      "familyShareable": false,
+      "internalID": "6E0A0003",
+      "localizations": [
+        {
+          "description": "A chest of gold for your city.",
+          "displayName": "12,000 Gold",
+          "locale": "en_US"
+        },
+        {
+          "description": "Şehrin için bir sandık altın.",
+          "displayName": "12.000 Altın",
+          "locale": "tr"
+        }
+      ],
+      "productID": "lh.gold.12000",
+      "referenceName": "Gold 12000",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "12.99",
+      "familyShareable": false,
+      "internalID": "6E0A0004",
+      "localizations": [
+        {
+          "description": "A treasure of gold for your city.",
+          "displayName": "30,000 Gold",
+          "locale": "en_US"
+        },
+        {
+          "description": "Şehrin için bir hazine altın.",
+          "displayName": "30.000 Altın",
+          "locale": "tr"
+        }
+      ],
+      "productID": "lh.gold.30000",
+      "referenceName": "Gold 30000",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "3.99",
+      "familyShareable": false,
+      "internalID": "6E0A0005",
+      "localizations": [
+        {
+          "description": "5,000 gold, the Golden Fountain, longer offline earnings and a Founder badge.",
+          "displayName": "Founder Pack",
+          "locale": "en_US"
+        },
+        {
+          "description": "5.000 altın, Altın Çeşme, daha uzun çevrimdışı kazanç ve Kurucu rozeti.",
+          "displayName": "Kurucu Paketi",
+          "locale": "tr"
+        }
+      ],
+      "productID": "lh.founder",
+      "referenceName": "Founder Pack",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_locale": "tr",
+    "_storefront": "TUR"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

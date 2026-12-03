@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f6f3ec">
+<title>Little Horizon</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game" aria-label="City map"></canvas>
+
+<header id="hud" class="ui">
+  <div id="res" class="glass" role="button" tabindex="0">
+    <div class="r gold"><span class="coin plus"></span><b data-k="gold">0</b><small data-k="net">+0</small></div>
+    <div class="r"><i data-icon="person" class="ic c-pop"></i><b data-k="pop">0</b></div>
+    <div class="r"><i data-icon="smile" class="ic" data-k="happyIc"></i><b data-k="happy">0%</b></div>
+    <div class="r util">
+      <span class="u"><i data-icon="bolt" class="ic c-pw"></i><span class="ub"><span data-k="pwBar"></span></span></span>
+      <span class="u"><i data-icon="drop" class="ic c-wa"></i><span class="ub"><span data-k="waBar"></span></span></span>
+    </div>
+  </div>
+  <div id="row2">
+    <button id="stageChip" class="chip glass" aria-label="Stage">
+      <svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="bg"/><circle cx="18" cy="18" r="15" class="fg" data-k="ring"/></svg>
+      <span data-k="stage">Mezra</span>
+      <b class="lvb" data-k="lvl">1</b>
+    </button>
+    <button id="missionChip" class="chip glass grow" aria-label="Mission">
+      <i data-icon="flag" class="ic"></i>
+      <span class="mtext"><span data-k="mtitle">…</span><span class="mbar"><span data-k="mbar"></span></span></span>
+      <span class="badge" data-k="badge" hidden>0</span>
+    </button>
+    <button id="gearBtn" class="chip glass sq" aria-label="Settings"><i data-icon="gear" class="ic"></i></button>
+  </div>
+  <div id="toasts" aria-live="polite"></div>
+</header>
+
+<div id="side" class="ui">
+  <button id="clockChip" class="chip glass" aria-label="Speed">
+    <span class="sea" data-k="season">🌸</span><i data-k="sunIc" class="ic sun" data-icon="sun"></i><span data-k="clock">08:00</span><span class="spd" data-k="speed">1×</span>
+  </button>
+  <div id="zoom" class="glass">
+  <button data-z="in" aria-label="Zoom in"><i data-icon="plus" class="ic"></i></button>
+  <button data-z="out" aria-label="Zoom out"><i data-icon="minus" class="ic"></i></button>
+  <button data-z="home" aria-label="Recenter"><i data-icon="target" class="ic"></i></button>
+  </div>
+</div>
+
+<nav id="nav" class="ui">
+  <div class="bar glass">
+    <button data-nav="missions"><i data-icon="flag" class="ic"></i><span data-t="missions"></span><em class="dot" data-k="navBadge" hidden></em></button>
+    <button data-nav="land"><i data-icon="map" class="ic"></i><span data-t="land"></span></button>
+    <div class="slot"><i class="ic sp"></i><span data-t="build" class="fablabel"></span></div>
+    <button data-nav="economy"><i data-icon="chart" class="ic"></i><span data-t="economy"></span></button>
+    <button data-nav="views"><i data-icon="layers" class="ic"></i><span data-t="views"></span></button>
+  </div>
+  <button id="fab" aria-label="Build"><i data-icon="cube" class="ic"></i></button>
+  <div id="coach" hidden><span data-t="tutorial1"></span></div>
+</nav>
+
+<div id="pbar" class="ui glass" hidden>
+  <img class="pthumb" alt="">
+  <div class="ptext"><b class="ptitle"></b><span class="psub"></span></div>
+  <button class="pbtn ghost" id="pbPan" aria-label="Pan" hidden><i data-icon="hand" class="ic"></i></button>
+  <button class="pbtn ghost" id="pbCancel" aria-label="Cancel"><i data-icon="close" class="ic"></i></button>
+  <button class="pbtn ok" id="pbOk"><i data-icon="check" class="ic"></i><span></span></button>
+</div>
+
+<div id="scrim" class="ui"></div>
+<section id="sheet" class="ui" role="dialog" aria-modal="false">
+  <div class="grab"></div>
+  <div id="sheetBody"></div>
+</section>
+
+<div id="menu" class="ui">
+  <div class="menu-top">
+    <button class="about-btn" id="mAbout"><i data-icon="info" class="ic"></i><span data-t="about"></span></button>
+    <div class="langs"><button data-lang="tr">TR</button><button data-lang="en">EN</button></div>
+  </div>
+  <div class="menu-title">
+    <h1><img class="wordmark" src="img/wordmark.png" alt="Little Horizon" width="1200" height="230"></h1>
+    <p data-t="tagline"></p>
+  </div>
+  <div class="menu-actions">
+    <button class="btn primary big" id="mContinue" data-t="cont"></button>
+    <button class="btn big" id="mNew" data-t="newGame"></button>
+    <button class="btn big" id="mScen"><i data-icon="map" class="ic"></i><span data-t="scenarios"></span></button>
+    <div class="menu-row">
+      <button class="btn" id="mAch"><i data-icon="trophy" class="ic"></i><span data-t="achievements"></span></button>
+      <button class="btn" id="mSet"><i data-icon="gear" class="ic"></i><span data-t="settings"></span></button>
+    </div>
+  </div>
+</div>
+
+<div id="celebrate" class="ui" hidden>
+  <canvas id="confetti"></canvas>
+  <div class="cel-card">
+    <p class="cel-kicker"></p>
+    <h2 class="cel-title"></h2>
+    <p class="cel-sub"></p>
+    <div class="cel-list"></div>
+    <button class="btn primary big" id="celOk"></button>
+  </div>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/data.js"></script>
+<script src="js/extras.js"></script>
+<script src="js/town.js"></script>
+<script src="js/about.js"></script>
+<script src="js/world.js"></script>
+<script src="js/art.js"></script>
+<script src="js/horizon.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

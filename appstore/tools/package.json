@@ -1,0 +1,7 @@
+{
+  "name": "little-horizon-store-tools",
+  "private": true,
+  "description": "App Store screenshots for Little Horizon",
+  "scripts": { "shots": "node screenshots.js", "capture": "node screenshots.js capture", "compose": "node screenshots.js compose" },
+  "dependencies": { "playwright-core": "^1.50.0" }
+}

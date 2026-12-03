@@ -1,0 +1,1456 @@
+/* Little Horizon — interface layer */
+(function () {
+  const LH = (window.LH = window.LH || {});
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const t = (k, v) => LH.t(k, v);
+  const L = (o) => LH.L(o);
+  const fmt = (n) => LH.fmt(n);
+  const R = () => LH.render;
+  const G = () => LH.game;
+  const S = () => LH.state;
+
+  const ICONS = {
+    hand: '<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
+    flag: '<path d="M6.5 21V4" stroke-width="2.3"/><path d="M6.5 4.5h11l-2.5 4 2.5 4h-11z" fill="currentColor" stroke-width="1.6"/>',
+    cube: '<path d="M12 2.8l8.2 4.6v9.2L12 21.2l-8.2-4.6V7.4z" fill="currentColor" opacity=".55" stroke="none"/><path d="M12 2.8l8.2 4.6L12 12 3.8 7.4z" fill="currentColor" stroke="none"/><path d="M12 12v9.2l8.2-4.6V7.4z" fill="currentColor" opacity=".8" stroke="none"/>',
+    chart: '<rect x="4" y="13" width="3.8" height="7.5" rx="1.7" fill="currentColor" stroke="none"/><rect x="10.1" y="8.5" width="3.8" height="12" rx="1.7" fill="currentColor" stroke="none"/><rect x="16.2" y="4" width="3.8" height="16.5" rx="1.7" fill="currentColor" stroke="none"/>',
+    map: '<path d="M9 4.5L3.5 6.8v13l5.5-2.3 6 2.5 5.5-2.3v-13L15 7z"/><path d="M9 4.5v13M15 7v13"/>',
+    layers: '<path d="M12 3.5l9 4.8-9 4.8-9-4.8z" fill="currentColor" opacity=".25"/><path d="M12 3.5l9 4.8-9 4.8-9-4.8z"/><path d="M3 12.8l9 4.8 9-4.8"/>',
+    gear: '<path fill-rule="evenodd" d="M19.38 10.19 L22.05 10.27 L22.05 13.73 L19.38 13.81 L18.50 15.94 L20.33 17.89 L17.89 20.33 L15.94 18.50 L13.81 19.38 L13.73 22.05 L10.27 22.05 L10.19 19.38 L8.06 18.50 L6.11 20.33 L3.67 17.89 L5.50 15.94 L4.62 13.81 L1.95 13.73 L1.95 10.27 L4.62 10.19 L5.50 8.06 L3.67 6.11 L6.11 3.67 L8.06 5.50 L10.19 4.62 L10.27 1.95 L13.73 1.95 L13.81 4.62 L15.94 5.50 L17.89 3.67 L20.33 6.11 L18.50 8.06Z M12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8z" fill="currentColor" stroke="none"/>',
+    person: '<circle cx="12" cy="7.5" r="3.8" fill="currentColor" stroke="none"/><path d="M4.5 20.5c.6-4.6 3.6-7 7.5-7s6.9 2.4 7.5 7z" fill="currentColor" stroke="none"/>',
+    smile: '<circle cx="12" cy="12" r="9.5" fill="currentColor" stroke="none"/><circle cx="9" cy="10" r="1.3" fill="#fff" stroke="none"/><circle cx="15" cy="10" r="1.3" fill="#fff" stroke="none"/><path d="M8.3 14.2c2 2.3 5.4 2.3 7.4 0" stroke="#fff" stroke-width="1.8"/>',
+    meh: '<circle cx="12" cy="12" r="9.5" fill="currentColor" stroke="none"/><circle cx="9" cy="10" r="1.3" fill="#fff" stroke="none"/><circle cx="15" cy="10" r="1.3" fill="#fff" stroke="none"/><path d="M8.5 15h7" stroke="#fff" stroke-width="1.8"/>',
+    sad: '<circle cx="12" cy="12" r="9.5" fill="currentColor" stroke="none"/><circle cx="9" cy="10" r="1.3" fill="#fff" stroke="none"/><circle cx="15" cy="10" r="1.3" fill="#fff" stroke="none"/><path d="M8.3 16.2c2-2.2 5.4-2.2 7.4 0" stroke="#fff" stroke-width="1.8"/>',
+    bolt: '<path d="M13.5 2L5 13.5h6.2L10 22l9-12.5h-6.3z" fill="currentColor" stroke="none"/>',
+    drop: '<path d="M12 2.8c3.7 4.6 6.3 8.2 6.3 11.4a6.3 6.3 0 0 1-12.6 0c0-3.2 2.6-6.8 6.3-11.4z" fill="currentColor" stroke="none"/>',
+    sun: '<circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/>',
+    moon: '<path d="M20 14.8A8.3 8.3 0 1 1 9.2 4a6.6 6.6 0 0 0 10.8 10.8z" fill="currentColor" stroke="none"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    home: '<path d="M4 11l8-6.5 8 6.5M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    move: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+    up: '<path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10.5" rx="2.6" fill="currentColor" stroke="none"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5A3.5 3.5 0 0 1 16.5 11M12 14v4M8 21h8"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+    target: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="currentColor" stroke="none"/>',
+    leaf: '<path d="M5 19C5 10 10 5 20 5c0 10-5 15-14 15" fill="currentColor" stroke="none"/><path d="M5.5 18.5l8-8" stroke="#fff"/>',
+    road: '<path d="M8 3L5 21M16 3l3 18M12 4v3M12 10.5v3M12 17v3"/>',
+    coin: '<circle cx="12" cy="12" r="8.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="5" stroke="#fff" stroke-width="1.6" opacity=".6"/>',
+    key: '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+    mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4.5 7.5l7.5 5.5 7.5-5.5"/>',
+    link: '<path d="M14 5h5v5M19 5l-8 8M17 14v4a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 5 18V8.5A1.5 1.5 0 0 1 6.5 7H10"/>',
+    heart: '<path d="M12 19.5s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z"/>',
+    shield: '<path d="M12 3.5l7 2.8v5.4c0 4.3-3 7.6-7 8.8-4-1.2-7-4.5-7-8.8V6.3z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+    play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/>',
+    pause: '<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/>',
+  };
+  function icon(n) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg>`; }
+  function ic(n, cls) { return `<i class="ic ${cls || ''}">${icon(n)}</i>`; }
+  function hydrateIcons(root) { $$('[data-icon]', root).forEach((el) => { el.innerHTML = icon(el.dataset.icon); }); }
+  const coin = '<span class="coin"></span>';
+
+  function haptic(style) {
+    const s = S();
+    if (s && s.settings && !s.settings.haptics) return;
+    try {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.lh) window.webkit.messageHandlers.lh.postMessage({ type: 'haptic', style: style || 'light' });
+      else if (navigator.vibrate) navigator.vibrate(style === 'heavy' ? 18 : 8);
+    } catch (e) { /* ignore */ }
+  }
+  const sfx = (n) => LH.audio && LH.audio.sfx(n);
+
+  // ---------- character avatars (flat SVG portraits) -------------------------------
+  let avN = 0;
+  function avatar(who, sz) {
+    const c = LH.CHARS[who] || LH.CHARS.muhtar;
+    const id = 'avc' + (++avN);
+    const shirt = c.captain ? '#2f4466' : c.scarf ? '#8aa36f' : c.bow ? '#f3f1ea' : c.helmet ? '#e58f4a' : '#7a8f6a';
+    let s = `<svg class="ava" viewBox="0 0 64 64" width="${sz || 56}" height="${sz || 56}" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="32" cy="32" r="32"/></clipPath></defs><g clip-path="url(#${id})">`;
+    s += `<rect width="64" height="64" fill="${c.bg}"/>`;
+    if (c.scarf) s += `<path d="M16 30c0 13 4 20 16 20s16-7 16-20z" fill="${c.hair}"/>`;
+    s += `<path d="M9 66c2-14 11-20 23-20s21 6 23 20z" fill="${shirt}"/>`;
+    if (c.captain) s += `<path d="M26 46l6 7 6-7" fill="#f3f1ea"/><circle cx="32" cy="57" r="1.3" fill="#e8c873"/><circle cx="32" cy="62" r="1.3" fill="#e8c873"/>`;
+    if (c.helmet) s += `<path d="M22 47l4 17M42 47l-4 17" stroke="#e8e26a" stroke-width="3"/>`;
+    s += `<rect x="27" y="38" width="10" height="10" rx="4" fill="${c.skin}"/>`;
+    if (c.bow) s += `<path d="M26.5 47.5l5.5 3 5.5-3v6l-5.5-3-5.5 3z" fill="${c.bow}"/>`;
+    if (c.scarf) s += `<path d="M21 46c6 4 16 4 22 0l-1 6c-6 3-14 3-20 0z" fill="${c.scarf}"/>`;
+    s += `<ellipse cx="32" cy="26" rx="14.5" ry="15" fill="${c.hair}"/>`;
+    s += `<ellipse cx="19.5" cy="29" rx="2.4" ry="3.2" fill="${c.skin}"/><ellipse cx="44.5" cy="29" rx="2.4" ry="3.2" fill="${c.skin}"/>`;
+    s += `<ellipse cx="32" cy="28.5" rx="12.5" ry="13.5" fill="${c.skin}"/>`;
+    s += `<path d="M19.5 25.5c1-9 7-13.5 12.5-13.5s11.5 4.5 12.5 13.5c-4-5-8.5-6.5-12.5-6.5s-8.5 1.5-12.5 6.5z" fill="${c.hair}"/>`;
+    if (c.beard) s += `<path d="M19.8 29c0 10.5 5 15.5 12.2 15.5S44.2 39.5 44.2 29c-2 5.5-5.5 7.5-12.2 7.5S21.8 34.5 19.8 29z" fill="${c.beard}"/><path d="M26.5 34.2c2.5-1.6 8.5-1.6 11 0-2 1.4-9 1.4-11 0z" fill="${c.beard}"/>`;
+    s += `<circle cx="27" cy="29" r="1.7" fill="#3a3230"/><circle cx="37" cy="29" r="1.7" fill="#3a3230"/>`;
+    s += `<path d="M24.6 25.2l4-.8M39.4 25.2l-4-.8" stroke="${c.hair === '#d9d4cb' ? '#a9a49b' : c.hair}" stroke-width="1.5" stroke-linecap="round"/>`;
+    s += `<circle cx="24" cy="33.4" r="2.3" fill="#e8907a" opacity=".35"/><circle cx="40" cy="33.4" r="2.3" fill="#e8907a" opacity=".35"/>`;
+    s += `<path d="M28.6 35.6c2 2 4.8 2 6.8 0" stroke="#7a4a3a" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+    if (c.glasses) s += `<g fill="rgba(255,255,255,.18)" stroke="#3a3230" stroke-width="1.4"><circle cx="27" cy="29" r="3.8"/><circle cx="37" cy="29" r="3.8"/></g><path d="M30.8 29h2.4" stroke="#3a3230" stroke-width="1.4"/>`;
+    if (c.hat) s += `<path d="M17.5 22.5c1.5-8.5 7.5-12 14.5-12s13 3.5 14.5 12z" fill="${c.hat}"/><path d="M30 21h19c0 2.2-2 3.4-4.5 3.4H30z" fill="${c.hat}"/><path d="M18 21.5h28" stroke="rgba(0,0,0,.15)" stroke-width="1.4"/>`;
+    if (c.helmet) s += `<path d="M17.5 23.5c0-9 6.5-14.5 14.5-14.5s14.5 5.5 14.5 14.5z" fill="${c.helmet}"/><rect x="15.5" y="21.5" width="33" height="3.8" rx="1.9" fill="${c.helmet}"/><path d="M32 9.5v13" stroke="rgba(0,0,0,.12)" stroke-width="3"/>`;
+    if (c.captain) s += `<path d="M17 21.5c0-6.5 7-10.5 15-10.5s15 4 15 10.5z" fill="#f3f1ea"/><rect x="16.5" y="19.5" width="31" height="5.5" rx="2.2" fill="#2f4466"/><circle cx="32" cy="16" r="2.3" fill="#e8c873"/>`;
+    return s + '</g></svg>';
+  }
+  const SEASON_E = ['🌸', '☀️', '🍂', '❄️'];
+  const goodName = (k) => (LH.GOODS && LH.GOODS[k] ? L(LH.GOODS[k].name) : k);
+  const goodDot = (k) => `<span class="gd" style="background:${((LH.GOODS || {})[k] || {}).c || '#ccc'}"></span>`;
+
+  // ---------- town life helpers ------------------------------------------------------
+  function festCard() {
+    const s = S();
+    if (!s || !G().festivalCost) return '';
+    const on = G().festivalActive(), wait = G().festivalWait(), cost = G().festivalCost();
+    const sub = on ? t('festivalOn') : wait ? t('festivalWait', { n: wait }) : s.pop < 20 ? t('needPop') : t('festivalDesc');
+    return `<div class="fest-card ${on ? 'on' : ''}"><div class="fe">🎉</div><div class="mid"><b>${t('festival')}</b><small>${sub}</small></div>
+      ${!on && !wait && s.pop >= 20 ? `<button class="btn primary sm" data-fest ${s.gold < cost ? 'disabled' : ''}>${coin}${fmt(cost)}</button>` : ''}</div>`;
+  }
+  function wireFest(body) {
+    const fb = body.querySelector('[data-fest]');
+    if (!fb) return;
+    fb.onclick = (e) => {
+      e.stopPropagation();
+      const r = G().startFestival();
+      if (r !== 'ok') { sfx('error'); toast(t(r === 'needPop' ? 'needPop' : r === 'tooPoor' ? 'tooPoor' : 'festivalOn'), 'bad'); return; }
+      closeSheet(true);
+    };
+  }
+  function marketBoard() {
+    if (!G().market) return '';
+    const mk = G().market();
+    return `<div class="market"><small>${t('market')}</small><div class="mk-row">${['flour', 'wine', 'cans', 'furniture'].map((g) => `<span class="mk ${g === mk.good ? 'hot' : ''}">${goodDot(g)}${goodName(g)}${g === mk.good ? ` <b>×${mk.mult}</b>` : ''}</span>`).join('')}</div></div>`;
+  }
+  const setName = (ids) => ids.slice(0, 2).map((id) => (LH.DEFS[id] ? L(LH.DEFS[id].name) : id)).join(' / ');
+  function setInfo(b) {
+    if (!LH.SETS) return '';
+    const s = S(), out = [];
+    const mine = G().setsOf(b.uid);
+    for (const si of mine) { const sd = LH.SETS.find((x) => x.id === si.id); out.push(`<div class="set-card on"><span class="se">${sd.e}</span><div><b>${t('setActive', { s: L(sd.name) })}</b><small>${L(sd.desc)}</small></div></div>`); }
+    // hint for sets this building could join
+    for (const sd of LH.SETS) {
+      if (out.length >= 2) break;
+      if (!sd.g.some((grp) => grp.includes(b.id)) || mine.some((si) => si.id === sd.id)) continue;
+      const sz = LH.DEFS[b.id].size;
+      const missing = sd.g.filter((grp) => !grp.includes(b.id) && !s.blist.some((o) => o !== b && grp.includes(o.id) && !(o.bt > 0) && Math.hypot(o.x + LH.DEFS[o.id].size / 2 - b.x - sz / 2, o.y + LH.DEFS[o.id].size / 2 - b.y - sz / 2) <= sd.r));
+      if (!missing.length) continue;
+      out.push(`<div class="set-card"><span class="se">${sd.e}</span><div><b>${t('setHint', { s: L(sd.name), m: missing.map(setName).join(' + '), r: sd.r })}</b><small>${L(sd.desc)}</small></div></div>`);
+    }
+    return out.join('');
+  }
+  function setsTab() {
+    const s = S();
+    const act = {};
+    for (const si of G().sets()) act[si.id] = (act[si.id] || 0) + 1;
+    return `<p class="empty" style="padding:2px 0 12px">${t('setsTip')}</p>` + LH.SETS.map((sd) => `<div class="set-row ${act[sd.id] ? 'on' : ''}">
+      <div class="set-top"><span class="se">${sd.e}</span><div class="mid"><b>${L(sd.name)}</b><small>${L(sd.desc)} · ${t('radius')} ${sd.r}</small></div>${act[sd.id] ? `<span class="pill">×${act[sd.id]}</span>` : s.setSeen.includes(sd.id) ? `<span class="pill dim">${ic('check')}</span>` : ''}</div>
+      <div class="set-parts">${sd.g.map((grp) => `<div class="sp"><img alt="" src="${R().thumb(grp[0], 0)}"><span>${setName(grp)}</span></div>`).join('<i>+</i>')}</div></div>`).join('');
+  }
+  function journalText(j) {
+    const p = j.p;
+    const name = (list, id) => { const x = list.find((q) => q.id === id); return x ? L(x.name) : String(id); };
+    switch (j.k) {
+      case 'jStage': return t('jStage', { s: L(LH.STAGES[p] ? LH.STAGES[p].name : LH.STAGES[0].name) });
+      case 'jLandmark': return t('jLandmark', { b: LH.DEFS[p] ? L(LH.DEFS[p].name) : p });
+      case 'jResearch': return t('jResearch', { r: name(LH.TECH, p) });
+      case 'jPop': return t('jPop', { n: fmt(p) });
+      case 'jLevel': return t('jLevel', { n: p });
+      case 'jSet': return t('jSet', { s: name(LH.SETS, p) });
+      case 'jScenario': return t('jScenario', { s: name(LH.SCENARIOS, p) });
+      default: return t(j.k);
+    }
+  }
+  function memoriesTab() {
+    const js = (S().journal || []).slice().reverse();
+    if (!js.length) return `<p class="empty">…</p>`;
+    return `<div class="journal">${js.map((j) => `<div class="jr"><span class="je">${j.e}</span><div><b>${journalText(j)}</b><small>${t('dayN', { n: j.d })}</small></div></div>`).join('')}</div>`;
+  }
+  function makeWish(sx, sy) {
+    const g = G().wish();
+    sfx('mission'); haptic('medium');
+    const [u, v] = R().screenToTile(sx, sy + 120);
+    R().sparkle(u, v, 2);
+    toast(`🌠 ${t('wish')} ${coin}+${fmt(g)}`, 'good', 2800);
+    refreshHUD();
+  }
+  function collectFind(f) {
+    const r = G().collectFind(f);
+    if (!r) return;
+    sfx('coin'); haptic('light');
+    R().sparkle(f.x, f.y, 1);
+    R().floater(f.x, f.y, '+' + fmt(r.gold), '#4a6f53');
+    if (r.letter) letterCard(r.letter, r.gold);
+    else toast(`${r.kd.e} ${L(r.kd.name)} · ${coin}+${fmt(r.gold)}`, 'good', 2600);
+    refreshHUD();
+  }
+  function letterCard(letter, gold) {
+    const el = document.createElement('div');
+    el.className = 'event letter';
+    el.innerHTML = `<h4>🍾 ${t('letter')}</h4><p>${L(letter)}</p><div class="row"><span class="lg">${coin}+${fmt(gold)}</span><button class="btn" data-a="ok">${t('close')}</button></div>`;
+    $('#toasts').appendChild(el);
+    const kill = () => { el.classList.add('out'); setTimeout(() => el.remove(), 320); };
+    el.addEventListener('click', kill);
+    setTimeout(kill, 9000);
+  }
+
+  const UI = (LH.ui = { mode: 'idle', def: null, cat: 'homes', sheet: null, moving: null });
+
+  // ---------- static text --------------------------------------------------------
+  function applyText() {
+    $$('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t)));
+    $$('.langs button').forEach((b) => b.classList.toggle('on', b.dataset.lang === LH.lang));
+    $('#mContinue').hidden = !G().hasSave();
+    const last = G().meta().last || 'main';
+    const sc = LH.SCENARIOS.find((x) => x.id === last);
+    if (sc && last !== 'main') $('#mContinue').textContent = `${t('cont')} · ${L(sc.name)}`;
+  }
+  UI.applyText = applyText;
+
+  // ---------- toasts ---------------------------------------------------------------
+  function toast(html, kind, ms) {
+    const box = $('#toasts');
+    const old = $$('.toast', box); while (old.length > 1) old.shift().remove();
+    const el = document.createElement('div');
+    el.className = 'toast ' + (kind || '');
+    el.innerHTML = html;
+    box.appendChild(el);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, ms || 2400);
+    return el;
+  }
+  UI.toast = toast;
+
+  // ---------- home & lock screen widgets ------------------------------------------------
+  // extra fields merged into the save's `widget` block (read by the iOS widget extension)
+  LH.widgetExtra = function (s) {
+    const out = { hour: Math.floor((s.time / 60) % 24), fest: G().festivalActive ? !!G().festivalActive() : false };
+    const req = G().stageReq();
+    const m = G().currentMission();
+    if (req && req.ready) out.goal = { title: t('promote', { s: L(req.next.name) }), a: 1, b: 1 };
+    else if (m) { const [a, b] = G().progress(m); out.goal = { title: L(m.title), a: Math.min(a, b), b }; }
+    const d = s.daily;
+    if (d) {
+      out.streak = d.streak || 0;
+      out.tasks = (d.tasks || []).map((tk) => {
+        const [a, b] = G().taskProgress(tk);
+        const tp = LH.DAILY.find((x) => x.t === tk.t);
+        return { title: tp ? L(tp.title).replace('{n}', fmt(tk.n)) : tk.t, a: Math.min(a, b), b, done: !!tk.done };
+      });
+    }
+    if (G().market) { const mk = G().market(); out.market = goodName(mk.good); out.marketMult = mk.mult; }
+    const j = (s.journal || [])[(s.journal || []).length - 1];
+    if (j) { out.memE = j.e; out.memText = journalText(j); out.memDay = j.d; }
+    out.strings = { today: t('wToday'), streak: t('wStreak'), market: t('market'), goal: t('wGoal'), memory: t('memories'), dayN: t('dayN', { n: s.day }), pop: t('wPop') };
+    return out;
+  };
+  // a clean picture of the city for the postcard widgets; the app calls this when it goes to the background
+  LH.widgetSnap = function () {
+    const s = S();
+    if (!s || s.demo || document.body.classList.contains('menu') || !R().snapshot) return false;
+    const wide = R().snapshot(360, 170, 2), square = R().snapshot(340, 340, 2);
+    if (!wide || !square) return false;
+    try { window.webkit.messageHandlers.lh.postMessage({ type: 'snap', wide, square }); } catch (e) { return false; }
+    return true;
+  };
+  // taps on a widget open littlehorizon://<where>
+  UI.deepLink = function (where) {
+    if (!S() || document.body.classList.contains('menu')) return; // kept in __LH_LINK__ until the game opens
+    window.__LH_LINK__ = null;
+    if (UI.mode !== 'idle') setMode('idle');
+    if (where === 'daily') { UI.mTab = 'daily'; openSheet('missions'); }
+    else if (where === 'goal') { UI.mTab = 'missions'; openSheet('missions'); }
+    else if (where === 'economy') { UI.eTab = 'overview'; openSheet('economy'); }
+    else if (where === 'memories') { UI.mTab = 'album'; UI.gTab = 'mem'; openSheet('missions'); }
+    else if (UI.sheet) closeSheet(true);
+  };
+  function eventCard(ev, info) {
+    const box = $('#toasts');
+    const el = document.createElement('div');
+    el.className = 'event';
+    let btns = '';
+    if (info.choice) btns = `<div class="row"><button class="btn" data-a="no">${t('decline')}</button><button class="btn primary" data-a="yes">${t('accept')}</button></div>`;
+    else if (ev.fix) btns = `<div class="row"><button class="btn" data-a="ok">${t('close')}</button><button class="btn dark" data-a="fix">${t('fixFor', { n: fmt(ev.fix) })}</button></div>`;
+    el.innerHTML = `<h4>${ic('star')} ${L(ev.title)}</h4><p>${L(ev.text)}</p>${btns}`;
+    box.appendChild(el);
+    const kill = () => { el.classList.add('out'); setTimeout(() => el.remove(), 320); };
+    el.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-a]');
+      if (!a) { if (!info.choice) kill(); return; }
+      if (a.dataset.a === 'yes') { G().answerEvent(ev.id, true); sfx('coin'); haptic('medium'); }
+      if (a.dataset.a === 'fix') { if (G().fixEvent(ev.id)) { sfx('coin'); toast(t('done'), 'good'); } else { sfx('error'); toast(t('tooPoor'), 'bad'); } }
+      kill(); refreshHUD();
+    });
+    if (!info.choice) setTimeout(kill, ev.fix ? 9000 : 5500);
+  }
+
+  // ---------- HUD -------------------------------------------------------------------
+  const bind = {};
+  function k(name) { return bind[name] || (bind[name] = $$(`[data-k="${name}"]`)); }
+  function set(name, v) { k(name).forEach((el) => { if (el.textContent !== v) el.textContent = v; }); }
+  function refreshHUD() {
+    const s = S();
+    if (!s) return;
+    const e = s.econ;
+    set('gold', LH.short(s.gold));
+    const net = Math.round(e.net || 0);
+    set('net', (net >= 0 ? '+' : '−') + LH.short(Math.abs(net)));
+    k('net').forEach((el) => el.classList.toggle('neg', net < 0));
+    set('pop', LH.short(Math.floor(s.pop)));
+    set('happy', Math.round(s.happy) + '%');
+    const hIc = s.happy >= 65 ? 'smile' : s.happy >= 40 ? 'meh' : 'sad';
+    k('happyIc').forEach((el) => { if (el.dataset.cur !== hIc) { el.dataset.cur = hIc; el.innerHTML = icon(hIc); } el.style.color = s.happy >= 65 ? '#6aa86a' : s.happy >= 40 ? '#d5a23a' : '#c0634f'; });
+    // utilities as load bars: how much of the supply is in use (red = shortage)
+    const bar = (name, use, sup) => k(name).forEach((el) => { el.style.width = Math.min(100, sup ? (use / sup) * 100 : use ? 100 : 0) + '%'; el.classList.toggle('over', use > sup); });
+    bar('pwBar', e.pwU || 0, e.pwS || 0);
+    bar('waBar', e.waU || 0, e.waS || 0);
+    // stage
+    set('stage', L(LH.STAGES[s.stage].name));
+    set('lvl', String(s.lvl || 1));
+    const req = G().stageReq();
+    let frac = 1;
+    if (req) frac = Math.min(1, (Math.min(1, req.pop / req.need) + (req.total ? (req.total - req.left) / req.total : 1)) / 2);
+    k('ring').forEach((el) => el.style.strokeDashoffset = String(94.2 * (1 - frac)));
+    $('#stageChip').classList.toggle('ready', !!(req && req.ready));
+    // mission chip
+    const m = G().currentMission();
+    const un = G().unclaimed();
+    if (req && req.ready) { set('mtitle', t('promote', { s: L(req.next.name) })); k('mbar').forEach((el) => (el.style.width = '100%')); }
+    else if (m) {
+      const [a, b] = G().progress(m);
+      set('mtitle', `${L(m.title)} · ${LH.short(Math.min(a, b))}/${LH.short(b)}`);
+      k('mbar').forEach((el) => (el.style.width = Math.min(100, (a / b) * 100) + '%'));
+    } else { set('mtitle', t('allDone')); k('mbar').forEach((el) => (el.style.width = '100%')); }
+    set('badge', String(un));
+    k('badge').forEach((el) => (el.hidden = !un));
+    k('navBadge').forEach((el) => (el.hidden = !(un || (req && req.ready))));
+    $('#missionChip').classList.toggle('done', un > 0);
+    if (UI.sheet && UI.sheetLive) UI.sheetLive();
+    if (UI.mode === 'place' || UI.mode === 'move') updateBar();
+  }
+  UI.refreshHUD = refreshHUD;
+  let clockT = 0;
+  UI.frame = function (dt) {
+    clockT += dt;
+    if (clockT < 0.25) return;
+    clockT = 0;
+    const s = S(); if (!s) return;
+    const h = Math.floor(s.time / 60), m = Math.floor(s.time % 60);
+    set('clock', String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'));
+    const nightNow = h >= 20 || h < 6;
+    k('sunIc').forEach((el) => { const want = nightNow ? 'moon' : 'sun'; if (el.dataset.cur !== want) { el.dataset.cur = want; el.innerHTML = icon(want); el.classList.toggle('moon', nightNow); } });
+    set('speed', s.paused ? '❚❚' : s.speed + '×');
+    const wx = G().weather();
+    set('season', SEASON_E[s.season || 0] + (wx.grey || wx.fog ? wx.e : ''));
+    k('speed').forEach((el) => el.classList.toggle('paused', !!s.paused));
+    if (LH.audio) LH.audio.setEnv(nightNow, s.fx && s.fx.rain);
+    $('#coach').hidden = !(s.tutorial === 0 && UI.mode === 'idle' && !UI.sheet && !document.body.classList.contains('menu'));
+  };
+
+  // ---------- sheet system ------------------------------------------------------------
+  function openSheet(kind, arg) {
+    const first = !UI.sheet;
+    UI.sheet = kind; UI.sheetArg = arg; UI.sheetLive = null;
+    document.body.classList.add('sheet-open');
+    const body = $('#sheetBody');
+    body.innerHTML = '';
+    const r = RENDERERS[kind];
+    if (r) r(body, arg);
+    hydrateIcons(body);
+    requestAnimationFrame(() => { UI.sheetTall = !!UI.sheet && $('#sheet').offsetHeight > innerHeight * 0.55; });
+    if (first) sfx('open');
+    $$('#nav [data-nav]').forEach((b) => b.classList.toggle('on', b.dataset.nav === kind));
+  }
+  function closeSheet(silent) {
+    if (!UI.sheet) return;
+    UI.sheet = null; UI.sheetLive = null;
+    document.body.classList.remove('sheet-open');
+    if (!silent) sfx('close');
+    $$('#nav [data-nav]').forEach((b) => b.classList.remove('on'));
+    if (UI.mode === 'idle') R().selected = null;
+    if (UI.mode !== 'line') R().showLines = false;
+    if (UI.mode === 'land' && !silent) setMode('idle');
+  }
+  UI.openSheet = openSheet; UI.closeSheet = closeSheet;
+  function rerender() { if (UI.sheet) { const y = $('#sheetBody').scrollTop; openSheet(UI.sheet, UI.sheetArg); $('#sheetBody').scrollTop = y; } }
+  UI.rerender = rerender;
+
+  const RENDERERS = {};
+
+  // ---------- build sheet ------------------------------------------------------------------
+  function statLine(def, lv) {
+    const Lv = def.lv[lv || 0];
+    if (def.tool) return `${coin}${def.cost} / ${LH.lang === 'tr' ? 'kare' : 'tile'}`;
+    if (def.proc) return `${goodName(def.proc.in)} → ${goodName(def.proc.out)}`;
+    if (def.port) return t('withPort').split(':')[0];
+    if (def.perk) return `★ ${t('attraction')} +${def.tour}`;
+    if (def.beds && !Lv.pop) return `${Lv.beds || def.beds} ${t('beds').toLowerCase()} · +${Lv.inc} ${t('goldMin')}`;
+    if (def.cat === 'homes') return `+${Lv.pop} ${t('residents')}`;
+    if (def.cat === 'shops' || def.cat === 'industry') return `+${Lv.inc} ${t('goldMin')} · ${Lv.jobs} ${t('jobs')}`;
+    if (def.cat === 'utilities') return Lv.pwS ? `+${Lv.pwS} ${t('power').toLowerCase()}` : `+${Lv.waS} ${t('water').toLowerCase()}`;
+    if (def.cat === 'services') return `+${(Lv.hap && Lv.hap.v) || 5} ${t('happiness')} · ${t('radius')} ${(Lv.hap && Lv.hap.r) || '∞'}`;
+    if (def.cat === 'roads') return def.road ? (LH.lang === 'tr' ? 'Binaları bağlar' : 'Connects buildings') : `+${(Lv.hap && Lv.hap.v) || 1} ${t('happiness')}`;
+    return `+${(Lv.hap && Lv.hap.v) || 1} ${t('happiness')}`;
+  }
+  UI.statLine = statLine;
+  RENDERERS.build = function (body) {
+    const s = S();
+    body.innerHTML = `
+      <div class="sh-head"><h2>${t('build')}</h2><span class="money">${coin}<span data-live="gold">${fmt(s.gold)}</span></span><button class="xbtn" data-x>${ic('close')}</button></div>
+      <div class="chips">${LH.CATS.map((c) => `<button data-cat="${c.id}" class="${UI.cat === c.id ? 'on' : ''}"><span class="d" style="background:${c.dot}"></span>${L(c.name)}</button>`).join('')}
+        <button class="tool" data-tool="bulldoze">${ic('trash')}${t('bulldoze')}</button></div>
+      <div class="cards"></div>`;
+    renderCards(body);
+    body.querySelector('[data-x]').onclick = () => closeSheet();
+    body.querySelector('.chips').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.tool) { closeSheet(true); setMode('bulldoze'); return; }
+      UI.cat = b.dataset.cat; sfx('tap');
+      $$('.chips button', body).forEach((x) => x.classList.toggle('on', x === b));
+      renderCards(body);
+    });
+    UI.sheetLive = () => {
+      const el = body.querySelector('[data-live="gold"]'); if (el) el.textContent = fmt(S().gold);
+      $$('.card[data-id]', body).forEach((c) => { const d = LH.DEFS[c.dataset.id]; const cs = c.querySelector('.cost'); if (cs) cs.classList.toggle('poor', S().gold < G().costOf(d)); });
+    };
+  };
+  function renderCards(body) {
+    const s = S();
+    const wrap = body.querySelector('.cards');
+    const defs = LH.DEF_LIST.filter((d) => (d.tab || d.cat) === UI.cat);
+    defs.sort((a, b) => (G().unlocked(b) - G().unlocked(a)) || (a.stage - b.stage) || (a.cost - b.cost));
+    wrap.innerHTML = defs.map((d) => {
+      const un = G().unlocked(d);
+      const lockTxt = d.iap ? `${ic('star')} ${t('founderShort')}` : G().banned(d) ? t('banned') : d.unlock ? t('missionReward') : t('unlocksAt', { s: L(LH.STAGES[d.stage].name) });
+      const isNew = un && d.stage === s.stage && s.stage > 0 && !d.unlock;
+      return `<button class="card ${un ? '' : 'locked'}" data-id="${d.id}">
+        <div class="th"><img alt="" src="${R().thumb(d.id, 0)}"></div>
+        ${d.size > 1 ? `<span class="sz">${d.size}×${d.size}</span>` : ''}${isNew ? `<span class="new">${LH.lang === 'tr' ? 'YENİ' : 'NEW'}</span>` : ''}
+        <div class="bd"><b>${L(d.name)}</b><p>${L(d.desc)}</p><span class="stat">${statLine(d, 0)}</span>
+        ${un ? (d.unique && s.blist.some((b) => b.id === d.id) ? `<span class="lock built">${ic('check')} ${t('completed')}</span>` : `<span class="cost ${s.gold < G().costOf(d) ? 'poor' : ''}">${coin}${fmt(G().costOf(d))}${G().costOf(d) > d.cost ? '<i class="infl">↑</i>' : ''}</span>`) : `<span class="lock">${lockTxt}</span>`}</div></button>`;
+    }).join('');
+    wrap.scrollLeft = 0;
+    wrap.onclick = (e) => {
+      const c = e.target.closest('.card'); if (!c) return;
+      const d = LH.DEFS[c.dataset.id];
+      if (d.iap && !G().unlocked(d)) { sfx('tap'); openSheet('store'); return; }
+      if (!G().unlocked(d)) { sfx('error'); haptic('light'); toast(G().banned(d) ? t('banned') : d.unlock ? t('missionReward') : t('needsStage', { s: L(LH.STAGES[d.stage].name) })); return; }
+      sfx('select'); haptic('light');
+      closeSheet(true);
+      startPlacing(d);
+    };
+  }
+
+  // ---------- placing --------------------------------------------------------------------
+  function setMode(m) {
+    UI.mode = m;
+    UI.panLock = false;
+    document.body.classList.toggle('placing', m === 'place' || m === 'bulldoze' || m === 'move' || m === 'land' || m === 'line');
+    R().landMode = m === 'land';
+    if (m === 'line') { UI.lineDraft = UI.lineDraft || []; R().lineDraft = UI.lineDraft; R().showLines = true; }
+    else { UI.lineDraft = null; R().lineDraft = null; R().showLines = false; }
+    if (m !== 'place' && m !== 'move') R().ghost = null;
+    if (m !== 'bulldoze') R().highlight = null;
+    if (m === 'idle') { UI.def = null; UI.moving = null; $('#pbar').hidden = true; }
+    else { $('#pbar').hidden = false; updateBar(); }
+    if (m === 'bulldoze') { UI.bdTarget = null; }
+  }
+  UI.setMode = setMode;
+  function startPlacing(def) {
+    UI.def = def;
+    setMode('place');
+    // drop ghost near the centre of the screen
+    const [w, h] = R().size();
+    const [u, v] = R().screenToTile(w / 2, h * 0.46);
+    if (!def.quick) { const sp = G().findSpot(def.id, u - Math.floor(def.size / 2), v - Math.floor(def.size / 2)); setGhost(...(sp || [u, v])); }
+    else R().ghost = { def, x: null, y: null, ok: true };
+    updateBar();
+  }
+  function setGhost(x, y) {
+    const def = UI.mode === 'move' ? LH.DEFS[UI.moving.id] : UI.def;
+    const chk = G().canPlace(def.id, x, y, UI.mode === 'move' ? UI.moving : null);
+    R().ghost = { def, x, y, ok: chk.ok, chk, lv: UI.mode === 'move' ? UI.moving.lv : 0, moving: UI.mode === 'move' ? UI.moving : null };
+    updateBar();
+  }
+  UI.setGhost = setGhost;
+  UI.startPlacing = startPlacing;
+  function updateBar() {
+    const bar = $('#pbar');
+    const ok = $('#pbOk');
+    const sub = bar.querySelector('.psub');
+    sub.className = 'psub';
+    if (UI.mode === 'place' || UI.mode === 'move') {
+      const def = UI.mode === 'move' ? LH.DEFS[UI.moving.id] : UI.def;
+      bar.querySelector('.pthumb').src = R().thumb(def.id, UI.mode === 'move' ? UI.moving.lv : 0);
+      bar.querySelector('.ptitle').innerHTML = `${L(def.name)} ${UI.mode === 'move' ? '' : `${coin}${fmt(G().costOf(def))}`}`;
+      const g = R().ghost;
+      if (def.quick && UI.mode === 'place') {
+        sub.textContent = def.paint ? t('dragToPaint') : t('tapToPlace');
+        ok.hidden = false; ok.disabled = false; ok.querySelector('span').textContent = t('done');
+      } else {
+        ok.hidden = false;
+        ok.querySelector('span').textContent = UI.mode === 'move' ? t('move') : t('confirm');
+        if (g && g.chk) {
+          const c = g.chk;
+          if (c.ok) { sub.textContent = c.clear ? t('clearTrees', { n: c.clear }) : t('valid'); sub.classList.add('good'); }
+          else { sub.textContent = t(c.reason); sub.classList.add('bad'); }
+          ok.disabled = !c.ok;
+        } else { sub.textContent = t('tapToPlace'); ok.disabled = true; }
+      }
+    } else if (UI.mode === 'bulldoze') {
+      bar.querySelector('.pthumb').src = R().thumb('road', 0);
+      bar.querySelector('.ptitle').innerHTML = `${ic('trash')} ${t('bulldoze')}`;
+      const b = UI.bdTarget;
+      if (b) {
+        sub.innerHTML = `${L(LH.DEFS[b.id].name)} · ${t('refund')} +${fmt(G().refundOf(b))}`;
+        ok.hidden = false; ok.disabled = false; ok.querySelector('span').textContent = t('demolish');
+      } else { sub.textContent = t('bulldozeHint'); ok.hidden = false; ok.disabled = false; ok.querySelector('span').textContent = t('done'); }
+    } else if (UI.mode === 'line') {
+      const d = UI.lineDraft || [];
+      bar.querySelector('.pthumb').src = R().thumb('busstop', 0);
+      bar.querySelector('.ptitle').innerHTML = `${ic('road')} ${t('newLine')}`;
+      sub.textContent = d.length ? `${t('lineStops', { n: d.length })} · ${t('lineHint')}` : t('lineHint');
+      if (d.length >= 2) sub.classList.add('good');
+      ok.hidden = false; ok.disabled = false; ok.querySelector('span').textContent = t('done');
+    } else if (UI.mode === 'land') {
+      bar.querySelector('.pthumb').src = R().thumb('tree', 0);
+      bar.querySelector('.ptitle').innerHTML = `${ic('map')} ${t('buyLand')}`;
+      sub.textContent = t('landHint');
+      ok.hidden = false; ok.disabled = false; ok.querySelector('span').textContent = t('done');
+    }
+    const pan = $('#pbPan');
+    pan.hidden = !UI.canPaint();
+    bar.classList.toggle('compact', UI.canPaint());
+    pan.classList.toggle('on', !!UI.panLock);
+    if (UI.panLock && UI.canPaint()) { sub.className = 'psub good'; sub.textContent = t('panOn'); }
+    hydrateIcons(bar);
+  }
+  function confirmPlace() {
+    const g = R().ghost;
+    if (UI.mode === 'move') {
+      if (!g || !g.ok) return;
+      const r = G().move(UI.moving, g.x, g.y);
+      if (r.ok) { sfx('build'); haptic('medium'); setMode('idle'); refreshHUD(); }
+      return;
+    }
+    if (!g || !g.ok || !UI.def) return;
+    const r = G().place(UI.def.id, g.x, g.y);
+    if (r.ok) {
+      sfx('build'); haptic('medium');
+      if (r.b && r.b.bt > 0) toast(`${ic('cube')} ${t('building')} · ${Math.ceil(r.b.bt)}s`, '', 1800);
+      if (UI.def.unique) { setMode('idle'); refreshHUD(); return; }
+      refreshHUD();
+      // keep the tool active for quick repeats; hop the ghost to the nearest free lot
+      const spot = G().findSpot(UI.def.id, g.x, g.y);
+      if (spot) setGhost(spot[0], spot[1]); else setGhost(g.x, g.y);
+    } else { sfx('error'); toast(t(r.reason), 'bad'); }
+  }
+  function tryQuick(x, y, fromDrag) {
+    const def = UI.def;
+    const r = G().canPlace(def.id, x, y);
+    if (!r.ok) {
+      if (!fromDrag || r.reason === 'tooPoor') { if (!fromDrag) { sfx('error'); toast(t(r.reason), 'bad', 1500); } }
+      return false;
+    }
+    G().place(def.id, x, y);
+    sfx(def.tool ? 'build' : def.cat === 'roads' ? 'road' : 'plant');
+    haptic('light');
+    refreshHUD();
+    return true;
+  }
+
+  // ---------- map input hooks ------------------------------------------------------------
+  UI.canPaint = function () { return (UI.mode === 'place' && UI.def && UI.def.paint) || UI.mode === 'bulldoze'; };
+  // one-finger drag paints unless the hand button switched it to panning the map
+  UI.isPaintMode = function () { return UI.canPaint() && !UI.panLock; };
+  UI.ghostHit = function (sx, sy) {
+    const g = R().ghost;
+    if (!g || g.x == null || (UI.mode !== 'place' && UI.mode !== 'move') || (UI.def && UI.def.quick)) return false;
+    const [u, v] = R().screenToTileF(sx, sy);
+    const s = g.def.size;
+    return u >= g.x - 0.6 && u <= g.x + s + 0.6 && v >= g.y - 0.6 && v <= g.y + s + 0.6;
+  };
+  UI.dragGhost = function (sx, sy) {
+    const g = R().ghost; if (!g) return;
+    const [u, v] = R().screenToTileF(sx, sy);
+    const x = Math.round(u - g.def.size / 2), y = Math.round(v - g.def.size / 2);
+    if (x !== g.x || y !== g.y) { setGhost(x, y); haptic('selection'); }
+  };
+  UI.paint = function (x, y, first) {
+    if (UI.mode === 'place') return tryQuick(x, y, !first);
+    if (UI.mode === 'bulldoze') {
+      const b = G().at(x, y);
+      if (b) {
+        const d = LH.DEFS[b.id];
+        if (d.quick || d.cat === 'roads') { const rf = G().demolish(b); sfx('demolish'); haptic('light'); R().floater(x, y, '+' + rf, '#4a6f53'); refreshHUD(); return true; }
+        if (first) { UI.bdTarget = b; R().highlight = b; updateBar(); haptic('light'); }
+        return false;
+      }
+      if (G().clearTree(x, y)) { sfx('demolish'); refreshHUD(); return true; }
+      if (first) { UI.bdTarget = null; R().highlight = null; updateBar(); }
+    }
+    return false;
+  };
+  UI.tap = function (sx, sy) {
+    if (LH.audio) LH.audio.unlock();
+    const [x, y] = R().screenToTile(sx, sy);
+    const s = S();
+    if (UI.mode === 'place') {
+      if (UI.def.quick) { UI.paint(x, y, true); return; }
+      const g = R().ghost;
+      if (g && g.x != null && UI.ghostHit(sx, sy) && g.ok) { confirmPlace(); return; }
+      const [u, v] = R().screenToTileF(sx, sy);
+      setGhost(Math.round(u - UI.def.size / 2), Math.round(v - UI.def.size / 2));
+      sfx('tap');
+      return;
+    }
+    if (UI.mode === 'move') {
+      const g = R().ghost;
+      if (g && UI.ghostHit(sx, sy) && g.ok) { confirmPlace(); return; }
+      const [u, v] = R().screenToTileF(sx, sy);
+      const sz = LH.DEFS[UI.moving.id].size;
+      setGhost(Math.round(u - sz / 2), Math.round(v - sz / 2));
+      return;
+    }
+    if (UI.mode === 'bulldoze') { UI.paint(x, y, true); return; }
+    if (UI.mode === 'line') {
+      const b = G().at(x, y);
+      if (b && b.id === 'busstop') {
+        const i = UI.lineDraft.indexOf(b.uid);
+        if (i >= 0) UI.lineDraft.splice(i, 1); else UI.lineDraft.push(b.uid);
+        sfx('tap'); haptic('selection'); updateBar();
+      } else toast(t('lineHint'), '', 1500);
+      return;
+    }
+    if (UI.mode === 'idle') {
+      if (R().starAt && R().starAt(sx, sy)) { makeWish(sx, sy); return; }
+      const fd = (R().findAt && R().findAt(sx, sy)) || (G().findAtTile && G().findAtTile(x, y));
+      if (fd) { collectFind(fd); return; }
+      const bu = R().bubbleAt && R().bubbleAt(sx, sy);
+      const hb = bu && s.byUid.get(bu);
+      if (hb) { sfx('select'); haptic('light'); R().selected = hb; openSheet('info', hb); return; }
+    }
+    const [px, py] = LH.world.plotOf(x, y);
+    if (UI.mode === 'land') {
+      if (!LH.world.plotUnlocked(px, py)) openLand(px, py);
+      return;
+    }
+    // idle
+    const b = G().at(x, y);
+    if (b) { sfx('select'); haptic('light'); R().selected = b; openSheet('info', b); return; }
+    if (!LH.world.plotUnlocked(px, py)) {
+      if (LH.world.plotBuyable(px, py)) openLand(px, py);
+      else toast(t('notAdjacent'));
+      return;
+    }
+    const tl = LH.world.tile(x, y);
+    if (tl.nat && !s.cleared.has(x + ',' + y)) { openSheet('tree', { x, y }); return; }
+    if (UI.sheet) closeSheet();
+  };
+  function openLand(px, py) { sfx('select'); openSheet('land', { px, py }); }
+
+  // ---------- info sheet -------------------------------------------------------------------
+  RENDERERS.info = function (body, b) {
+    const s = S();
+    if (!s.byUid.has(b.uid)) { closeSheet(true); return; }
+    const def = LH.DEFS[b.id], lv = b.lv || 0, Lv = def.lv[lv];
+    const max = def.lv.length;
+    const lvName = def.lvName ? L(def.lvName[lv]) : L(def.name);
+    let status = `<div class="status ok">${ic('check')}${t('ok')}</div>`;
+    if (b.warn === 'road') status = `<div class="status bad">${ic('road')}${t('noRoad')}</div>`;
+    else if (b.warn === 'power') status = `<div class="status bad">${ic('bolt')}${t('noPower')}</div>`;
+    else if (b.warn === 'water') status = `<div class="status bad">${ic('drop')}${t('noWater')}</div>`;
+    if (def.cat === 'roads' || def.cat === 'nature' || def.cat === 'decor') status = '';
+    const building = b.bt > 0;
+    const prog = building ? Math.round((1 - b.bt / (b.btT || b.bt)) * 100) : 100;
+    if (building) status = `<div class="status build">${ic('cube')}${t('building')} · ${prog}%<span style="margin-left:auto">${Math.ceil(b.bt)}s</span></div>`;
+    const rq = s.requests.find((r) => r.uid === b.uid);
+    const rtp = rq && LH.REQUESTS.find((x) => x.id === rq.id);
+    if (rtp) status += `<div class="req-card"><span class="emo">${rtp.e}</span><div><b>${L(rtp.text)}</b><small>${LH.lang === 'tr' ? 'Ödül' : 'Reward'}: ${coin}+${fmt(60 + 70 * s.stage)}</small></div></div>`;
+    const cells = [];
+    if (Lv.pop) cells.push([t('capacity'), `${Lv.pop} ${t('residents')}`]);
+    if (def.cat === 'homes') cells.push([t('happy'), `${Math.round(b.happy || 0)}%`]);
+    if (Lv.jobs) cells.push([t('jobs'), Lv.jobs]);
+    if (Lv.inc) cells.push([t('income'), `+${fmt(b.inc != null ? b.inc : Lv.inc)} ${t('perMin')}`]);
+    if (Lv.upk) cells.push([t('upkeep'), `−${fmt(Lv.upk)} ${t('perMin')}`]);
+    if (Lv.pwS) cells.push([t('power'), `+${Lv.pwS} ${t('supply')}`]);
+    if (Lv.waS) cells.push([t('water'), `+${Lv.waS} ${t('supply')}`]);
+    if (Lv.pw) cells.push([t('power'), `${Lv.pw} ${t('use')}`]);
+    if (Lv.wa) cells.push([t('water'), `${Lv.wa} ${t('use')}`]);
+    if (Lv.hap) cells.push([t('happy'), `+${Lv.hap.v} · ${t('radius')} ${Lv.hap.r}`]);
+    if (Lv.pol) cells.push([t('pollution'), `${Lv.pol.v > 0 ? '+' : ''}${Lv.pol.v} · ${t('radius')} ${Lv.pol.r}`]);
+    if (def.goods) cells.push([t('production'), `${goodDot(def.goods.k)}${Math.round(def.goods.n * (1 + 0.5 * lv))} ${goodName(def.goods.k)}${t('perMinS')}`]);
+    if (def.proc) {
+      const ch = (s.econ.chains || []).find((c) => c.in === def.proc.in);
+      cells.push([t('chains'), `${goodName(def.proc.in)} → ${goodName(def.proc.out)}`]);
+      cells.push([t('processed'), `${Math.round(ch ? ch.used : 0)} / ${Math.round(ch ? ch.cap : (Lv.cap || def.proc.cap))}${t('perMinS')}`]);
+    }
+    if (def.beds || Lv.beds) cells.push([t('beds'), Lv.beds || def.beds]);
+    if (def.tour) cells.push([t('attraction'), '+' + def.tour]);
+    if (def.rp) cells.push([t('rpMin'), '+' + def.rp]);
+    const up = G().upgradeCost(b);
+    let upHtml = '';
+    if (up != null) {
+      const N = def.lv[lv + 1];
+      const gain = [];
+      if (N.pop) gain.push(`+${N.pop - (Lv.pop || 0)} ${t('residents')}`);
+      if (N.inc) gain.push(`+${N.inc - (Lv.inc || 0)} ${t('goldMin')}`);
+      if (N.pwS) gain.push(`+${N.pwS - (Lv.pwS || 0)} ${t('power').toLowerCase()}`);
+      if (N.waS) gain.push(`+${N.waS - (Lv.waS || 0)} ${t('water').toLowerCase()}`);
+      if (N.hap && !N.pop && !N.inc) gain.push(`+${N.hap.v} ${t('happiness')}`);
+      const nm = def.lvName ? L(def.lvName[lv + 1]) : `${t('level')} ${lv + 2}`;
+      upHtml = `<div class="upcard"><div class="t"><b>${nm}</b>${gain.join(' · ')}</div><button class="btn primary" data-up ${s.gold < up ? 'disabled' : ''}>${ic('up')}${coin}${fmt(up)}</button></div>`;
+    } else if (max > 1) upHtml = `<div class="upcard"><div class="t"><b>${t('maxLevel')}</b>${lvName}</div>${ic('star')}</div>`;
+    if (building) {
+      const fc = G().finishCost(b);
+      upHtml = `<div class="upcard"><div class="t"><b>${t('finishNow')}</b><span class="meter amber"><span style="width:${prog}%"></span></span></div><button class="btn primary" data-finish ${s.gold < fc ? 'disabled' : ''}>${coin}${fmt(fc)}</button></div>`;
+    }
+    let extra = '';
+    if (def.port) extra += `<div class="status ok">${ic('check')}${t('withPort')}</div>`;
+    if (def.proc && !s.econ.port) extra += `<div class="status warn">${ic('info')}${t('noPort')}</div>`;
+    if (def.perk) extra += `<div class="status ok">${ic('star')}${L(def.desc)}</div>`;
+    if (def.rp) extra += `<div class="actions" style="margin-bottom:12px"><button class="btn" data-research>${ic('key')}${t('research')}</button></div>`;
+    if (!building) extra += setInfo(b);
+    if (!building && ['cityhall', 'plaza', 'park', 'bigpark'].includes(b.id)) extra += festCard();
+    if (b.id === 'busstop' && !building) {
+      const mine = s.lines.filter((l) => l.stops.includes(b.uid));
+      extra += `<div class="group"><h3>${t('lines')}</h3>${mine.map((l) => `<div class="line"><span class="ldot" style="background:${l.c}"></span><span class="k">${t('lineStops', { n: l.stops.length })}${G().linePath(l) ? '' : ` · <em class="neg">${t('noPath')}</em>`}</span><button class="btn sm danger" data-delline="${l.id}" aria-label="${t('delLine')}">${ic('trash')}</button></div>`).join('') || `<div class="line"><span class="k">${t('lineHint')}</span></div>`}
+        <div style="padding:6px 0 12px"><button class="btn dark" style="width:100%" data-newline>${ic('plus')}${t('newLine')}</button></div></div>`;
+      R().showLines = true;
+    }
+    body.innerHTML = `
+      <div class="info-hero"><img src="${R().thumb(b.id, lv)}" alt=""><div style="flex:1"><h2>${L(def.name)}</h2>
+        <div class="lvdots">${max > 1 ? def.lv.map((_, i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('') + `<span>${t('level')} ${lv + 1}</span>` : `<span>${L((LH.CATS.find((c) => c.id === (def.tab || def.cat)) || LH.CATS.find((c) => c.id === def.cat)).name)}</span>`}</div>
+        ${def.lvName ? `<div class="lvdots"><span>${lvName}</span></div>` : ''}</div><button class="xbtn" data-x>${ic('close')}</button></div>
+      ${status}
+      ${cells.length ? `<div class="grid2">${cells.map(([a, v]) => `<div><small>${a}</small><b>${v}</b></div>`).join('')}</div>` : ''}
+      ${upHtml}${extra}
+      <div class="actions"><button class="btn" data-move>${ic('move')}${t('move')}</button><button class="btn danger" data-del>${ic('trash')}${t('demolish')} <small>+${fmt(G().refundOf(b))}</small></button></div>`;
+    body.querySelector('[data-x]').onclick = () => closeSheet();
+    const ub = body.querySelector('[data-up]');
+    if (ub) ub.onclick = () => {
+      if (G().upgrade(b)) { sfx('upgrade'); haptic('medium'); refreshHUD(); rerender(); }
+      else { sfx('error'); toast(t('tooPoor'), 'bad'); }
+    };
+    const fb = body.querySelector('[data-finish]');
+    if (fb) fb.onclick = () => { if (G().finishNow(b)) { sfx('upgrade'); haptic('medium'); refreshHUD(); rerender(); } else { sfx('error'); toast(t('tooPoor'), 'bad'); } };
+    wireFest(body);
+    const rb = body.querySelector('[data-research]');
+    if (rb) rb.onclick = () => { UI.eTab = 'research'; openSheet('economy'); };
+    const nl = body.querySelector('[data-newline]');
+    if (nl) nl.onclick = () => { closeSheet(true); R().selected = null; UI.lineDraft = [b.uid]; setMode('line'); };
+    $$('[data-delline]', body).forEach((x) => (x.onclick = () => { G().delLine(+x.dataset.delline); sfx('demolish'); haptic('light'); rerender(); }));
+    body.querySelector('[data-move]').onclick = () => {
+      closeSheet(true); UI.moving = b; setMode('move'); setGhost(b.x, b.y); R().selected = null;
+    };
+    const del = body.querySelector('[data-del]');
+    del.onclick = () => {
+      if (!del.dataset.sure) { del.dataset.sure = 1; del.innerHTML = `${ic('trash')}${t('yes')}?`; haptic('light'); return; }
+      const rf = G().demolish(b); sfx('demolish'); haptic('heavy'); R().floater(b.x, b.y, '+' + fmt(rf)); R().selected = null; closeSheet(true); refreshHUD();
+    };
+    let last = 0;
+    UI.sheetLive = () => { if (++last % 3 === 0 && !body.querySelector('[data-del][data-sure]')) { const y = $('#sheetBody').scrollTop; RENDERERS.info(body, b); hydrateIcons(body); $('#sheetBody').scrollTop = y; } };
+  };
+  RENDERERS.tree = function (body, { x, y }) {
+    body.innerHTML = `<div class="sh-head"><h2>${t('forestTile')}<small>${L(LH.BIOMES[LH.world.tile(x, y).biome].name)}</small></h2><button class="xbtn" data-x>${ic('close')}</button></div>
+      <div class="actions"><button class="btn dark" data-clear>${ic('trash')}${t('clearFor', { n: 10 })}</button></div>`;
+    body.querySelector('[data-x]').onclick = () => closeSheet();
+    body.querySelector('[data-clear]').onclick = () => { if (G().clearTree(x, y)) { sfx('demolish'); closeSheet(true); refreshHUD(); } else { sfx('error'); toast(t('tooPoor'), 'bad'); } };
+  };
+
+  // ---------- land -----------------------------------------------------------------------------
+  RENDERERS.land = function (body, { px, py }) {
+    const s = S(), Wo = LH.world;
+    const p = Wo.getPlot(px, py);
+    const bm = LH.BIOMES[p.biome];
+    const cost = Wo.plotCost(px, py);
+    const buyable = Wo.plotBuyable(px, py);
+    const counts = {};
+    for (let i = 0; i < 144; i++) counts[p.type[i]] = (counts[p.type[i]] || 0) + 1;
+    const pct = (a) => Math.round(((a.reduce((x, k) => x + (counts[k] || 0), 0)) / 144) * 100);
+    const T = Wo.T;
+    body.innerHTML = `
+      <div class="sh-head"><h2>${L(bm.name)}<small>${t('buyLand')} · 12×12</small></h2><button class="xbtn" data-x>${ic('close')}</button></div>
+      <div class="group">
+        <div class="line"><span class="k">${t('perk')}</span><span class="v">${L(bm.perk)}</span></div>
+        <div class="line"><span class="k">${LH.lang === 'tr' ? 'Yapılabilir alan' : 'Buildable land'}</span><span class="v">${pct([T.GRASS, T.FOREST, T.SAND, T.HILL])}%</span></div>
+        <div class="line"><span class="k">${LH.lang === 'tr' ? 'Su' : 'Water'}</span><span class="v">${pct([T.SEA, T.SHALLOW, T.LAKE])}%</span></div>
+        <div class="line"><span class="k">${LH.lang === 'tr' ? 'Orman' : 'Forest'}</span><span class="v">${pct([T.FOREST])}%</span></div>
+      </div>
+      ${buyable ? `<button class="btn primary big" data-buy ${s.gold < cost ? 'disabled' : ''}>${t('buy')} · ${coin}${fmt(cost)}</button>` : `<div class="status bad">${t('notAdjacent')}</div>`}`;
+    body.querySelector('[data-x]').onclick = () => closeSheet();
+    const bb = body.querySelector('[data-buy]');
+    if (bb) bb.onclick = () => {
+      const r = G().buyPlot(px, py);
+      if (r.ok) {
+        sfx('land'); haptic('heavy'); closeSheet(true);
+        toast(`${ic('map')} ${L(bm.name)} — ${t('done')}!`, 'good');
+        R().centerOn(px * 12 + 6, py * 12 + 6);
+        refreshHUD();
+        if (UI.mode === 'land') updateBar();
+      } else { sfx('error'); toast(t(r.reason), 'bad'); }
+    };
+    R().centerOn(px * 12 + 6, py * 12 + 6 + 3);
+  };
+
+  // ---------- missions & achievements ---------------------------------------------------------
+  UI.mTab = 'missions'; UI.mStage = null; UI.gTab = 'col';
+  function mrow(g, kind, locked) {
+    const s = S();
+    const store = kind === 'ach' ? s.ach : s.missions;
+    const state = store[g.id] || 0;
+    const [a, b] = G().progress(g);
+    const pc = Math.min(100, (a / b) * 100);
+    const rw = `${g.reward.gold ? `<span class="rw">${coin}${LH.short(g.reward.gold)}</span>` : ''}${g.reward.unlock ? `<span class="rw">${ic('star')}${L(LH.DEFS[g.reward.unlock].name)}</span>` : ''}`;
+    const icn = kind === 'ach' ? g.icon : state ? 'check' : g.req ? 'key' : 'flag';
+    return `<div class="mrow ${state ? 'done' : ''} ${locked ? 'locked' : ''}"><div class="st">${ic(state && kind === 'ach' ? 'check' : icn)}</div>
+      <div class="mid"><b>${L(g.title)}${g.req ? `<span class="keyb">${t('key')}</span>` : ''}</b>
+      ${state ? `<div class="prog">${rw}</div>` : `<div class="prog"><span class="meter amber"><span style="width:${locked ? 0 : pc}%"></span></span><span>${locked ? '—' : `${LH.short(Math.min(a, b))}/${LH.short(b)}`}</span></div><div class="prog">${rw}</div>`}</div>
+      ${state === 1 ? `<button class="claim" data-claim="${kind}:${g.id}">${t('claim')}</button>` : ''}</div>`;
+  }
+  function levelCard() {
+    const s = S(), l = s.lvl || 1, need = G().levelNeed(l), pk = G().levelPerks(l);
+    const next = (Math.floor(l / 5) + 1) * 5;
+    const perks = [pk.inc > 1 ? t('perkInc', { n: Math.round((pk.inc - 1) * 100) }) : null, pk.happy ? t('perkHap', { n: pk.happy }) : null].filter(Boolean);
+    return `<div class="lvl-card"><div class="lvl-top"><span class="lvl-n">${l}</span><div class="mid"><b>${t('cityLevel')}</b>
+      <div class="prog"><span class="meter blue"><span style="width:${Math.min(100, ((s.xp || 0) / need) * 100)}%"></span></span><span>${t('xpLeft', { n: fmt(Math.max(0, Math.ceil(need - (s.xp || 0)))) })}</span></div></div>
+      <span class="rw">${coin}+${LH.short(G().levelReward(l + 1))}</span></div>
+      <p>${perks.length ? `<b>${t('lvlPerks')}:</b> ${perks.join(' · ')} · ` : ''}${t('perkNext', { n: next })}</p></div>`;
+  }
+  function storyCard() {
+    const s = S(), ch = G().storyChapter();
+    if (!ch) {
+      if (s.story.i >= LH.STORY.length) return `<div class="story-card">${avatar('muhtar', 52)}<div class="sc-mid"><small>${t('story')}</small><p>${t('storyEnd')}</p></div></div>`;
+      return '';
+    }
+    const c = LH.CHARS[ch.who];
+    const [a, b] = G().progress(ch.g);
+    const ready = a >= b;
+    return `<div class="story-card ${ready ? 'ready' : ''}" style="--sbg:${c.bg}">${avatar(ch.who, 52)}<div class="sc-mid"><small>${t('story')} · ${t('chapter', { n: s.story.i + 1 })} · ${L(c.name)}</small>
+      <p>“${L(ch.text)}”</p><b>${L(ch.title)}</b>
+      <div class="prog"><span class="meter"><span style="width:${Math.min(100, (a / b) * 100)}%"></span></span><span>${LH.short(Math.min(a, b))}/${LH.short(b)}</span><span class="rw">${coin}${LH.short(ch.reward.gold || 0)}</span></div>
+      ${ready ? `<button class="claim" data-story>${t('claim')}</button>` : ''}</div></div>`;
+  }
+  function requestsBlock() {
+    const s = S();
+    const rows = s.requests.map((r) => {
+      const tp = LH.REQUESTS.find((x) => x.id === r.id), h = s.byUid.get(r.uid);
+      if (!tp || !h) return '';
+      return `<div class="mrow"><div class="st emo">${tp.e}</div><div class="mid"><b>${L(tp.text)}</b><div class="prog">${L(LH.DEFS[h.id].name)} · <span class="rw">${coin}${fmt(60 + 70 * s.stage)}</span></div></div><button class="btn sm" data-show="${r.uid}">${t('show')}</button></div>`;
+    }).join('');
+    return rows ? `<div class="group"><h3>${t('requests')}</h3>${rows}</div>` : '';
+  }
+  function dailyTab() {
+    const s = S(), d = s.daily;
+    if (!d) return `<div class="empty">…</div>`;
+    const row = (tk, i, w) => {
+      const [a, b] = G().taskProgress(tk);
+      const tp = LH.DAILY.find((x) => x.t === tk.t);
+      const ttl = tp ? L(tp.title).replace('{n}', fmt(tk.n)) : tk.t;
+      return `<div class="mrow ${tk.done ? 'done' : ''}"><div class="st">${ic(tk.done ? 'check' : w ? 'star' : 'target')}</div><div class="mid"><b>${ttl}</b>
+        ${tk.done ? '' : `<div class="prog"><span class="meter amber"><span style="width:${Math.min(100, (a / b) * 100)}%"></span></span><span>${LH.short(Math.min(a, b))}/${LH.short(b)}</span></div>`}
+        <div class="prog"><span class="rw">${coin}${fmt(tk.gold)}</span></div></div>
+        ${!tk.done && a >= b ? `<button class="claim" data-task="${w ? 1 : 0}:${i}">${t('claim')}</button>` : ''}</div>`;
+    };
+    const days = Array.from({ length: 7 }, (_, i) => `<i class="${i < Math.min(7, d.streak) ? 'on' : ''}">${i + 1}</i>`).join('');
+    return `<div class="streak-card"><div class="fl">🔥</div><div class="mid"><b>${t('streak', { n: d.streak })}</b><div class="days">${days}</div></div>
+        ${d.login ? `<button class="claim" data-login>${coin}+${fmt(d.login)}</button>` : `<span class="okc">${ic('check')}</span>`}</div>
+      <div class="group"><h3>${t('dailyTasks')}</h3>${d.tasks.map((x, i) => row(x, i, 0)).join('')}</div>
+      <div class="group"><h3>${t('weeklyTasks')}</h3>${d.wtasks.map((x, i) => row(x, i, 1)).join('')}</div>`;
+  }
+  function albumTab() {
+    const s = S();
+    const list = LH.DEF_LIST.filter((d) => !d.tool && !d.unlockHidden);
+    const have = list.filter((d) => s.album.has(d.id)).length;
+    let h = `<div class="kpi one"><div><small>${t('album')}</small><b>${t('albumProgress', { n: have, m: list.length })}</b><span class="meter"><span style="width:${(have / list.length) * 100}%"></span></span></div></div>`;
+    for (const c of LH.CATS) {
+      const ds = list.filter((d) => (d.tab || d.cat) === c.id);
+      if (!ds.length) continue;
+      h += `<h3 class="alb-h"><span class="d" style="background:${c.dot}"></span>${L(c.name)}<small>${ds.filter((d) => s.album.has(d.id)).length}/${ds.length}</small></h3><div class="album">`;
+      h += ds.map((d) => { const k = s.album.has(d.id); return `<div class="alb ${k ? '' : 'unk'}" ${k ? `data-alb="${d.id}"` : ''}><img alt="" src="${R().thumb(d.id, k ? d.lv.length - 1 : 0)}"><span>${k ? L(d.name) : '?'}</span></div>`; }).join('');
+      h += '</div>';
+    }
+    return h;
+  }
+  RENDERERS.missions = function (body) {
+    const s = S();
+    if (UI.mStage == null || UI.mStage > s.stage + 1) UI.mStage = s.stage;
+    const unA = Object.values(s.ach).filter((v) => v === 1).length;
+    const unM = Object.values(s.missions).filter((v) => v === 1).length + (G().storyReady() ? 1 : 0);
+    const dd = s.daily;
+    const unD = dd ? dd.tasks.concat(dd.wtasks).filter((tk) => !tk.done && G().taskProgress(tk)[0] >= tk.n).length + (dd.login ? 1 : 0) : 0;
+    const tabs = [['missions', t('missions'), unM], ['daily', t('daily'), unD], ['ach', t('achievements'), unA], ['album', t('album'), 0]];
+    const head = { missions: t('missions'), daily: t('daily'), ach: t('achievements'), album: t('album') }[UI.mTab] || t('missions');
+    let html = `<div class="sh-head"><h2>${head}</h2><button class="xbtn" data-x>${ic('close')}</button></div>
+      <div class="seg four">${tabs.map(([id, n, c]) => `<button data-tab="${id}" class="${UI.mTab === id ? 'on' : ''}">${n}${c ? ` <span class="badge">${c}</span>` : ''}</button>`).join('')}</div>`;
+    if (UI.mTab === 'missions') {
+      html += levelCard() + storyCard() + requestsBlock();
+      html += `<div class="stages">${LH.STAGES.map((st, i) => `<button data-st="${i}" class="${UI.mStage === i ? 'on' : ''} ${s.stage === i ? 'cur' : ''}">${i > s.stage ? ic('lock') : i < s.stage ? ic('check') : ''}${L(st.name)}</button>`).join('')}</div>`;
+      const req = G().stageReq();
+      if (UI.mStage === s.stage && req) {
+        html += `<div class="next-card"><h3>${t('stageNext', { s: L(req.next.name) })}</h3><p>${req.ready ? t('ready') : t('reqsLeft', { n: req.left })}</p>
+          <div class="rowm"><span style="width:84px">${t('popNeeded')}</span><span class="meter"><span style="width:${Math.min(100, (req.pop / req.need) * 100)}%"></span></span><span>${LH.short(req.pop)}/${LH.short(req.need)}</span></div>
+          <div class="rowm"><span style="width:84px">${t('keyMissions')}</span><span class="meter"><span style="width:${req.total ? ((req.total - req.left) / req.total) * 100 : 100}%"></span></span><span>${req.total - req.left}/${req.total}</span></div>
+          ${req.ready ? `<button class="btn" data-promote>${ic('star')}${t('promote', { s: L(req.next.name) })}</button>` : ''}</div>`;
+      }
+      const locked = UI.mStage > s.stage;
+      const list = LH.MISSIONS.filter((m) => m.stage === UI.mStage);
+      list.sort((a, b) => ((s.missions[b.id] === 1) - (s.missions[a.id] === 1)) || (!!s.missions[a.id] - !!s.missions[b.id]) || (b.req - a.req));
+      if (locked) html += `<div class="status bad" style="background:#f3efe4;color:#a3876a">${ic('lock')}${t('needsStage', { s: L(LH.STAGES[UI.mStage].name) })}</div>`;
+      html += `<div class="group">${list.map((m) => mrow(m, 'm', locked)).join('')}</div>`;
+    } else if (UI.mTab === 'daily') {
+      html += dailyTab();
+    } else if (UI.mTab === 'album') {
+      html += `<div class="seg">${[['col', t('collection')], ['sets', t('sets')], ['mem', t('memories')]].map(([id, n]) => `<button data-gtab="${id}" class="${UI.gTab === id ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+      html += UI.gTab === 'sets' ? setsTab() : UI.gTab === 'mem' ? memoriesTab() : albumTab();
+    } else {
+      const list = LH.ACHIEVEMENTS.slice().sort((a, b) => ((s.ach[b.id] === 1) - (s.ach[a.id] === 1)) || (!!s.ach[a.id] - !!s.ach[b.id]));
+      const done = Object.keys(s.ach).length;
+      html += `<div class="kpi"><div><small>${t('done')}</small><b>${done}/${LH.ACHIEVEMENTS.length}</b><span class="meter"><span style="width:${(done / LH.ACHIEVEMENTS.length) * 100}%"></span></span></div><div><small>${t('day')}</small><b>${s.day}</b><span class="meter blue"><span style="width:${Math.min(100, s.day / 30 * 100)}%"></span></span></div></div>`;
+      html += `<div class="group">${list.map((a) => mrow(a, 'ach')).join('')}</div>`;
+    }
+    body.innerHTML = html;
+    body.querySelector('[data-x]').onclick = () => closeSheet();
+    const got = (g) => { sfx('coin'); haptic('medium'); toast(`${coin} +${fmt(g)}`, 'good', 1600); refreshHUD(); rerender(); };
+    body.onclick = (e) => {
+      const tab = e.target.closest('[data-tab]');
+      if (tab) { UI.mTab = tab.dataset.tab; sfx('tap'); rerender(); $('#sheetBody').scrollTop = 0; return; }
+      const gt = e.target.closest('[data-gtab]');
+      if (gt) { UI.gTab = gt.dataset.gtab; sfx('tap'); rerender(); return; }
+      const st = e.target.closest('[data-st]');
+      if (st) { UI.mStage = +st.dataset.st; sfx('tap'); rerender(); return; }
+      if (e.target.closest('[data-story]')) { const r = G().storyClaim(); if (r) got(r.gold || 0); return; }
+      if (e.target.closest('[data-login]')) { const g = G().claimLogin(); if (g) got(g); return; }
+      const tk = e.target.closest('[data-task]');
+      if (tk) { const [w, i] = tk.dataset.task.split(':').map(Number); const g = G().claimTask(!!w, i); if (g) got(g); return; }
+      const sh = e.target.closest('[data-show]');
+      if (sh) {
+        const h = s.byUid.get(+sh.dataset.show);
+        if (h) { closeSheet(true); R().selected = h; R().cam.z = Math.max(R().cam.z, 1); R().centerOn(h.x + 0.5, h.y + 2.5); sfx('select'); }
+        return;
+      }
+      const al = e.target.closest('[data-alb]');
+      if (al) { const d = LH.DEFS[al.dataset.alb]; sfx('tap'); toast(`${L(d.name)} · ${L(d.desc)}`, '', 2600); return; }
+      const cl = e.target.closest('[data-claim]');
+      if (cl) {
+        const [kind, id] = cl.dataset.claim.split(':');
+        const r = G().claim(kind === 'ach' ? 'ach' : 'm', id);
+        if (r) {
+          sfx('coin'); haptic('medium');
+          if (r.gold) toast(`${coin} +${fmt(r.gold)}`, 'good', 1600);
+          if (r.unlock) toast(`${ic('star')} ${L(LH.DEFS[r.unlock].name)}`, 'good', 2600);
+          refreshHUD(); rerender();
+        }
+        return;
+      }
+      if (e.target.closest('[data-promote]')) promote();
+    };
+    let n = 0;
+    UI.sheetLive = UI.mTab === 'album' ? null : () => { if (++n % 4 === 0) rerender(); };
+  };
+  function promote() {
+    const unlocked = G().promote();
+    if (!unlocked) return;
+    closeSheet(true);
+    sfx('stage'); haptic('heavy');
+    refreshHUD();
+    celebrate(L(LH.STAGES[S().stage].name), unlocked);
+    const meta = G().meta();
+    if (S().stage >= 2 && !meta.askedReview) { meta.askedReview = true; G().saveMeta(); setTimeout(() => rateApp(false), 6000); }
+  }
+  UI.promote = promote;
+
+  // ---------- economy ---------------------------------------------------------------------------
+  UI.eTab = 'overview';
+  function econHead() {
+    return `<div class="sh-head"><h2>${t('economy')}</h2><button class="btn sm goldbtn" data-shop>${coin}${t('buyGold')}</button><button class="xbtn" data-x>${ic('close')}</button></div>
+      <div class="seg">${[['overview', t('overview')], ['production', t('production')], ['research', t('research')]].map(([id, n]) => `<button data-etab="${id}" class="${UI.eTab === id ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  }
+  function econProduction(body) {
+    const s = S(), e = s.econ;
+    const row = (k, v, cls) => `<div class="line"><span class="k">${k}</span><span class="v ${cls || ''}">${v}</span></div>`;
+    const ch = e.chains || [];
+    const se = LH.SEASONS[s.season || 0];
+    body.innerHTML = econHead() + `
+      <div class="kpi">
+        <div><small>${t('tourists')}</small><b>${fmt(e.tourists || 0)}</b><span class="meter"><span style="width:${Math.min(100, (e.tourists || 0) / 3)}%"></span></span></div>
+        <div><small>${t('beds')}</small><b>${fmt(Math.min(e.tourists || 0, e.beds || 0))} / ${fmt(e.beds || 0)}</b><span class="meter blue"><span style="width:${Math.min(100, ((e.tourists || 0) / Math.max(1, e.beds || 0)) * 100)}%"></span></span></div></div>
+      <div class="group"><h3>${t('tourists')} · ${SEASON_E[s.season || 0]} ${L(se.name)} ×${se.tour}</h3>${row(t('attraction'), fmt(e.attraction || 0))}${row(t('tourIncome'), '+' + fmt(e.tourInc || 0) + ' ' + t('perMin'), 'pos')}</div>
+      <div class="group"><h3>${t('chains')}</h3>
+        <div class="status ${e.port ? 'ok' : 'warn'}" style="margin:6px 0 4px">${ic(e.port ? 'check' : 'info')}${t(e.port ? 'withPort' : 'noPort')}</div>
+        ${marketBoard()}
+        ${ch.length ? ch.map((c) => `<div class="chain">
+            <div class="ch-row">${goodDot(c.in)}<b>${goodName(c.in)}</b><span class="arr">→</span>${c.out ? `${goodDot(c.out)}<b>${goodName(c.out)}</b>` : `<em>${LH.lang === 'tr' ? 'işleyen tesis yok' : 'no processor'}</em>`}<span class="v pos">${c.inc ? '+' + fmt(c.inc) : ''}</span></div>
+            <div class="prog"><span class="meter amber"><span style="width:${c.cap ? Math.min(100, (c.used / c.cap) * 100) : 0}%"></span></span><span>${t('raw')} ${Math.round(c.raw)} · ${t('processed')} ${Math.round(c.used)}/${Math.round(c.cap)}</span></div></div>`).join('')
+          : `<p class="empty">${t('helpChains')}</p>`}
+        ${row(t('exported'), `${Math.round(e.exported || 0)}${t('perMinS')}`)}</div>`;
+  }
+  function econResearch(body) {
+    const s = S(), e = s.econ, r = s.research;
+    const cur = r.cur && LH.TECH.find((x) => x.id === r.cur);
+    const rp = e.rp || 0;
+    const RP = LH.lang === 'tr' ? 'AP' : 'RP';
+    let h = econHead();
+    if (!rp) h += `<div class="status warn">${ic('info')}${t('needLibrary')}</div>`;
+    h += `<div class="kpi"><div><small>${t('rpMin')}</small><b>${rp % 1 ? rp.toFixed(1) : rp}</b><span class="meter"><span style="width:${Math.min(100, rp * 5)}%"></span></span></div>
+      <div><small>${t('research')}</small><b>${r.done.length}/${LH.TECH.length}</b><span class="meter blue"><span style="width:${(r.done.length / LH.TECH.length) * 100}%"></span></span></div></div>`;
+    if (cur) {
+      const eta = rp ? Math.ceil((cur.cost - r.pts) / rp) : null;
+      h += `<div class="next-card"><p style="margin:0 0 2px">${t('researching')}</p><h3>${L(cur.name)}</h3><p>${L(cur.desc)}</p>
+        <div class="rowm"><span class="meter"><span style="width:${Math.min(100, (r.pts / cur.cost) * 100)}%"></span></span><span>${Math.floor(r.pts)}/${cur.cost} ${RP}${eta ? ` · ~${eta} ${LH.lang === 'tr' ? 'dk' : 'min'}` : ''}</span></div></div>`;
+    }
+    h += `<div class="group">${LH.TECH.map((x) => {
+      const done = r.done.includes(x.id), on = r.cur === x.id, lock = (x.stage || 0) > s.stage;
+      return `<div class="mrow ${done ? 'done' : ''} ${lock ? 'locked' : ''}"><div class="st">${ic(done ? 'check' : 'key')}</div><div class="mid"><b>${L(x.name)}</b><div class="prog">${L(x.desc)}</div><div class="prog"><span class="rw">${x.cost} ${RP}</span></div></div>
+        ${done ? '' : on ? `<span class="pill">${t('researching')}</span>` : lock ? `<span class="pill dim">${ic('lock')}${L(LH.STAGES[x.stage].name)}</span>` : `<button class="btn sm" data-tech="${x.id}">${t('pick')}</button>`}</div>`;
+    }).join('')}</div>`;
+    body.innerHTML = h;
+  }
+  RENDERERS.economy = function (body) {
+    if (UI.eTab !== 'overview') {
+      (UI.eTab === 'research' ? econResearch : econProduction)(body);
+      body.querySelector('[data-x]').onclick = () => closeSheet();
+      body.onclick = (ev) => {
+        const tb = ev.target.closest('[data-etab]');
+        if (tb) { UI.eTab = tb.dataset.etab; sfx('tap'); rerender(); return; }
+        const tc = ev.target.closest('[data-tech]');
+        if (tc) { G().startResearch(tc.dataset.tech); sfx('select'); haptic('light'); rerender(); }
+      };
+      let n = 0;
+      UI.sheetLive = () => { if (++n % 5 === 0) rerender(); };
+      return;
+    }
+    const s = S(), e = s.econ;
+    const agg = e.agg || {};
+    const sign = (v) => (v >= 0 ? '+' : '−') + fmt(Math.abs(v));
+    const row = (k, v, cls) => `<div class="line"><span class="k">${k}</span><span class="v ${cls || ''}">${v}</span></div>`;
+    const hrow = (k, v) => Math.round(v) ? row(k, (v >= 0 ? '+' : '−') + Math.abs(Math.round(v)), v >= 0 ? 'pos' : 'neg') : '';
+    const evs = G().activeEvents();
+    body.innerHTML = `
+      ${econHead()}
+      ${festCard()}
+      <div class="group" style="padding-top:12px;padding-bottom:10px"><small style="color:var(--muted);font-weight:700;font-size:12px">${t('netIncome')}</small>
+        <div class="big-net" data-e="net">${sign(e.net || 0)}<small>${t('goldMin')}</small></div><canvas class="spark" width="600" height="128"></canvas></div>
+      <div class="group"><h3>${t('balance')}</h3>
+        ${row(t('taxes'), '+' + fmt(e.taxInc || 0), 'pos')}${row(t('commerce'), '+' + fmt(e.shopInc || 0), 'pos')}${row(t('industryInc'), '+' + fmt(e.indInc || 0), 'pos')}${e.tourInc ? row(t('tourIncome'), '+' + fmt(e.tourInc), 'pos') : ''}${row(t('services'), '−' + fmt(e.upk || 0), 'neg')}
+        <div class="line"><span class="k">${t('taxRate')}</span><span class="v" data-e="tax">${Math.round(s.tax * 10)}%</span></div>
+        <input type="range" min="6" max="14" step="1" value="${Math.round(s.tax * 10)}" data-tax>
+        <div class="legend-l" style="margin-bottom:10px"><span>${t('taxLow')} · +${t('happy')}</span><span>${t('taxHigh')} · +${t('gold')}</span></div></div>
+      <div class="kpi">
+        <div><small>${t('power')}</small><b>${Math.round(e.pwU || 0)} / ${Math.round(e.pwS || 0)}</b><span class="meter amber"><span style="width:${Math.min(100, ((e.pwU || 0) / Math.max(1, e.pwS || 0)) * 100)}%"></span></span></div>
+        <div><small>${t('water')}</small><b>${Math.round(e.waU || 0)} / ${Math.round(e.waS || 0)}</b><span class="meter blue"><span style="width:${Math.min(100, ((e.waU || 0) / Math.max(1, e.waS || 0)) * 100)}%"></span></span></div>
+        <div><small>${t('workers')}</small><b>${fmt(e.workers || 0)}</b><span class="meter"><span style="width:${Math.min(100, (e.staffing || 0) * 100)}%"></span></span></div>
+        <div><small>${t('jobsOpen')}</small><b>${fmt(e.jobs || 0)}</b><span class="meter ${e.unemp > 0.1 ? 'red' : ''}"><span style="width:${Math.min(100, ((e.jobs || 0) / Math.max(1, e.workers || 1)) * 100)}%"></span></span></div>
+      </div>
+      <div class="group"><h3>${t('whatAffects')} · ${Math.round(s.happy)}%</h3>
+        ${row(t('baseH'), '48')}${hrow(t('parks'), agg.nat || 0)}${hrow(t('servicesH'), agg.svc || 0)}${hrow(t('shopsH'), agg.shopV || 0)}${hrow(t('biomeH'), agg.bio || 0)}
+        ${hrow(t('pollutionH'), -(agg.pol || 0))}${hrow(LH.lang === 'tr' ? 'Eksik hizmetler' : 'Missing services', -(agg.miss || 0))}${hrow(t('taxesH'), e.taxAdj || 0)}${hrow(t('shortageH'), e.shortAdj || 0)}${hrow(t('unemploymentH'), e.unempAdj || 0)}${hrow(t('eventsH'), e.evAdj || 0)}${hrow(t('setsH'), agg.set || 0)}${hrow(`${SEASON_E[s.season || 0]} ${L(LH.SEASONS[s.season || 0].name)}`, e.seasonAdj || 0)}${e.hall ? hrow(L(LH.DEFS.cityhall.name), 5) : ''}
+      </div>
+      ${evs.length ? `<div class="group"><h3>${t('events')}</h3>${evs.map(({ ev, left }) => `<div class="line"><span class="k">${L(ev.title)}</span><span class="v">${Math.ceil(left)}s</span>${ev.fix ? `<button class="btn" style="height:34px" data-fix="${ev.id}">${t('fixFor', { n: fmt(ev.fix) })}</button>` : ''}</div>`).join('')}</div>` : ''}
+      <div class="group"><h3>${t('stats')}</h3>
+        ${row(t('population'), fmt(s.pop))}${row(t('buildings'), fmt(s.blist.filter((b) => LH.DEFS[b.id].cat !== 'roads').length))}${row(t('territories'), s.plots.size)}${row(t('earned'), fmt(s.stats.earned))}${row(t('day'), s.day)}</div>`;
+    body.querySelector('[data-x]').onclick = () => closeSheet();
+    drawSpark(body.querySelector('.spark'), s.hist.gold);
+    const rng = body.querySelector('[data-tax]');
+    rng.oninput = () => { s.tax = rng.value / 10; body.querySelector('[data-e="tax"]').textContent = rng.value + '%'; G().refresh(); refreshHUD(); };
+    wireFest(body);
+    body.onclick = (e) => { const tb = e.target.closest('[data-etab]'); if (tb) { UI.eTab = tb.dataset.etab; sfx('tap'); rerender(); return; } const f = e.target.closest('[data-fix]'); if (f) { if (G().fixEvent(f.dataset.fix)) { sfx('coin'); rerender(); } else { sfx('error'); toast(t('tooPoor'), 'bad'); } } };
+    let n = 0;
+    UI.sheetLive = () => { if (++n % 5 === 0 && document.activeElement !== rng) rerender(); };
+  };
+  function drawSpark(c, data) {
+    const x = c.getContext('2d');
+    const w = c.width, h = c.height;
+    x.clearRect(0, 0, w, h);
+    if (!data || data.length < 2) { x.fillStyle = '#b8b6ad'; x.font = '24px sans-serif'; x.fillText('…', w / 2, h / 2); return; }
+    const mn = Math.min(...data), mx = Math.max(...data), rg = mx - mn || 1;
+    x.beginPath();
+    data.forEach((v, i) => { const px = (i / (data.length - 1)) * w, py = h - 10 - ((v - mn) / rg) * (h - 24); i ? x.lineTo(px, py) : x.moveTo(px, py); });
+    x.strokeStyle = '#5b8264'; x.lineWidth = 4; x.lineJoin = 'round'; x.stroke();
+    x.lineTo(w, h); x.lineTo(0, h); x.closePath();
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(91,130,100,.25)'); g.addColorStop(1, 'rgba(91,130,100,0)');
+    x.fillStyle = g; x.fill();
+  }
+
+  // ---------- views ------------------------------------------------------------------------------
+  RENDERERS.views = function (body) {
+    const opts = [['none', t('viewNone'), 'linear-gradient(135deg,#b8cd90,#8ebccb)'], ['happy', t('viewHappy'), 'linear-gradient(135deg,#cd5a50,#e9d782,#5aaa6e)'],
+      ['pollution', t('viewPollution'), 'linear-gradient(135deg,#d6c7a0,#965050)'], ['services', t('viewServices'), 'linear-gradient(135deg,#cd5a50,#5aaa6e)'], ['land', t('viewLand'), 'linear-gradient(135deg,#e1a064,#5aaa6e)']];
+    body.innerHTML = `<div class="sh-head"><h2>${t('views')}</h2><button class="xbtn" data-x>${ic('close')}</button></div>
+      <div class="vopts">${opts.map(([id, n, bg]) => `<button data-v="${id}" class="${R().view === id ? 'on' : ''}"><span class="sw" style="background:${bg}"></span>${n}</button>`).join('')}</div>
+      <div class="group"><div class="line"><span class="k">${t('grid')}</span><button class="toggle ${R().gridOn ? 'on' : ''}" data-grid></button></div></div>`;
+    body.querySelector('[data-x]').onclick = () => closeSheet();
+    body.onclick = (e) => {
+      const v = e.target.closest('[data-v]');
+      if (v) { R().view = v.dataset.v; sfx('tap'); closeSheet(true); if (v.dataset.v !== 'none') toast(`${ic('layers')} ${v.textContent.trim()}`); }
+      if (e.target.closest('[data-grid]')) { R().gridOn = !R().gridOn; S().settings.grid = R().gridOn; sfx('tap'); rerender(); }
+    };
+  };
+
+  // ---------- shop (in-app purchases, see store.js) ---------------------------------------------------
+  const pile = (n) => `<span class="pile p${n}">${'<span class="coin"></span>'.repeat(n + 1)}</span>`;
+  RENDERERS.store = function (body) {
+    const I = LH.iap;
+    I.load();
+    const ready = I.status === 'ready', off = I.status === 'unavailable';
+    const price = (id) => (I.busy === id ? '<span class="spin"></span>' : I.prices[id] || (I.status === 'loading' ? '<span class="spin"></span>' : '—'));
+    const offNote = off ? `<div class="shop-off"><p>${t('shopOff')}</p><button class="btn sm" data-retry>${t('retry')}</button></div>` : '';
+    const dis = (id) => (ready && !I.busy ? '' : 'disabled');
+    const own = I.isFounder();
+    const bank = I.banked();
+    body.innerHTML = `<div class="sh-head"><h2>${t('shop')}</h2><button class="xbtn" data-x>${ic('close')}</button></div>
+      ${bank ? `<p class="shop-bank">${coin}${t('iapBanked', { n: fmt(bank) })}</p>` : ''}
+      ${offNote}
+      <div class="fpack ${own ? 'own' : ''}">
+        <div class="fd-top"><div class="fd-art"><img alt="" src="${R().thumb('goldfountain', 0)}"></div>
+          <div><small>${t('oneTime')}</small><h3>${t('founderPack')}</h3></div></div>
+        <ul><li>${coin}<span><b>${fmt(I.founderGold)}</b> ${t('goldWord')}</span></li><li>${ic('star')}<span>${t('founderFountain')}</span></li><li>${ic('moon')}<span>${t('founderOffline')}</span></li><li>${ic('trophy')}<span>${t('founderBadge')}</span></li></ul>
+        ${own ? `<div class="fd-own">${ic('check')}${t('owned')}</div>` : `<button class="btn primary big" data-buy="${I.founder}" ${dis(I.founder)}>${price(I.founder)}</button>`}
+      </div>
+      <div class="group"><h3>${t('goldPacks')}</h3><div class="packs">${I.products.map((p) => `<button class="pack" data-buy="${p.id}" ${dis(p.id)}>
+        ${p.tag ? `<span class="ptag ${p.tag}">${t(p.tag === 'best' ? 'bestValue' : 'popular')}</span>` : ''}${pile(p.coins)}<b>${fmt(p.gold)}</b><small>${t('goldWord')}</small><span class="pprice">${price(p.id)}</span></button>`).join('')}</div></div>
+      <button class="linkbtn" data-restore ${I.restoring ? 'disabled' : ''}>${t(I.restoring ? 'restoring' : 'restore')}</button>
+      <p class="fine">${t('shopFine')}</p>`;
+    body.querySelector('[data-x]').onclick = () => closeSheet();
+    body.onclick = (e) => {
+      const b = e.target.closest('[data-buy]');
+      if (b && !b.disabled) { sfx('select'); haptic('light'); I.buy(b.dataset.buy); return; }
+      if (e.target.closest('[data-retry]')) { sfx('tap'); I.load(true); rerender(); return; }
+      if (e.target.closest('[data-restore]')) { sfx('tap'); I.restore(); }
+    };
+  };
+  UI.iapChanged = () => {
+    document.body.classList.toggle('founder', !!(LH.iap && LH.iap.isFounder()));
+    if (UI.sheet === 'store' || UI.sheet === 'settings') rerender();
+  };
+  UI.onPurchase = (id, gold, credited) => {
+    sfx('coin'); haptic('heavy'); refreshHUD();
+    if (id === LH.iap.founder && !LH.iap.restoring) setTimeout(() => toast(`${ic('star')} ${t('iapFounder')}`, 'good', 4200), gold ? 2600 : 0);
+    if (gold) toast(`${coin} ${credited ? t('iapThanks', { n: fmt(gold) }) : t('iapBanked', { n: fmt(gold) })}`, 'good', 3200);
+  };
+  UI.onPurchaseResult = (id, status) => {
+    if (status === 'pending') toast(t('iapPending'), '', 4200);
+    else if (status === 'fail') { sfx('error'); toast(t('iapFail'), 'bad'); }
+  };
+  UI.onRestored = (n, added) => {
+    if (n < 0) { toast(t('shopOff'), 'bad'); return; }
+    toast(n ? `${ic('check')} ${t('restored')}` : t('restoredNone'), n ? 'good' : '', 3200);
+  };
+
+  // ---------- settings ----------------------------------------------------------------------------
+  RENDERERS.settings = function (body) {
+    const s = S(), st = s ? s.settings : { music: 0.55, sfx: 0.8, haptics: true };
+    body.innerHTML = `<div class="sh-head"><h2>${t('settings')}</h2><button class="xbtn" data-x>${ic('close')}</button></div>
+      <div class="group"><h3>${t('language')}</h3><div class="seg" style="margin:6px 0 12px"><button data-lang="tr" class="${LH.lang === 'tr' ? 'on' : ''}">Türkçe</button><button data-lang="en" class="${LH.lang === 'en' ? 'on' : ''}">English</button></div></div>
+      <div class="group"><h3>${t('music')}</h3><input type="range" min="0" max="100" value="${Math.round(st.music * 100)}" data-music>
+        <h3>${t('sfx')}</h3><input type="range" min="0" max="100" value="${Math.round(st.sfx * 100)}" data-sfx>
+        <div class="line"><span class="k">${t('haptics')}</span><button class="toggle ${st.haptics ? 'on' : ''}" data-hap></button></div></div>
+      ${s && !document.body.classList.contains('menu') ? `<div class="group"><h3>${t('gameH')}</h3><div class="actions" style="margin:6px 0 10px"><button class="btn" data-menu>${ic('home')}${t('mainMenu')}</button><button class="btn" data-new>${ic('plus')}${t('newGame')}</button></div>
+      <p class="hint" data-newhint hidden>${t('newHint')}</p></div>` : ''}
+      <button class="about-row" data-shop>${ic('star')}<span><b>${t('shop')}</b><small>${LH.iap && LH.iap.isFounder() ? t('founderPack') + ' · ' + t('owned') : t('buyGold') + ' · ' + t('founderPack')}</small></span><i class="chev">›</i></button>
+      <button class="about-row" data-restore>${ic('up')}<span><b>${t(LH.iap && LH.iap.restoring ? 'restoring' : 'restore')}</b></span></button>
+      <button class="about-row" data-about>${ic('info')}<span><b>${t('about')}</b><small>${t('version', { v: appVersion() })} · ${LH.ABOUT ? LH.ABOUT.dev : ''}</small></span><i class="chev">›</i></button>
+      <p class="empty">Little Horizon · ${t('credits')}</p>`;
+    body.querySelector('[data-x]').onclick = () => closeSheet();
+    body.querySelector('[data-about]').onclick = () => { sfx('tap'); openSheet('about'); };
+    body.querySelector('[data-music]').oninput = (e) => { st.music = e.target.value / 100; LH.audio.setMusic(st.music); };
+    body.querySelector('[data-sfx]').oninput = (e) => { st.sfx = e.target.value / 100; LH.audio.setSfx(st.sfx); };
+    body.querySelector('[data-sfx]').onchange = () => sfx('coin');
+    body.onclick = (e) => {
+      const lg = e.target.closest('[data-lang]');
+      if (lg) { setLang(lg.dataset.lang); rerender(); return; }
+      if (e.target.closest('[data-restore]')) { sfx('tap'); LH.iap.restore(); return; }
+      if (e.target.closest('[data-hap]')) { st.haptics = !st.haptics; rerender(); haptic('medium'); return; }
+      if (e.target.closest('[data-menu]')) { closeSheet(true); G().save(); UI.showMenu(); return; }
+      const nw = e.target.closest('[data-new]');
+      if (nw) {
+        if (!nw.dataset.sure) { nw.dataset.sure = 1; nw.classList.add('danger'); nw.innerHTML = `${ic('check')}${t('newSure')}`; body.querySelector('[data-newhint]').hidden = false; sfx('tap'); return; }
+        const sid = S().scenario || 'main';
+        G().reset(sid); closeSheet(true); startGame(true, sid);
+      }
+    };
+  };
+  function setLang(l) {
+    LH.setLang(l);
+    if (S()) S().settings.lang = l;
+    applyText();
+    refreshHUD();
+    if (S()) G().save();
+  }
+  UI.setLang = setLang;
+
+  RENDERERS.welcome = function (body, p) {
+    const hrs = Math.floor(p.away / 3600), mins = Math.floor((p.away % 3600) / 60);
+    body.innerHTML = `<div class="sh-head"><h2>${t('welcomeBack')}<small>${hrs ? hrs + (LH.lang === 'tr' ? ' sa ' : 'h ') : ''}${mins}${LH.lang === 'tr' ? ' dk' : 'm'}</small></h2></div>
+      <p style="margin:0 0 8px;color:var(--ink2)">${t('whileAway')}</p><div class="big-net" style="margin-bottom:18px;display:flex;align-items:center;gap:10px">${coin}+${fmt(p.gain)}</div>
+      <button class="btn primary big" data-col>${t('collect')}</button>`;
+    body.querySelector('[data-col]').onclick = () => { S().gold += p.gain; S().pending = null; sfx('coin'); haptic('medium'); closeSheet(true); refreshHUD(); };
+  };
+
+  // ---------- about ------------------------------------------------------------------------------------
+  const native = (msg) => { try { window.webkit.messageHandlers.lh.postMessage(msg); return true; } catch (e) { return false; } };
+  function appVersion() { return window.__LH_VERSION__ || '1.0'; }
+  function openLink(url) { if (!url) return; if (!native({ type: 'open', url })) window.open(url, '_blank', 'noopener'); }
+  UI.openLink = openLink;
+  // the explicit button goes to the write-review page once the app has an App Store id; otherwise ask the system prompt
+  function rateApp(explicit) {
+    const id = LH.ABOUT && LH.ABOUT.appStoreId;
+    if (explicit && id) openLink(`https://apps.apple.com/app/id${id}?action=write-review`);
+    else native({ type: 'review' });
+  }
+  UI.rateApp = rateApp;
+  RENDERERS.about = function (body) {
+    const A = LH.ABOUT || {};
+    const pill = (e, k) => `<span class="ab-pill"><span>${e}</span>${t(k)}</span>`;
+    body.innerHTML = `<div class="sh-head"><h2>${t('about')}</h2><button class="xbtn" data-x>${ic('close')}</button></div>
+      <div class="ab-hero">
+        <img class="ab-word" src="img/wordmark.png" alt="Little Horizon">
+        <p>${t('tagline')}</p>
+        <span class="ab-ver">${t('version', { v: appVersion() })}</span>
+      </div>
+      <div class="group"><h3>${t('aboutGame')}</h3><p class="ab-text">${L(A.game || { en: '', tr: '' })}</p>
+        <div class="ab-pills">${pill('🚫', 'pNoAds')}${pill('🔒', 'pNoData')}${pill('✈️', 'pOffline')}${pill('🎵', 'pMusic')}</div></div>
+      <div class="group"><h3>${t('aboutDev')}</h3>
+        <div class="ab-dev"><div class="ab-mono">${A.initials || ''}</div><div><b>${A.dev || ''}</b>${A.role ? `<small>${L(A.role)}</small>` : ''}</div></div>
+        ${A.bio ? `<p class="ab-text">${L(A.bio)}</p>` : ''}
+        <div class="ab-links">
+          ${A.email ? `<button class="btn sm" data-url="mailto:${A.email}?subject=Little%20Horizon">${ic('mail')}${t('writeMe')}</button>` : ''}
+          ${(A.links || []).map((l) => `<button class="btn sm" data-url="${l.url}">${ic('link')}${l.label}</button>`).join('')}
+        </div>
+      </div>
+      <div class="actions" style="margin-bottom:10px"><button class="btn primary" data-rate>${ic('star')}${t('rateGame')}</button></div>
+      <div class="group ab-priv">${ic('shield')}<p>${t('privacyNote')} <a data-url="${A.privacyUrl || ''}">${t('privacyPolicy')}</a> · <a data-url="${A.supportUrl || ''}">${t('support')}</a></p></div>
+      <p class="empty ab-foot">© ${A.year || new Date().getFullYear()} ${A.dev || ''} · ${t('madeWith')}<br>${t('thanks')}</p>`;
+    body.querySelector('[data-x]').onclick = () => closeSheet();
+    body.onclick = (e) => {
+      const u = e.target.closest('[data-url]');
+      if (u) { sfx('tap'); openLink(u.dataset.url); return; }
+      if (e.target.closest('[data-rate]')) { sfx('tap'); haptic('light'); rateApp(true); }
+    };
+  };
+
+  // ---------- scenarios ------------------------------------------------------------------------------
+  const SCEN_E = { main: '🏡', island: '🏝️', forest: '🌲', drought: '🌵', paradise: '🏖️' };
+  RENDERERS.scenarios = function (body) {
+    const meta = G().meta();
+    body.innerHTML = `<div class="sh-head"><h2>${t('scenarios')}</h2><button class="xbtn" data-x>${ic('close')}</button></div>` +
+      LH.SCENARIOS.map((sc) => {
+        const pk = G().peek(sc.id), won = meta.won && meta.won[sc.id];
+        return `<div class="scen" style="--c:${sc.color}"><div class="scen-h"><span class="scen-ic">${SCEN_E[sc.id] || '🏙️'}</span><div class="scen-t"><b>${L(sc.name)}</b>${won ? `<span class="won">${ic('trophy')}${t('completed')}</span>` : ''}</div></div>
+          <p>${L(sc.desc)}</p>
+          ${pk ? `<div class="scen-save">${ic('person')}${fmt(Math.floor(pk.pop || 0))} · ${t('day')} ${pk.day || 1} · ${L(LH.STAGES[pk.stage || 0].name)}</div>` : ''}
+          <div class="actions">${pk ? `<button class="btn primary" data-go="${sc.id}">${t('cont')}</button><button class="btn" data-new="${sc.id}">${t('newGame')}</button>` : `<button class="btn primary" data-new="${sc.id}">${ic('play')}${t('play')}</button>`}</div></div>`;
+      }).join('');
+    body.querySelector('[data-x]').onclick = () => closeSheet();
+    body.onclick = (e) => {
+      const go = e.target.closest('[data-go]');
+      if (go) { closeSheet(true); startGame(false, go.dataset.go); return; }
+      const nw = e.target.closest('[data-new]');
+      if (nw) {
+        if (G().peek(nw.dataset.new) && !nw.dataset.sure) { nw.dataset.sure = 1; nw.textContent = t('resetConfirm'); haptic('light'); return; }
+        closeSheet(true); startGame(true, nw.dataset.new);
+      }
+    };
+  };
+
+  // ---------- story dialog ------------------------------------------------------------------------------
+  function storyDialog(ch) {
+    if (document.body.classList.contains('menu') || !S() || S().demo) return;
+    let el = $('#storyDlg');
+    if (!el) { el = document.createElement('div'); el.id = 'storyDlg'; el.className = 'ui'; document.body.appendChild(el); }
+    const c = LH.CHARS[ch.who];
+    el.innerHTML = `<div class="sd-card"><div class="sd-top" style="background:${c.bg}">${avatar(ch.who, 92)}</div>
+      <p class="sd-kick">${t('chapter', { n: S().story.i + 1 })} · ${L(c.name)}</p>
+      <p class="sd-text">“${L(ch.text)}”</p>
+      <div class="sd-goal">${ic('flag')}<span>${L(ch.title)}</span><span class="rw">${coin}${fmt(ch.reward.gold || 0)}</span></div>
+      <button class="btn primary big" data-ok>${t('storyNext')}</button></div>`;
+    hydrateIcons(el);
+    el.hidden = false;
+    sfx('mission'); haptic('light');
+    el.querySelector('[data-ok]').onclick = () => { el.hidden = true; sfx('tap'); };
+    el.onclick = (e) => { if (e.target === el) { el.hidden = true; } };
+  }
+  UI.storyDialog = storyDialog;
+
+  // ---------- daily login card ---------------------------------------------------------------------------
+  function loginCard() {
+    const s = S(), d = s && s.daily;
+    if (!d || !d.login || document.body.classList.contains('menu')) return;
+    if ($('#toasts .event.login')) return;
+    const el = document.createElement('div');
+    el.className = 'event login';
+    el.innerHTML = `<h4>🔥 ${t('streak', { n: d.streak })}</h4><p>${t('newDay')} · ${t('loginReward')}</p><div class="row"><button class="btn" data-a="later">${t('storyLater')}</button><button class="btn primary" data-a="get">${coin}+${fmt(d.login)}</button></div>`;
+    $('#toasts').appendChild(el);
+    const kill = () => { el.classList.add('out'); setTimeout(() => el.remove(), 320); };
+    el.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-a]'); if (!a) return;
+      if (a.dataset.a === 'get') { const g = G().claimLogin(); if (g) { sfx('coin'); haptic('medium'); toast(`${coin} +${fmt(g)}`, 'good', 1600); } }
+      kill(); refreshHUD();
+    });
+    setTimeout(kill, 12000);
+  }
+
+  // ---------- bus line drafting --------------------------------------------------------------------------
+  function finishLine() {
+    const d = UI.lineDraft || [];
+    if (d.length >= 2) {
+      const l = G().addLine(d);
+      if (!l) { sfx('error'); haptic('light'); toast(t('noPath'), 'bad'); return; }
+      sfx('mission'); haptic('medium');
+      toast(`${ic('road')} ${t('lines')} · ${t('lineStops', { n: d.length })}`, 'good', 2400);
+      hydrateIcons($('#toasts'));
+    }
+    setMode('idle'); refreshHUD();
+  }
+
+  // ---------- celebrate ------------------------------------------------------------------------------
+  function celebrate(name, unlocked, kicker) {
+    const el = $('#celebrate');
+    el.hidden = false;
+    el.querySelector('.cel-kicker').textContent = kicker || (LH.lang === 'tr' ? 'Şehrin büyüdü' : 'Your settlement grew');
+    el.querySelector('.cel-title').textContent = name;
+    el.querySelector('.cel-sub').textContent = unlocked.length ? t('newUnlocks') : '';
+    el.querySelector('.cel-list').innerHTML = unlocked.slice(0, 6).map((d) => `<div><img src="${R().thumb(d.id, 0)}" alt="">${L(d.name)}</div>`).join('');
+    el.querySelector('#celOk').textContent = t('great');
+    el.querySelector('#celOk').onclick = () => { el.hidden = true; sfx('tap'); };
+    confetti(el.querySelector('#confetti'));
+  }
+  UI.celebrate = celebrate;
+  function confetti(c) {
+    const ctx = c.getContext('2d');
+    c.width = innerWidth * 2; c.height = innerHeight * 2;
+    const cols = ['#e58f7a', '#7ea6c9', '#e8c873', '#86b07a', '#b49ad0', '#f3f1ea'];
+    const ps = Array.from({ length: 140 }, () => ({ x: c.width / 2, y: c.height * 0.45, vx: (Math.random() - 0.5) * 34, vy: -Math.random() * 34 - 8, r: Math.random() * 6.28, s: 8 + Math.random() * 10, c: cols[Math.floor(Math.random() * 6)] }));
+    let f = 0;
+    (function loop() {
+      ctx.clearRect(0, 0, c.width, c.height);
+      for (const p of ps) { p.x += p.vx; p.y += p.vy; p.vy += 0.9; p.vx *= 0.99; p.r += 0.15; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); }
+      if (++f < 160 && !$('#celebrate').hidden) requestAnimationFrame(loop); else ctx.clearRect(0, 0, c.width, c.height);
+    })();
+  }
+
+  // ---------- menu ----------------------------------------------------------------------------------
+  UI.showMenu = function () {
+    document.body.classList.add('menu');
+    R().menuMode = true;
+    setMode('idle');
+    applyText();
+    if (LH.audio) LH.audio.setEnv(false, false);
+  };
+  function startGame(isNew, sid) {
+    if (LH.audio) LH.audio.unlock();
+    if (isNew) G().newGame(undefined, sid || 'main');
+    else if (!G().load(sid)) G().newGame(undefined, sid || 'main');
+    const s = S();
+    LH.setLang(s.settings.lang || LH.lang);
+    applyText();
+    LH.audio.setMusic(s.settings.music); LH.audio.setSfx(s.settings.sfx);
+    R().gridOn = !!s.settings.grid;
+    document.body.classList.remove('menu');
+    R().menuMode = false;
+    R().cam.z = 0.9;
+    R().centerOn(6, 7);
+    const banked = LH.iap ? LH.iap.flush() : 0;
+    if (banked) setTimeout(() => toast(`${coin} ${t('iapThanks', { n: fmt(banked) })}`, 'good', 3200), 900);
+    refreshHUD();
+    sfx('open');
+    if (s.pending) setTimeout(() => openSheet('welcome', s.pending), 500);
+    else if (window.__LH_LINK__) setTimeout(() => UI.deepLink(window.__LH_LINK__), 700);
+    const sc = G().scenario();
+    if (isNew && sc.id !== 'main') setTimeout(() => toast(`${ic('target')} ${L(sc.desc)}`, 'good', 6000), 600);
+    setTimeout(() => { if (S() === s) { G().pump(); refreshHUD(); } }, s.pending ? 1500 : 800);
+  }
+  UI.startGame = startGame;
+
+  // ---------- wiring --------------------------------------------------------------------------------
+  UI.init = function () {
+    hydrateIcons(document);
+    applyText();
+    $('#fab').onclick = () => { if (LH.audio) LH.audio.unlock(); haptic('light'); if (UI.sheet === 'build') closeSheet(); else { setMode('idle'); openSheet('build'); } };
+    $$('#nav [data-nav]').forEach((b) => (b.onclick = () => {
+      if (LH.audio) LH.audio.unlock();
+      const n = b.dataset.nav;
+      haptic('light');
+      if (n === 'land') { closeSheet(true); setMode('land'); sfx('open'); toast(t('landHint')); R().cam.z = Math.min(R().cam.z, 0.55); R().clamp(); return; }
+      if (UI.sheet === n) closeSheet(); else openSheet(n);
+    }));
+    $('#res').onclick = (e) => { if (e.target.closest('.r.gold')) { sfx('tap'); openSheet('store'); } else openSheet('economy'); };
+    $('#sheetBody').addEventListener('click', (e) => { if (e.target.closest('[data-shop]')) { sfx('tap'); openSheet('store'); } });
+    $('#sheetBody').addEventListener('scroll', () => { UI.sheetScrollT = performance.now(); }, { passive: true });
+    document.body.classList.toggle('founder', !!(LH.iap && LH.iap.isFounder()));
+    $('#stageChip').onclick = () => { const r = G().stageReq(); if (r && r.ready) promote(); else { UI.mTab = 'missions'; UI.mStage = S().stage; openSheet('missions'); } };
+    $('#missionChip').onclick = () => { UI.mTab = 'missions'; UI.mStage = S().stage; openSheet('missions'); };
+    $('#clockChip').onclick = () => {
+      const s = S();
+      if (s.paused) { s.paused = false; s.speed = 1; }
+      else if (s.speed < 3) s.speed++;
+      else s.paused = true;
+      sfx('tap'); haptic('light'); UI.frame(1);
+      if (s.paused) toast(t('paused'));
+    };
+    $('#gearBtn').onclick = () => openSheet('settings');
+    $('#scrim').onclick = () => closeSheet();
+    $('#pbCancel').onclick = () => { sfx('close'); setMode('idle'); };
+    $('#pbPan').onclick = () => { UI.panLock = !UI.panLock; sfx('tap'); haptic('light'); updateBar(); };
+    $('#pbOk').onclick = () => {
+      if (UI.mode === 'bulldoze') {
+        const b = UI.bdTarget;
+        if (b) { const rf = G().demolish(b); sfx('demolish'); haptic('heavy'); R().floater(b.x, b.y, '+' + fmt(rf)); UI.bdTarget = null; R().highlight = null; updateBar(); refreshHUD(); }
+        else setMode('idle');
+        return;
+      }
+      if (UI.mode === 'line') { finishLine(); return; }
+      if (UI.mode === 'land' || (UI.mode === 'place' && UI.def.quick)) { setMode('idle'); return; }
+      confirmPlace();
+    };
+    $$('[data-z]').forEach((b) => (b.onclick = () => {
+      const [w, h] = R().size();
+      if (b.dataset.z === 'in') R().zoomAt(1.3, w / 2, h / 2);
+      else if (b.dataset.z === 'out') R().zoomAt(1 / 1.3, w / 2, h / 2);
+      else { R().cam.z = 0.9; R().centerOn(6, 7); }
+      sfx('tap');
+    }));
+    // menu
+    $('#mContinue').onclick = () => startGame(false);
+    $('#mNew').onclick = () => {
+      const btn = $('#mNew');
+      if (G().hasSave() && !btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = t('resetConfirm'); return; }
+      btn.dataset.sure = ''; startGame(true);
+    };
+    $('#mAch').onclick = () => { if (!S()) { if (!G().load()) G().newGame(); } UI.mTab = 'ach'; openSheet('missions'); };
+    $('#mSet').onclick = () => openSheet('settings');
+    $('#mAbout').onclick = () => { sfx('tap'); openSheet('about'); };
+    $('#mScen').onclick = () => { if (LH.audio) LH.audio.unlock(); openSheet('scenarios'); };
+    $$('.langs button').forEach((b) => (b.onclick = () => setLang(b.dataset.lang)));
+
+    // game events
+    G().on('tick', refreshHUD);
+    G().on('mission', (m) => { sfx('mission'); haptic('medium'); toast(`${ic('flag')} ${t('missionDone')}: ${L(m.title)}`, 'good', 3200); hydrateIcons($('#toasts')); });
+    G().on('achievement', (a) => { sfx('mission'); toast(`${ic('trophy')} ${t('achDone')}: ${L(a.title)}`, 'good', 3200); hydrateIcons($('#toasts')); });
+    G().on('event', (ev, info) => {
+      sfx('event'); haptic('light');
+      if (info.gift) { toast(`${ic('star')} ${L(ev.title)} · ${coin}+${fmt(info.gift)}`, 'good', 3500); return; }
+      eventCard(ev, info);
+    });
+    G().on('built', (b) => {
+      const d = LH.DEFS[b.id];
+      if (LH.needsRoad(d) && !G().hasRoadAt(b.x, b.y, d.size)) { toast(`${ic('road')} ${t('tutorial2')}`, 'bad', 2600); return; }
+      const m = G().meta();
+      if (!m.priceTip && G().costOf(d) > d.cost) { m.priceTip = 1; G().saveMeta(); setTimeout(() => toast(`↑ ${t('priceTip')}`, '', 4200), 900); }
+    });
+    G().on('plot', () => { });
+    G().on('finished', (b) => { const d = LH.DEFS[b.id]; sfx('upgrade'); haptic('medium'); toast(`${ic('check')} ${t('builtDone', { b: L(d.name) })}`, 'good', 2600); hydrateIcons($('#toasts')); });
+    G().on('request', ({ tpl, h, gold }) => { sfx('coin'); haptic('light'); R().floater(h.x, h.y, '+' + fmt(gold), '#4a6f53'); toast(`${tpl.e} ${t('reqDone')} · ${coin}+${fmt(gold)}`, 'good', 2400); });
+    G().on('research', (x) => { sfx('mission'); haptic('medium'); toast(`${ic('key')} ${t('researchDone', { r: L(x.name) })}`, 'good', 3200); hydrateIcons($('#toasts')); });
+    G().on('fire', () => { sfx('event'); haptic('medium'); toast(`🔥 ${t('fire')}`, 'bad', 2600); });
+    G().on('fireEnd', (f) => toast(f.saved ? `🚒 ${t('fireOut')}` : `🌲 ${t('fireBurnt')}`, f.saved ? 'good' : '', 2800));
+    G().on('season', (se) => toast(`${SEASON_E[S().season || 0]} ${L(se.name)}`, '', 2600));
+    G().on('weather', (k) => { const w = LH.WEATHER[k]; if (!w || k === 'clear' || k === 'cloudy') return; toast(`${w.e} ${t('wxStart', { w: L(w.name) })}${w.tip ? `<br><small>${L(w.tip)}</small>` : ''}`, '', 3400); refreshHUD(); });
+    G().on('scenarioWon', (sc) => { sfx('stage'); haptic('heavy'); celebrate(L(sc.name), [], t('scenarioWon')); });
+    G().on('story', (ch) => setTimeout(() => UI.storyDialog(ch), 500));
+    G().on('level', (l, gold) => { sfx('coin'); haptic('light'); toast(`🏅 <b>${t('levelUp', { n: l })}</b> ${coin}+${fmt(gold)}${l % 5 === 0 ? `<br><small>${t('perkInc', { n: Math.round((G().levelPerks(l).inc - 1) * 100) })}</small>` : ''}`, 'good', 3000); refreshHUD(); });
+    G().on('festival', () => { sfx('stage'); haptic('heavy'); if (R().fireworkVolley) R().fireworkVolley(6); toast(`🎉 ${t('festivalOn')}`, 'good', 3200); refreshHUD(); });
+    G().on('set', (sd, si) => { sfx('mission'); haptic('medium'); R().sparkle(Math.floor(si.x), Math.floor(si.y), 1); toast(`${sd.e} ${t('newSet', { s: L(sd.name) })} · ${L(sd.desc)}`, 'good', 4200); });
+    G().on('day', (d, mk) => { if (mk && S().blist.some((b) => LH.DEFS[b.id].proc)) toast(`📈 ${t('marketToast', { g: goodName(mk.good), m: mk.mult })}`, '', 3200); });
+    G().on('newDay', () => setTimeout(loginCard, 1800));
+  };
+})();

@@ -1,0 +1,334 @@
+import SwiftUI
+import UIKit
+import WebKit
+import StoreKit
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
+
+/// Shared with the home-screen widget through the app group.
+enum WidgetStore {
+    static let group = "group.com.littlehorizon.game"
+    static let key = "widget.v1"
+
+    static func write(_ json: [String: Any]) {
+        guard let defaults = UserDefaults(suiteName: group),
+              let data = try? JSONSerialization.data(withJSONObject: json) else { return }
+        defaults.set(data, forKey: key)
+    }
+
+    /// Postcard pictures of the city (JPEG data URLs from the game) for the postcard widgets.
+    static func writeImage(_ dataURL: String, name: String) {
+        guard let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
+              let comma = dataURL.firstIndex(of: ","),
+              let data = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])) else { return }
+        try? data.write(to: base.appendingPathComponent(name), options: .atomic)
+    }
+}
+
+/// Bridges the offline web game to native storage and haptics.
+/// Every scenario has its own save file; a small meta file remembers the last slot and finished scenarios.
+final class GameBridge: NSObject, WKScriptMessageHandler {
+    static let shared = GameBridge()
+    weak var webView: WKWebView?
+
+    private let light = UIImpactFeedbackGenerator(style: .light)
+    private let medium = UIImpactFeedbackGenerator(style: .medium)
+    private let heavy = UIImpactFeedbackGenerator(style: .heavy)
+    private let selection = UISelectionFeedbackGenerator()
+    private let io = DispatchQueue(label: "littlehorizon.save", qos: .utility)
+    private var lastWidgetReload = Date.distantPast
+
+    private var dir: URL {
+        let d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }
+
+    /// Slot names come from the game ("main", "island", …); keep them file-name safe.
+    private func safe(_ slot: String) -> String {
+        let s = slot.lowercased().filter { $0.isLetter || $0.isNumber }
+        return s.isEmpty ? "main" : String(s.prefix(24))
+    }
+
+    private func saveURL(_ slot: String) -> URL {
+        let s = safe(slot)
+        // the main slot keeps the original file name so older saves load unchanged
+        return dir.appendingPathComponent(s == "main" ? "littlehorizon-save.json" : "littlehorizon-save-\(s).json")
+    }
+
+    private var metaURL: URL { dir.appendingPathComponent("littlehorizon-meta.json") }
+
+    private func read(_ url: URL) -> String? {
+        guard let s = try? String(contentsOf: url, encoding: .utf8), !s.isEmpty else { return nil }
+        return s
+    }
+
+    /// All slot saves found on disk, keyed by slot name.
+    func loadSaves() -> [String: String] {
+        var out: [String: String] = [:]
+        if let main = read(saveURL("main")) { out["main"] = main }
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+        for f in files where f.hasPrefix("littlehorizon-save-") && f.hasSuffix(".json") {
+            let slot = String(f.dropFirst("littlehorizon-save-".count).dropLast(".json".count))
+            if let s = read(dir.appendingPathComponent(f)) { out[slot] = s }
+        }
+        return out
+    }
+
+    func loadMeta() -> String? { read(metaURL) }
+
+    private func write(_ s: String, to url: URL) {
+        io.async {
+            if s.isEmpty { try? FileManager.default.removeItem(at: url) }
+            else { try? s.write(to: url, atomically: true, encoding: .utf8) }
+        }
+    }
+
+    private func updateWidget(from save: String) {
+        guard let data = save.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let w = obj["widget"] as? [String: Any] else { return }
+        WidgetStore.write(w)
+        // WidgetKit budgets reloads; the game autosaves often, so refresh the widget at most every few minutes
+        if Date().timeIntervalSince(lastWidgetReload) > 240 {
+            lastWidgetReload = Date()
+            #if canImport(WidgetKit)
+            WidgetCenter.shared.reloadAllTimelines()
+            #endif
+        }
+    }
+
+    func forceWidgetReload() {
+        lastWidgetReload = .distantPast
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        switch type {
+        case "save":
+            guard let data = body["data"] as? String else { return }
+            let slot = body["slot"] as? String ?? "main"
+            write(data, to: saveURL(slot))
+            if !data.isEmpty { updateWidget(from: data) }
+        case "meta":
+            if let data = body["data"] as? String { write(data, to: metaURL) }
+        case "snap":
+            let wide = body["wide"] as? String, square = body["square"] as? String
+            io.async {
+                if let w = wide { WidgetStore.writeImage(w, name: "postcard-wide.jpg") }
+                if let q = square { WidgetStore.writeImage(q, name: "postcard-square.jpg") }
+                DispatchQueue.main.async { self.forceWidgetReload() }
+            }
+        case "open":
+            // only web and mail links leave the app (About page: support, privacy, GitHub, mail)
+            guard let str = body["url"] as? String, let url = URL(string: str),
+                  ["https", "mailto"].contains(url.scheme?.lowercased() ?? "") else { return }
+            DispatchQueue.main.async { UIApplication.shared.open(url) }
+        case "review":
+            DispatchQueue.main.async {
+                if let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
+                    AppStore.requestReview(in: scene)
+                }
+            }
+        case "iap.ready":
+            Task { @MainActor in IAPStore.shared.start() }
+        case "iap.products":
+            let ids = body["ids"] as? [String] ?? []
+            Task { @MainActor in IAPStore.shared.load(ids) }
+        case "iap.buy":
+            guard let id = body["id"] as? String else { return }
+            Task { @MainActor in IAPStore.shared.buy(id) }
+        case "iap.finish":
+            guard let tx = body["tx"] as? String else { return }
+            Task { @MainActor in IAPStore.shared.finish(tx) }
+        case "iap.restore":
+            Task { @MainActor in IAPStore.shared.restore() }
+        case "haptic":
+            switch body["style"] as? String ?? "light" {
+            case "medium": medium.impactOccurred()
+            case "heavy": heavy.impactOccurred()
+            case "selection": selection.selectionChanged()
+            default: light.impactOccurred()
+            }
+        default:
+            break
+        }
+    }
+
+    func flushSave() {
+        webView?.evaluateJavaScript("window.LH && LH.game && LH.game.save && LH.game.save(); window.LH && LH.widgetSnap && LH.widgetSnap();", completionHandler: nil)
+    }
+
+    /// littlehorizon://daily, ://goal, ://economy, ://memories or ://city from a widget tap.
+    /// The game keeps the link until a city is open; retry while the page is still loading.
+    func open(_ url: URL) {
+        guard url.scheme == "littlehorizon" else { return }
+        let target = (url.host ?? "city").filter { $0.isLetter }
+        deliver(target, tries: 12)
+    }
+
+    private func deliver(_ target: String, tries: Int) {
+        let js = "(window.LH && LH.ui && LH.ui.deepLink) ? (window.__LH_LINK__ = '\(target)', LH.ui.deepLink('\(target)'), 1) : 0"
+        webView?.evaluateJavaScript(js) { [weak self] result, _ in
+            if (result as? Int) != 1, tries > 0 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.deliver(target, tries: tries - 1) }
+            }
+        }
+    }
+}
+
+/// In-app purchases with StoreKit 2: four consumable gold packs and the non-consumable Founder Pack.
+/// The page (web/js/store.js) decides what a product gives. This side buys, verifies and reports transactions,
+/// and finishes a transaction only after the page has credited it and saved, so nothing is lost if the app is
+/// killed in between: unfinished transactions are reported again at the next launch and the page skips ids it
+/// has already credited.
+@MainActor
+final class IAPStore {
+    static let shared = IAPStore()
+    private var products: [String: Product] = [:]
+    private var waiting: [UInt64: StoreKit.Transaction] = [:]
+    private var updates: Task<Void, Never>?
+
+    /// The page is loaded: listen for transactions (Ask to Buy approvals, purchases made on another device,
+    /// refunds), report unfinished ones, then the non-consumables this Apple ID owns.
+    func start() {
+        if updates == nil {
+            updates = Task { [weak self] in
+                for await result in StoreKit.Transaction.updates { await self?.report(result, restored: false) }
+            }
+        }
+        Task {
+            for await result in StoreKit.Transaction.unfinished { await report(result, restored: false) }
+            await sendEntitlements(restoring: false)
+        }
+    }
+
+    func load(_ ids: [String]) {
+        Task {
+            let list = (try? await Product.products(for: ids)) ?? []
+            for p in list { products[p.id] = p }
+            call("LH.iap.onProducts", list.map { ["id": $0.id, "price": $0.displayPrice] })
+        }
+    }
+
+    func buy(_ id: String) {
+        Task {
+            guard let product = products[id] else { result(id, "fail"); return }
+            do {
+                switch try await product.purchase() {
+                case .success(let verification):
+                    if case .verified = verification {
+                        await report(verification, restored: false)
+                        result(id, "ok")
+                    } else {
+                        result(id, "fail")
+                    }
+                case .userCancelled: result(id, "cancel")
+                case .pending: result(id, "pending")
+                @unknown default: result(id, "fail")
+                }
+            } catch {
+                result(id, "fail")
+            }
+        }
+    }
+
+    /// The page has credited and saved this transaction.
+    func finish(_ tx: String) {
+        guard let id = UInt64(tx), let t = waiting.removeValue(forKey: id) else { return }
+        Task { await t.finish() }
+    }
+
+    func restore() {
+        Task {
+            try? await AppStore.sync()
+            await sendEntitlements(restoring: true)
+        }
+    }
+
+    private func report(_ result: VerificationResult<StoreKit.Transaction>, restored: Bool) async {
+        guard case .verified(let t) = result else { return } // never credit a transaction that fails verification
+        if t.revocationDate != nil { await t.finish(); return }
+        if waiting[t.id] != nil { return }
+        waiting[t.id] = t
+        call("LH.iap.deliver", t.productID, String(t.id), restored)
+    }
+
+    private func sendEntitlements(restoring: Bool) async {
+        var ids: [String] = []
+        for await r in StoreKit.Transaction.currentEntitlements {
+            if case .verified(let t) = r, t.revocationDate == nil { ids.append(t.productID) }
+        }
+        call("LH.iap.entitled", ids, restoring)
+    }
+
+    private func result(_ id: String, _ status: String) { call("LH.iap.onResult", id, status) }
+
+    private func call(_ fn: String, _ args: Any...) {
+        let list = args.compactMap { jsLiteral($0) }
+        guard list.count == args.count else { return }
+        let js = "window.LH && LH.iap && \(fn)(\(list.joined(separator: ",")))"
+        GameBridge.shared.webView?.evaluateJavaScript(js, completionHandler: nil)
+    }
+}
+
+/// Avoids a retain cycle between WKUserContentController and the bridge.
+private final class WeakHandler: NSObject, WKScriptMessageHandler {
+    weak var target: WKScriptMessageHandler?
+    init(_ target: WKScriptMessageHandler) { self.target = target }
+    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+        target?.userContentController(c, didReceive: m)
+    }
+}
+
+/// Encodes a Swift value as a JavaScript literal.
+private func jsLiteral(_ value: Any) -> String? {
+    guard let data = try? JSONSerialization.data(withJSONObject: [value]),
+          var s = String(data: data, encoding: .utf8) else { return nil }
+    s.removeFirst(); s.removeLast() // strip [ ]
+    return s
+}
+
+struct GameView: UIViewRepresentable {
+    func makeUIView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.mediaTypesRequiringUserActionForPlayback = []
+        config.allowsInlineMediaPlayback = true
+
+        let content = WKUserContentController()
+        content.add(WeakHandler(GameBridge.shared), name: "lh")
+        var boot = "window.__LH_NATIVE__ = true;"
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = "\(info["CFBundleShortVersionString"] as? String ?? "1.0") (\(info["CFBundleVersion"] as? String ?? "1"))"
+        if let lit = jsLiteral(version) { boot += "window.__LH_VERSION__ = \(lit);" }
+        let saves = GameBridge.shared.loadSaves()
+        if let lit = jsLiteral(saves) { boot += "window.__LH_SAVES__ = \(lit);" }
+        if let main = saves["main"], let lit = jsLiteral(main) { boot += "window.__LH_SAVE__ = \(lit);" }
+        if let meta = GameBridge.shared.loadMeta(), let lit = jsLiteral(meta) { boot += "window.__LH_META__ = \(lit);" }
+        content.addUserScript(WKUserScript(source: boot, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        config.userContentController = content
+
+        let web = WKWebView(frame: .zero, configuration: config)
+        web.isOpaque = false
+        web.backgroundColor = UIColor(red: 0.557, green: 0.737, blue: 0.796, alpha: 1)
+        web.scrollView.isScrollEnabled = false
+        web.scrollView.bounces = false
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.allowsLinkPreview = false
+        #if DEBUG
+        if #available(iOS 16.4, *) { web.isInspectable = true }
+        #endif
+        GameBridge.shared.webView = web
+
+        if let index = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web") {
+            web.loadFileURL(index, allowingReadAccessTo: index.deletingLastPathComponent())
+        }
+        return web
+    }
+
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+}

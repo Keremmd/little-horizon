@@ -1,0 +1,157 @@
+/* Little Horizon — input, main loop and boot */
+(function () {
+  const LH = window.LH;
+  const R = LH.render, UI = LH.ui, G = LH.game;
+  const cv = document.getElementById('game');
+
+  // ---------- touch / mouse ----------------------------------------------------
+  const ptrs = new Map();
+  let gesture = null; // {kind:'pan'|'paint'|'ghost'|'pinch', ...}
+  let edge = null; // finger position while painting or dragging a ghost, for edge scrolling
+  let vel = { x: 0, y: 0 }, lastMove = 0;
+  let lastPaint = null;
+
+  function paintLine(a, b) {
+    // walk tile by tile from a to b (4-connected) so fast drags leave no gaps
+    let [x, y] = a;
+    const [tx, ty] = b;
+    let guard = 0;
+    while ((x !== tx || y !== ty) && guard++ < 60) {
+      if (Math.abs(tx - x) >= Math.abs(ty - y)) x += Math.sign(tx - x); else y += Math.sign(ty - y);
+      UI.paint(x, y, false);
+    }
+  }
+
+  cv.addEventListener('pointerdown', (e) => {
+    if (document.body.classList.contains('menu')) return;
+    cv.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() });
+    vel.x = vel.y = 0;
+    if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()];
+      gesture = { kind: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+      return;
+    }
+    if (ptrs.size === 1) {
+      if (UI.ghostHit(e.clientX, e.clientY)) gesture = { kind: 'ghost', moved: false };
+      else if (UI.isPaintMode()) gesture = { kind: 'paint', moved: false, started: false };
+      else gesture = { kind: 'pan', moved: false };
+    }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const p = ptrs.get(e.pointerId);
+    if (!p || !gesture) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (gesture.kind === 'pinch' && ptrs.size >= 2) {
+      const [a, b] = [...ptrs.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      if (gesture.d > 0) R.zoomAt(d / gesture.d, mx, my);
+      R.pan(mx - gesture.mx, my - gesture.my);
+      gesture.d = d; gesture.mx = mx; gesture.my = my;
+      return;
+    }
+    const far = Math.hypot(p.x - p.sx, p.y - p.sy) > 7;
+    if (!gesture.moved && !far) return;
+    gesture.moved = true;
+    if (gesture.kind === 'pan') {
+      R.pan(dx, dy);
+      const now = performance.now(), dt = Math.max(1, now - lastMove);
+      vel.x = vel.x * 0.5 + (dx / dt) * 16 * 0.5; vel.y = vel.y * 0.5 + (dy / dt) * 16 * 0.5;
+      lastMove = now;
+    } else if (gesture.kind === 'ghost') {
+      UI.dragGhost(e.clientX, e.clientY);
+      edge = { x: e.clientX, y: e.clientY };
+    } else if (gesture.kind === 'paint') {
+      const tile = R.screenToTile(e.clientX, e.clientY);
+      if (!gesture.started) {
+        gesture.started = true;
+        const st = R.screenToTile(p.sx, p.sy);
+        UI.paint(st[0], st[1], true);
+        lastPaint = st;
+      }
+      if (!lastPaint || tile[0] !== lastPaint[0] || tile[1] !== lastPaint[1]) { paintLine(lastPaint || tile, tile); lastPaint = tile; }
+      edge = { x: e.clientX, y: e.clientY };
+    }
+  });
+  // while a finger rests near a screen edge the map keeps sliding, faster the closer it gets
+  function edgeScroll(dt) {
+    if (!edge || !gesture || (gesture.kind !== 'paint' && gesture.kind !== 'ghost')) return;
+    const [w, h] = R.size(), m = Math.min(90, w * 0.2), top = 120, bot = 130, max = 11 * dt * 60;
+    const ramp = (d) => Math.min(1, Math.max(0, d / m)) ** 1.4 * max;
+    let dx = 0, dy = 0;
+    if (edge.x < m) dx = ramp(m - edge.x); else if (edge.x > w - m) dx = -ramp(edge.x - (w - m));
+    if (edge.y < top) dy = ramp((top - edge.y) * m / top); else if (edge.y > h - bot) dy = -ramp((edge.y - (h - bot)) * m / bot);
+    if (!dx && !dy) return;
+    R.pan(dx, dy);
+    if (gesture.kind === 'ghost') UI.dragGhost(edge.x, edge.y);
+    else if (gesture.started) {
+      const tile = R.screenToTile(edge.x, edge.y);
+      if (!lastPaint || tile[0] !== lastPaint[0] || tile[1] !== lastPaint[1]) { paintLine(lastPaint || tile, tile); lastPaint = tile; }
+    }
+  }
+  function end(e) {
+    const p = ptrs.get(e.pointerId);
+    ptrs.delete(e.pointerId);
+    if (!gesture) return;
+    if (gesture.kind === 'pinch') { if (ptrs.size === 0) gesture = null; else gesture = { kind: 'pan', moved: true }; return; }
+    // a tap while the hand button is on should not drop a road tile
+    if (p && !gesture.moved && e.type === 'pointerup' && !(gesture.kind === 'pan' && UI.panLock)) UI.tap(e.clientX, e.clientY);
+    if (gesture.kind !== 'pan' || performance.now() - lastMove > 80) vel.x = vel.y = 0;
+    gesture = null; lastPaint = null; edge = null;
+  }
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); R.zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  document.addEventListener('dblclick', (e) => e.preventDefault());
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { if (UI.sheet) UI.closeSheet(); else UI.setMode('idle'); }
+    if (e.key === 'b') document.getElementById('fab').click();
+  });
+
+  // ---------- lifecycle -----------------------------------------------------------
+  window.addEventListener('resize', () => R.resize());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { G.save(); LH.audio.suspend(); }
+    else LH.audio.resume();
+  });
+  window.addEventListener('pagehide', () => G.save());
+  window.LH_onNativeBackground = () => G.save();
+
+  // ---------- loop ------------------------------------------------------------------
+  let last = performance.now(), frameN = 0;
+  function loop(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (!gesture && (Math.abs(vel.x) > 0.05 || Math.abs(vel.y) > 0.05)) { R.pan(vel.x, vel.y); vel.x *= 0.92; vel.y *= 0.92; }
+    edgeScroll(dt);
+    G.update(dt);
+    // a sheet over the map: draw the map less often so the sheet scrolls smoothly
+    // (every 4th frame while the sheet is being scrolled, every 2nd while a tall sheet is open)
+    const skip = !UI.sheet ? 1 : now - (UI.sheetScrollT || 0) < 300 ? 4 : UI.sheetTall ? 2 : 1;
+    if (++frameN % skip === 0) R.frame(now);
+    UI.frame(dt);
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- boot -------------------------------------------------------------------
+  function boot() {
+    const saved = G.peekSettings();
+    if (saved && saved.lang) LH.setLang(saved.lang);
+    R.init(cv);
+    UI.init();
+    // A living city behind the menu: the saved one if present, otherwise a fresh demo seed
+    if (!G.load()) {
+      G.newGame(20260);
+      G.reset();
+      G.demo();
+    }
+    R.cam.z = 0.62;
+    R.centerOn(8, 10);
+    UI.showMenu();
+    requestAnimationFrame(loop);
+    if (/[?&]autostart/.test(location.search)) UI.startGame(/[?&]new/.test(location.search));
+  }
+  boot();
+})();
