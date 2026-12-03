@@ -93,10 +93,11 @@
   };
 
   // ---------- new / load / save ------------------------------------------------
-  G.newGame = function (seed, scenarioId) {
+  // slotId: free play can live in any of the FREE slots; scenarios always use their own id
+  G.newGame = function (seed, scenarioId, slotId) {
     scenarioId = scenarioId || 'main';
     const sc = LH.SCENARIOS.find((x) => x.id === scenarioId) || LH.SCENARIOS[0];
-    slot = sc.id;
+    slot = slotId || sc.id;
     st = LH.state = fresh(seed);
     st.scenario = sc.id; st.world = sc.world || 'normal';
     if (sc.gold) st.gold = sc.gold;
@@ -148,17 +149,21 @@
       album: [...st.album], won: st.won, name: st.name || '',
       finds: st.finds, findNext: st.findNext, festNext: st.festNext, journal: st.journal, popMs: st.popMs, setSeen: st.setSeen, xp: st.xp, lvl: st.lvl, weather: st.weather, snow: st.snow,
       widget: { pop: Math.floor(st.pop), gold: Math.floor(st.gold), happy: Math.round(st.happy), stage: st.stage, net: Math.round(st.econ.net || 0), season: st.season,
-        stageName: LH.L(LH.STAGES[st.stage].name), seasonName: LH.L(LH.SEASONS[st.season || 0].name), city: LH.L(scen().name), day: st.day, tourists: Math.round(st.econ.tourists || 0), lang: LH.lang, t: Date.now(), ...widgetExtra() },
+        stageName: LH.L(LH.STAGES[st.stage].name), seasonName: LH.L(LH.SEASONS[st.season || 0].name), city: G.slotName(slot, st), day: st.day, tourists: Math.round(st.econ.tourists || 0), lang: LH.lang, t: Date.now(), ...widgetExtra() },
     });
   }
   function widgetExtra() { try { return LH.widgetExtra ? LH.widgetExtra(st) : {}; } catch (e) { return {}; } }
   G.save = function () {
-    if (!st || st.demo) return;
+    if (!st || st.demo || !slot) return; // no slot: this city's save was just deleted from the menu
     st.lastSave = Date.now();
-    const data = serialize();
-    try { localStorage.setItem(keyOf(slot), data); } catch (e) { /* storage full or disabled */ }
-    post({ type: 'save', slot, data });
+    writeRaw(slot, serialize());
   };
+  function writeRaw(s, data) {
+    try { localStorage.setItem(keyOf(s), data); } catch (e) { /* storage full or disabled */ }
+    post({ type: 'save', slot: s, data });
+    if (window.__LH_SAVES__) window.__LH_SAVES__[s] = data;
+    if (s === 'main') window.__LH_SAVE__ = data;
+  }
   const natSave = (s) => (window.__LH_SAVES__ && window.__LH_SAVES__[s]) || (s === 'main' ? window.__LH_SAVE__ : null);
   // older builds could persist the title-screen demo city — never offer it as a real save
   const isDemoSave = (d) => !d || d.demo || (d.seed === 20260 && d.gold > 5e8);
@@ -211,6 +216,43 @@
     G.meta().last = slot; G.saveMeta();
     return st;
   };
+  // ---------- free play: up to 3 named cities -------------------------------------------
+  // 'main' keeps the original file, so a city from an older version is simply the first save.
+  const FREE = ['main', 'free2', 'free3'];
+  G.FREE_SLOTS = FREE;
+  G.isFree = (s) => FREE.includes(s === undefined ? slot : s);
+  const defaultName = (s) => `${LH.lang === 'tr' ? 'Şehir' : 'City'} ${FREE.indexOf(s) + 1}`;
+  // name to show for a slot; `d` is its save data or the live state
+  G.slotName = function (s, d) {
+    if (d === undefined) d = st && !st.demo && slot === s ? st : readSave(s);
+    if (d && d.name) return d.name;
+    if (FREE.includes(s)) return defaultName(s);
+    const sc = LH.SCENARIOS.find((x) => x.id === ((d && d.scenario) || s)) || LH.SCENARIOS[0];
+    return LH.L(sc.name);
+  };
+  G.freeSaves = () => FREE.map((s) => {
+    const live = !!st && !st.demo && slot === s && !LH.render.menuMode; // the city behind the menu is not "open"
+    const d = readSave(s);
+    return { slot: s, save: d, name: d ? G.slotName(s, live ? st : d) : '', live };
+  });
+  G.freeSlot = () => FREE.find((s) => !readSave(s) && !(st && !st.demo && slot === s)) || null;
+  G.renameSlot = function (s, name) {
+    name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+    if (st && !st.demo && slot === s) { st.name = name; G.save(); return name; }
+    const d = readSave(s);
+    if (!d) return null;
+    d.name = name; // lastSave stays: offline earnings still count from the real last session
+    writeRaw(s, JSON.stringify(d));
+    return name;
+  };
+  G.deleteSlot = function (s) {
+    G.reset(s);
+    if (slot === s) slot = null;
+    const m = G.meta();
+    if (m.last === s) m.last = FREE.find((x) => readSave(x)) || 'main';
+    G.saveMeta();
+  };
+
   G.reset = function (s) {
     s = s || slot;
     try { localStorage.removeItem(keyOf(s)); } catch (e) { /* ignore */ }

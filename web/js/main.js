@@ -142,10 +142,12 @@
     R.init(cv);
     UI.init();
     // A living city behind the menu: the saved one if present, otherwise a fresh demo seed
-    if (!G.load()) {
-      G.newGame(20260);
-      G.reset();
+    if (!G.load() && !G.FREE_SLOTS.some((s) => G.load(s))) {
+      // no city yet: a demo town in a throwaway slot, so no real save is ever touched
+      G.newGame(20260, 'main', 'demo');
+      G.reset('demo');
       G.demo();
+      G.meta().last = 'main';
     }
     R.cam.z = 0.62;
     R.centerOn(8, 10);

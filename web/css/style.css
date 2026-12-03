@@ -526,3 +526,28 @@ body.founder #stageChip [data-k="stage"]::before { content: "★"; color: #d6a44
 .spin { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .45); border-top-color: #fff; animation: spin .8s linear infinite; display: inline-block; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .shop-off .btn { background: #fff; }
+
+/* ---------- saves (up to 3 named free-play cities) ---------- */
+.save { background: var(--card); border-radius: 20px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(52, 58, 48, .06); }
+.save.live { box-shadow: inset 0 0 0 1.5px rgba(74, 111, 83, .45), 0 1px 4px rgba(52, 58, 48, .06); }
+.save-top { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.save-no { width: 40px; height: 40px; border-radius: 13px; background: #eef2e6; color: var(--green); font: 400 22px/1 var(--serif); display: grid; place-items: center; flex: none; }
+.save-b { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.save-b small { color: var(--ink2); font-size: 13px; font-weight: 600; }
+.rn { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rn b { font-family: var(--serif); font-weight: 400; font-size: 22px; letter-spacing: -.3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.line .rn b { font-size: 18px; }
+.xbtn.sm { width: 32px; height: 32px; flex: none; }
+.xbtn.sm .ic { width: 15px; height: 15px; }
+.xbtn.sm.ok { background: var(--green); color: #fff; }
+.rn-in { flex: 1; min-width: 0; height: 38px; border-radius: 12px; border: 1.5px solid var(--green2); padding: 0 10px; font: 600 16px var(--sans); background: #fff; color: var(--ink); outline: none; }
+.save .actions .btn.del { flex: none; width: 46px; height: 46px; padding: 0; border-radius: 15px; }
+.save .actions .btn.del.danger { width: auto; padding: 0 14px; }
+.save-live { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; height: 46px; border-radius: 15px; background: #eef2e6; color: var(--green); font-weight: 750; }
+.save-live .ic { width: 17px; height: 17px; }
+.save.empty { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: transparent; border: 1.5px dashed rgba(43, 45, 42, .22); box-shadow: none; }
+.save.empty > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.save.empty b { font-weight: 750; font-size: 16px; color: var(--ink); }
+.save.empty small { display: flex; align-items: center; gap: 4px; color: var(--green); font-weight: 700; font-size: 13.5px; }
+.save.empty small .ic { width: 14px; height: 14px; }
+.saves-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; background: #f6ecd2; color: #6e5218; font-weight: 600; font-size: 14px; }

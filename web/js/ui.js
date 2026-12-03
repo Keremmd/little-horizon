@@ -47,6 +47,7 @@
     heart: '<path d="M12 19.5s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z"/>',
     shield: '<path d="M12 3.5l7 2.8v5.4c0 4.3-3 7.6-7 8.8-4-1.2-7-4.5-7-8.8V6.3z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
     play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/>',
+    pen: '<path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/>',
     pause: '<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/>',
   };
   function icon(n) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg>`; }
@@ -202,8 +203,7 @@
     $$('.langs button').forEach((b) => b.classList.toggle('on', b.dataset.lang === LH.lang));
     $('#mContinue').hidden = !G().hasSave();
     const last = G().meta().last || 'main';
-    const sc = LH.SCENARIOS.find((x) => x.id === last);
-    if (sc && last !== 'main') $('#mContinue').textContent = `${t('cont')} · ${L(sc.name)}`;
+    if (G().hasSave()) $('#mContinue').textContent = `${t('cont')} · ${G().slotName(last)}`;
   }
   UI.applyText = applyText;
 
@@ -1144,8 +1144,11 @@
       <div class="group"><h3>${t('music')}</h3><input type="range" min="0" max="100" value="${Math.round(st.music * 100)}" data-music>
         <h3>${t('sfx')}</h3><input type="range" min="0" max="100" value="${Math.round(st.sfx * 100)}" data-sfx>
         <div class="line"><span class="k">${t('haptics')}</span><button class="toggle ${st.haptics ? 'on' : ''}" data-hap></button></div></div>
-      ${s && !document.body.classList.contains('menu') ? `<div class="group"><h3>${t('gameH')}</h3><div class="actions" style="margin:6px 0 10px"><button class="btn" data-menu>${ic('home')}${t('mainMenu')}</button><button class="btn" data-new>${ic('plus')}${t('newGame')}</button></div>
-      <p class="hint" data-newhint hidden>${t('newHint')}</p></div>` : ''}
+      ${s && !s.demo && !document.body.classList.contains('menu') ? `<div class="group"><h3>${t('gameH')}</h3>
+        ${G().isFree() ? `<div class="line"><span class="k">${t('saveName')}</span><span class="rn" data-rn="${G().slot()}"><b>${esc(G().slotName(G().slot()))}</b><button class="xbtn sm" data-rename aria-label="${t('rename')}">${ic('pen')}</button></span></div>` : ''}
+        <div class="actions" style="margin:6px 0 10px"><button class="btn" data-menu>${ic('home')}${t('mainMenu')}</button><button class="btn" data-new>${ic('plus')}${t('newGame')}</button></div>
+        ${G().isFree() ? `<div class="actions" style="margin:0 0 10px"><button class="btn" data-saves>${ic('layers')}${t('saves')} · ${G().freeSaves().filter((x) => x.save || x.live).length}/3</button><button class="btn" data-savenow>${ic('check')}${t('saveNow')}</button></div>` : ''}
+      <p class="hint" data-newhint hidden>${t(G().isFree() ? 'newHintFree' : 'newHint')}</p></div>` : ''}
       <button class="about-row" data-shop>${ic('star')}<span><b>${t('shop')}</b><small>${LH.iap && LH.iap.isFounder() ? t('founderPack') + ' · ' + t('owned') : t('buyGold') + ' · ' + t('founderPack')}</small></span><i class="chev">›</i></button>
       <button class="about-row" data-restore>${ic('up')}<span><b>${t(LH.iap && LH.iap.restoring ? 'restoring' : 'restore')}</b></span></button>
       <button class="about-row" data-about>${ic('info')}<span><b>${t('about')}</b><small>${t('version', { v: appVersion() })} · ${LH.ABOUT ? LH.ABOUT.dev : ''}</small></span><i class="chev">›</i></button>
@@ -1161,8 +1164,13 @@
       if (e.target.closest('[data-restore]')) { sfx('tap'); LH.iap.restore(); return; }
       if (e.target.closest('[data-hap]')) { st.haptics = !st.haptics; rerender(); haptic('medium'); return; }
       if (e.target.closest('[data-menu]')) { closeSheet(true); G().save(); UI.showMenu(); return; }
+      if (e.target.closest('[data-rename]')) { renameInline(e.target.closest('[data-rn]')); return; }
+      if (e.target.closest('[data-saves]')) { sfx('tap'); openSheet('saves'); return; }
+      if (e.target.closest('[data-savenow]')) { G().save(); sfx('coin'); haptic('light'); toast(`${ic('check')} ${t('savedToast')} · ${esc(G().slotName(G().slot()))}`, 'good'); return; }
       const nw = e.target.closest('[data-new]');
       if (nw) {
+        // free play: keep this city, start the new one in an empty slot (or ask which save to replace)
+        if (G().isFree()) { newCity(); return; }
         if (!nw.dataset.sure) { nw.dataset.sure = 1; nw.classList.add('danger'); nw.innerHTML = `${ic('check')}${t('newSure')}`; body.querySelector('[data-newhint]').hidden = false; sfx('tap'); return; }
         const sid = S().scenario || 'main';
         G().reset(sid); closeSheet(true); startGame(true, sid);
@@ -1228,12 +1236,104 @@
     };
   };
 
+  // ---------- saves: up to 3 named free-play cities ------------------------------------------------
+  const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function ago(ms) {
+    const m = Math.max(0, (Date.now() - (ms || Date.now())) / 60000);
+    return m < 2 ? t('agoNow') : m < 60 ? t('agoM', { n: Math.floor(m) }) : m < 1440 ? t('agoH', { n: Math.floor(m / 60) }) : t('agoD', { n: Math.floor(m / 1440) });
+  }
+  const inGame = () => !!S() && !S().demo && !document.body.classList.contains('menu');
+  // start a new free-play city; the open one stays saved
+  function newCity(target) {
+    const slot = target || G().freeSlot();
+    if (!slot) { sfx('tap'); openSheet('saves', 'replace'); return; }
+    const cur = inGame() && G().isFree() ? G().slot() : null;
+    const was = cur && cur !== slot ? G().slotName(cur) : null;
+    if (inGame()) G().save();
+    closeSheet(true);
+    startGame(true, 'main', slot);
+    const n = esc(G().slotName(slot));
+    setTimeout(() => toast(`${ic('home')} ${was ? t('cityFounded', { n, o: esc(was) }) : t('cityFoundedNew', { n })}`, 'good', 3600), 700);
+  }
+  UI.newCity = newCity;
+  // swap a name for a text field; Enter, ✓ or leaving the field saves it
+  function renameInline(box) {
+    if (!box || box.querySelector('input')) return;
+    const slot = box.dataset.rn;
+    box.innerHTML = `<input class="rn-in" maxlength="24" enterkeyhint="done" autocomplete="off" aria-label="${t('saveName')}" placeholder="${t('renameHint')}" value="${esc(G().slotName(slot))}"><button class="xbtn sm ok" data-ok aria-label="${t('saveNow')}">${ic('check')}</button>`;
+    hydrateIcons(box);
+    const inp = box.querySelector('input');
+    inp.focus(); inp.select();
+    let done = false;
+    const commit = () => {
+      if (done) return; done = true;
+      const v = inp.value.trim();
+      if (v) { G().renameSlot(slot, v); sfx('select'); haptic('light'); }
+      if (UI.sheet) rerender();
+      applyText();
+    };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } if (e.key === 'Escape') { done = true; rerender(); } });
+    inp.addEventListener('blur', () => setTimeout(commit, 120));
+    box.querySelector('[data-ok]').addEventListener('click', (e) => { e.stopPropagation(); commit(); });
+  }
+  RENDERERS.saves = function (body, mode) {
+    const replace = mode === 'replace';
+    const list = G().freeSaves();
+    const used = list.filter((x) => x.save || x.live).length;
+    body.innerHTML = `<div class="sh-head"><h2>${t('saves')}<small>${t('slotsN', { n: used })}</small></h2><button class="xbtn" data-x>${ic('close')}</button></div>
+      ${replace ? `<p class="saves-note">${t('savesFull')}</p>` : ''}
+      ${list.map((x, i) => {
+        if (!x.save && !x.live) return `<button class="save empty" data-newslot="${x.slot}"><span class="save-no">${i + 1}</span><span><b>${t('slotEmpty')}</b><small>${ic('plus')}${t('newCity')}</small></span></button>`;
+        const d = x.live ? S() : x.save;
+        const stage = L(LH.STAGES[d.stage || 0].name);
+        const when = x.live ? t('openNow') : ago(d.lastSave);
+        const act = replace
+          ? `<button class="btn danger" data-replace="${x.slot}">${t('replaceThis')}</button>`
+          : x.live ? `<span class="save-live">${ic('check')}${t('openNow')}</span>`
+            : `<button class="btn primary" data-play="${x.slot}">${ic('play')}${t('play')}</button><button class="btn sm del" data-del="${x.slot}" aria-label="${t('delSure')}">${ic('trash')}</button>`;
+        return `<div class="save ${x.live ? 'live' : ''}">
+          <div class="save-top"><span class="save-no">${i + 1}</span>
+            <div class="save-b"><span class="rn" data-rn="${x.slot}"><b>${esc(x.name)}</b><button class="xbtn sm" data-rename aria-label="${t('rename')}">${ic('pen')}</button></span>
+            <small>${stage} · ${fmt(Math.floor(d.pop || 0))} ${t('people')} · ${t('day')} ${d.day || 1} · ${when}</small></div></div>
+          <div class="actions">${act}</div></div>`;
+      }).join('')}`;
+    body.querySelector('[data-x]').onclick = () => closeSheet();
+    body.onclick = (e) => {
+      if (e.target.closest('[data-rename]')) { renameInline(e.target.closest('[data-rn]')); return; }
+      const ns = e.target.closest('[data-newslot]');
+      if (ns) { newCity(ns.dataset.newslot); return; }
+      const pl = e.target.closest('[data-play]');
+      if (pl) { if (inGame()) G().save(); closeSheet(true); startGame(false, 'main', pl.dataset.play); return; }
+      const rp = e.target.closest('[data-replace]');
+      if (rp) {
+        if (!rp.dataset.sure) { rp.dataset.sure = 1; rp.textContent = t('replaceSure'); haptic('light'); return; }
+        const slot = rp.dataset.replace;
+        const live = inGame() && G().slot() === slot;
+        if (inGame() && !live) G().save();
+        G().deleteSlot(slot);
+        newCity(slot);
+        return;
+      }
+      const dl = e.target.closest('[data-del]');
+      if (dl) {
+        if (!dl.dataset.sure) { dl.dataset.sure = 1; dl.classList.add('danger'); dl.innerHTML = t('delSure'); haptic('light'); return; }
+        G().deleteSlot(dl.dataset.del); sfx('tap'); applyText(); rerender();
+      }
+    };
+  };
+
   // ---------- scenarios ------------------------------------------------------------------------------
   const SCEN_E = { main: '🏡', island: '🏝️', forest: '🌲', drought: '🌵', paradise: '🏖️' };
   RENDERERS.scenarios = function (body) {
     const meta = G().meta();
     body.innerHTML = `<div class="sh-head"><h2>${t('scenarios')}</h2><button class="xbtn" data-x>${ic('close')}</button></div>` +
       LH.SCENARIOS.map((sc) => {
+        if (sc.id === 'main') {
+          const n = G().freeSaves().filter((x) => x.save).length;
+          return `<div class="scen" style="--c:${sc.color}"><div class="scen-h"><span class="scen-ic">${SCEN_E.main}</span><div class="scen-t"><b>${L(sc.name)}</b></div></div>
+          <p>${L(sc.desc)}</p>${n ? `<div class="scen-save">${ic('layers')}${t('slotsN', { n })}</div>` : ''}
+          <div class="actions">${n ? `<button class="btn primary" data-saves>${t('saves')}</button>` : ''}<button class="btn ${n ? '' : 'primary'}" data-newcity>${ic('plus')}${t('newCity')}</button></div></div>`;
+        }
         const pk = G().peek(sc.id), won = meta.won && meta.won[sc.id];
         return `<div class="scen" style="--c:${sc.color}"><div class="scen-h"><span class="scen-ic">${SCEN_E[sc.id] || '🏙️'}</span><div class="scen-t"><b>${L(sc.name)}</b>${won ? `<span class="won">${ic('trophy')}${t('completed')}</span>` : ''}</div></div>
           <p>${L(sc.desc)}</p>
@@ -1242,6 +1342,8 @@
       }).join('');
     body.querySelector('[data-x]').onclick = () => closeSheet();
     body.onclick = (e) => {
+      if (e.target.closest('[data-saves]')) { sfx('tap'); openSheet('saves'); return; }
+      if (e.target.closest('[data-newcity]')) { newCity(); return; }
       const go = e.target.closest('[data-go]');
       if (go) { closeSheet(true); startGame(false, go.dataset.go); return; }
       const nw = e.target.closest('[data-new]');
@@ -1336,10 +1438,10 @@
     applyText();
     if (LH.audio) LH.audio.setEnv(false, false);
   };
-  function startGame(isNew, sid) {
+  function startGame(isNew, sid, slotId) {
     if (LH.audio) LH.audio.unlock();
-    if (isNew) G().newGame(undefined, sid || 'main');
-    else if (!G().load(sid)) G().newGame(undefined, sid || 'main');
+    if (isNew) G().newGame(undefined, sid || 'main', slotId);
+    else if (!G().load(slotId || sid)) G().newGame(undefined, sid || 'main', slotId);
     const s = S();
     LH.setLang(s.settings.lang || LH.lang);
     applyText();
@@ -1411,11 +1513,8 @@
     }));
     // menu
     $('#mContinue').onclick = () => startGame(false);
-    $('#mNew').onclick = () => {
-      const btn = $('#mNew');
-      if (G().hasSave() && !btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = t('resetConfirm'); return; }
-      btn.dataset.sure = ''; startGame(true);
-    };
+    $('#mNew').onclick = () => newCity();
+    $('#mSaves').onclick = () => { sfx('tap'); openSheet('saves'); };
     $('#mAch').onclick = () => { if (!S()) { if (!G().load()) G().newGame(); } UI.mTab = 'ach'; openSheet('missions'); };
     $('#mSet').onclick = () => openSheet('settings');
     $('#mAbout').onclick = () => { sfx('tap'); openSheet('about'); };
