@@ -22,6 +22,16 @@
     }
   }
 
+  // bridges are painted in a straight line: once the drag picks an axis (u or v) the line stays on it,
+  // so a sideways swipe across the screen does not leave a zigzag of separate pieces
+  function paintTo(tile) {
+    const s0 = gesture.s0;
+    if (s0 && UI.def && UI.def.id === 'bridge' && UI.mode === 'place') {
+      if (!gesture.axis && (tile[0] !== s0[0] || tile[1] !== s0[1])) gesture.axis = Math.abs(tile[0] - s0[0]) >= Math.abs(tile[1] - s0[1]) ? 'u' : 'v';
+      if (gesture.axis) tile = gesture.axis === 'u' ? [tile[0], s0[1]] : [s0[0], tile[1]];
+    }
+    if (!lastPaint || tile[0] !== lastPaint[0] || tile[1] !== lastPaint[1]) { paintLine(lastPaint || tile, tile); lastPaint = tile; }
+  }
   cv.addEventListener('pointerdown', (e) => {
     if (document.body.classList.contains('menu')) return;
     cv.setPointerCapture(e.pointerId);
@@ -69,9 +79,9 @@
         gesture.started = true;
         const st = R.screenToTile(p.sx, p.sy);
         UI.paint(st[0], st[1], true);
-        lastPaint = st;
+        lastPaint = st; gesture.s0 = st;
       }
-      if (!lastPaint || tile[0] !== lastPaint[0] || tile[1] !== lastPaint[1]) { paintLine(lastPaint || tile, tile); lastPaint = tile; }
+      paintTo(tile);
       edge = { x: e.clientX, y: e.clientY };
     }
   });
@@ -87,8 +97,7 @@
     R.pan(dx, dy);
     if (gesture.kind === 'ghost') UI.dragGhost(edge.x, edge.y);
     else if (gesture.started) {
-      const tile = R.screenToTile(edge.x, edge.y);
-      if (!lastPaint || tile[0] !== lastPaint[0] || tile[1] !== lastPaint[1]) { paintLine(lastPaint || tile, tile); lastPaint = tile; }
+      paintTo(R.screenToTile(edge.x, edge.y));
     }
   }
   function end(e) {

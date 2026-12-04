@@ -736,6 +736,7 @@
   }
 
   const ECO = 0.6;
+  const INC_K = 0.65; // v8: money came too easily (about 10,000 gold in the first 10 minutes)
   function step(silent) {
     const fx = (st.fx = activeFx());
     const sea = LH.SEASONS[st.season];
@@ -838,7 +839,8 @@
     if (!silent) st.pop += diff > 0 ? Math.max(0.25, diff * 0.03 * fx.growth * (G.hasTech('growth') ? 1.3 : 1)) : diff * 0.08;
     st.pop = Math.max(0, st.pop);
     // economy (per minute)
-    const lvInc = G.levelPerks().inc;
+    // INC_K scales every income stream (taxes, shops, industry, exports, tourism) the same way; upkeep stays
+    const lvInc = G.levelPerks().inc * INC_K;
     const taxInc = st.pop * 1.6 * st.tax * (hall ? 1.1 : 1) * fx.all * (G.hasTech('tax') ? 1.1 : 1) * (G.hasTech('tax2') ? 1.1 : 1) * lvInc;
     let shopInc = 0, indInc = 0;
     const hm = 0.6 + 0.6 * (happy / 100);

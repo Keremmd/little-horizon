@@ -80,6 +80,8 @@ There are no timers to chase and no ads, and the game never needs the internet.
 - Wet asphalt and puddles after rain, autumn leaves at the kerb.
 - Waterfront buildings: the Yalı, Fisher's Hut, Seaside Café and Small Shipyard (one more ship for voyages).
 - A bench and a street lamp can share one tile and stand side by side (`G.pairable`, `st.subAt` in game.js).
+- Bridges are painted in a straight line (the drag keeps the first axis, `paintTo` in main.js); bends and junctions on a bridge join their neighbours with sloped arms.
+- Parking lots next to each other join into one lot with a low fence on the outer sides; sides that touch a road stay open as the way in.
 - Wildfires can be put out by tapping them (volunteers for a little gold); a fire station nearby still does it for free.
 - Economy shows which services are missing behind a (!), with Go buttons. Finished missions and achievements fold into a Completed list.
 - Earnings while away: 15% of income (25% with Night Shift), slowing down after the first hour; up to 3 h (Founder Pack: 8 h, +50%).
@@ -183,7 +185,7 @@ The full-size App Store sets are in [`appstore/screenshots/en-US`](appstore/scre
 
 ### Pacing
 - **Growing prices:** `G.costOf(def)` makes every copy after the third 6% dearer (decor and nature 2.5%). Small items, roads, landmarks and reward unlocks keep their price. The paid price is stored per building (`b.paid`) for refunds.
-- **Income:** shops, industry and exports pay 60% of their listed `inc` (`ECO` in `step()`), so buildings pay back slower and the city grows steadily instead of exploding.
+- **Income:** shops, industry and exports pay 60% of their listed `inc` (`ECO` in `step()`), so buildings pay back slower and the city grows steadily instead of exploding. On top of that `INC_K` (0.65) scales every income stream (taxes, shops, industry, exports, tourism) but not upkeep; with it the bot reaches Village at minute 11 instead of 7 and earns about half as much per minute at minute 40.
 - **City level:** `G.addXP` (building, upgrades, goals, research, festivals, finds, requests, promotions). Each level pays gold; every 5 levels give +2% all income, every 10 levels +1 happiness (`G.levelPerks`). The level shows in the ring of the goal card and in the hero card of the Missions sheet.
 - **Fonts:** SF Pro Rounded (system) for the interface, Fraunces for titles and story text. Fraunces is bundled as `web/fonts/fraunces.woff2` (63 KB: Latin and Turkish, weights 400–700, soft style baked in) under the SIL Open Font License (`web/fonts/OFL.txt`).
 - **Happiness lookup:** `step()` buckets happiness, pollution and shop sources into 8×8 cells (`sourceGrid`), so each home only checks the sources that can reach it. Same result as the full scan, about 6× faster in an 8,000-building city.

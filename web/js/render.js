@@ -1839,6 +1839,7 @@
   function isRoadT(x, y) { const b = LH.game.at(x, y); return !!(b && LH.DEFS[b.id].road); }
   function isWalkT(x, y) { const b = LH.game.at(x, y); return !!(b && (LH.DEFS[b.id].road || b.id === 'path' || b.id === 'plaza')); }
   function isRailT(x, y) { const b = LH.game.at(x, y); return !!(b && (LH.DEFS[b.id].rail || b.id === 'trainstation')); }
+  function isParkT(x, y) { const b = LH.game.at(x, y); return !!(b && b.id === 'parking'); }
   function isTunnelT(x, y) { const b = LH.game.at(x, y); return !!(b && b.id === 'tunnel'); }
   // two steel rails on sleepers along each connected arm (m: [+u, +v, -u, -v]); a lone piece runs along u
   function railArms(x, y, m, paths, ballast) {
@@ -1918,8 +1919,11 @@
         }
       }
     } else if (kind === 'parking') {
+      // pk: which neighbours are parking too (only known on the map, not in thumbnails); the lot joins up with them
+      const pk = rm || [0, 0, 0, 0];
       addDiamond(paths.parkSide, x, y, 0.4 / cam.z);
-      addQuad(paths.asphalt, [[x + 0.05, y + 0.05], [x + 0.95, y + 0.05], [x + 0.95, y + 0.95], [x + 0.05, y + 0.95]]);
+      addQuad(paths.asphalt, [[x + (pk[2] ? 0 : 0.05), y + (pk[3] ? 0 : 0.05)], [x + (pk[0] ? 1 : 0.95), y + (pk[3] ? 0 : 0.05)], [x + (pk[0] ? 1 : 0.95), y + (pk[1] ? 1 : 0.95)], [x + (pk[2] ? 0 : 0.05), y + (pk[1] ? 1 : 0.95)]]);
+      for (let k = 0; k < 4; k++) if (!m[k]) paths.fence.push([x, y, k]); // no road and no lot on that side
       for (let i = 0; i < 5; i++) {
         const u = x + 0.08 + i * 0.205;
         addQuad(paths.dash, [[u, y + 0.07], [u + 0.025, y + 0.07], [u + 0.025, y + 0.34], [u, y + 0.34]]);
@@ -1937,7 +1941,7 @@
   function newRoadPaths() {
     const o = {};
     ['side', 'asphalt', 'dash', 'gravel', 'plaza', 'plazaIn', 'deck', 'deckSide', 'cobble', 'cobbleDot', 'parkSide', 'median', 'ballast', 'sleeper', 'steel'].forEach((k) => (o[k] = new Path2D()));
-    o.parked = []; o.islands = []; o.puddles = []; o.leaves = [];
+    o.parked = []; o.islands = []; o.puddles = []; o.leaves = []; o.fence = [];
     return o;
   }
   function fillRoadPaths(paths, raw) {
@@ -1988,8 +1992,20 @@
       }
     }
     const so = OX, sy = OY, sz = ZS;
+    // parking fences: the back sides (-u, -v) before the parked cars, the front sides after them
+    const fence = (x, y, k) => {
+      const E = 0.035, pt = (t, z) => (k === 0 ? P(x + 1 - E, y + t, z) : k === 2 ? P(x + E, y + t, z) : k === 1 ? P(x + t, y + 1 - E, z) : P(x + t, y + E, z));
+      ctx.strokeStyle = raw ? '#8d7258' : C('#8d7258'); ctx.lineWidth = 1; ctx.beginPath();
+      for (let i = 0; i <= 5; i++) { const a = pt(i / 5, 0), b = pt(i / 5, 4.4); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+      ctx.stroke();
+      ctx.strokeStyle = raw ? '#b39778' : C(k === 0 || k === 2 ? '#a5896b' : '#b39778'); ctx.lineWidth = 1.2; ctx.beginPath();
+      for (const z of [2, 4]) { const a = pt(0, z), b = pt(1, z); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+      ctx.stroke();
+    };
+    if (cam.z > 0.4 || raw) for (const [x, y, k] of paths.fence) if (k >= 2) fence(x, y, k);
     for (const [x, y, u, v, c] of paths.parked) { const o = P(x, y, 0); OX = o[0]; OY = o[1]; ZS = 1; drawCar(u, v, 1, c, true); }
     OX = so; OY = sy; ZS = sz;
+    if (cam.z > 0.4 || raw) for (const [x, y, k] of paths.fence) if (k < 2) fence(x, y, k);
   }
 
   // ---------- bridges: a raised deck on piers, ramping down where it meets land ----------
@@ -2059,13 +2075,33 @@
     const c0 = 0.12, c1 = 0.88;
     if (sh.axis === -1) {
       if (part === 'front') return;
-      const H = sh.c;
+      const H = sh.c, m = shape ? [1, 0, 1, 0] : conn(x, y, isRoadT);
+      // height where an arm meets its neighbour: halfway to another turn, the neighbour's own level on a straight span,
+      // low on land, and level when it ends over open water
+      const edgeH = (nx, ny) => {
+        if (shape) return H;
+        if (isBridgeT(nx, ny)) return isTurnT(nx, ny) ? (H + bridgeLevel(distOf(nx, ny) + 0.5)) / 2 : H;
+        return isWaterT(nx, ny) && !LH.game.at(nx, ny) ? H : BRIDGE_LOW;
+      };
+      const p0 = 0.22, p1 = 0.78; // the pad; arms run from its sides out to the tile edge
       poly([[c0 + 0.2, c0 + 0.2, 0], [c1 + 0.2, c0 + 0.2, 0], [c1 + 0.2, c1 + 0.2, 0], [c0 + 0.2, c1 + 0.2, 0]], 'rgba(30,55,70,0.16)');
       if (H - DECK_T > 3) drawBox({ u: 0.42, v: 0.42, w: 0.16, d: 0.16, h: H - DECK_T, c: '#c4bdae', nosnow: 1 });
-      poly([[c0, c1, H - DECK_T], [c1, c1, H - DECK_T], [c1, c1, H], [c0, c1, H]], C('#bdb6a7'));
-      poly([[c1, c0, H - DECK_T], [c1, c1, H - DECK_T], [c1, c1, H], [c1, c0, H]], C('#a8a194'));
+      // one arm: along u (k 0/2) or v (k 1/3), from t0 to t1 with deck heights z0 → z1, as wide as the straight deck
+      const arm = (along, t0, t1, z0, z1) => {
+        const mp = (t, s2, z) => (along === 1 ? [s2, t, z] : [t, s2, z]);
+        poly([mp(t0, c1, z0 - DECK_T), mp(t1, c1, z1 - DECK_T), mp(t1, c1, z1), mp(t0, c1, z0)], C(along ? '#a8a194' : '#bdb6a7'));
+        poly([mp(t0, c0, z0), mp(t1, c0, z1), mp(t1, c1, z1), mp(t0, c1, z0)], snowy('#dcd6c9'));
+        poly([mp(t0, 0.22, z0 + 0.05), mp(t1, 0.22, z1 + 0.05), mp(t1, 0.78, z1 + 0.05), mp(t0, 0.78, z0 + 0.05)], snowy('#7d7f80'));
+      };
+      // back arms (-u, -v) first, then the pad, then the front arms (+u, +v)
+      if (m[2]) arm(0, 0, p0, edgeH(x - 1, y), H);
+      if (m[3]) arm(1, 0, p0, edgeH(x, y - 1), H);
+      poly([[p0, c1, H - DECK_T], [p1, c1, H - DECK_T], [p1, c1, H], [p0, c1, H]], C('#bdb6a7'));
+      poly([[c1, p0, H - DECK_T], [c1, p1, H - DECK_T], [c1, p1, H], [c1, p0, H]], C('#a8a194'));
       poly([[c0, c0, H], [c1, c0, H], [c1, c1, H], [c0, c1, H]], snowy('#dcd6c9'));
-      poly([[0.2, 0.2, H], [0.8, 0.2, H], [0.8, 0.8, H], [0.2, 0.8, H]], snowy('#7d7f80'));
+      poly([[0.22, 0.22, H + 0.05], [0.78, 0.22, H + 0.05], [0.78, 0.78, H + 0.05], [0.22, 0.78, H + 0.05]], snowy('#7d7f80'));
+      if (m[0]) arm(0, p1, 1, H, edgeH(x + 1, y));
+      if (m[1]) arm(1, p1, 1, H, edgeH(x, y + 1));
       return;
     }
     const map = (t, s2, z) => (sh.axis ? [s2, t, z] : [t, s2, z]);
@@ -2107,7 +2143,7 @@
     for (const b of list) {
       const kind = b.id;
       const m = kind === 'path' || kind === 'plaza' ? conn(b.x, b.y, isWalkT) : kind === 'rail' ? conn(b.x, b.y, isRailT) : conn(b.x, b.y, isRoadT);
-      drawRoadTile(kind, b.x, b.y, m, paths);
+      drawRoadTile(kind, b.x, b.y, m, paths, kind === 'parking' ? conn(b.x, b.y, isParkT) : undefined);
       if ((kind === 'road' || kind === 'cobble') && LH.state.stage >= 1 && Wd().hash(b.x, b.y, 5) < 0.2) lamps.push(b);
       if (kind === 'road' || kind === 'cobble' || kind === 'avenue') {
         const h = Wd().hash(b.x, b.y, 11);
