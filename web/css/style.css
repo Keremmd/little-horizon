@@ -1,10 +1,13 @@
+/* Fraunces (SIL OFL, fonts/OFL.txt): soft serif for titles and story text. Bundled as a small woff2
+   (Latin + Turkish, weights 400-700, the "soft" style baked in) so the game stays offline. */
+@font-face { font-family: "Fraunces"; src: url("../fonts/fraunces.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: block; }
 /* Little Horizon — interface */
 :root {
   --ink: #2b2d2a; --ink2: #55574f; --muted: #8b8a82; --line: rgba(43, 45, 42, 0.08);
   --paper: #f8f6f0; --card: #ffffff; --glass: rgba(249, 247, 242, 0.9); --chip: #ecebe5;
   --green: #4a6f53; --green2: #5b8264; --gold: #d8ac52; --red: #c0634f; --blue: #6f9cc6; --amber: #d59a3a;
   --sans: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --serif: "Fraunces", ui-serif, "New York", Georgia, serif;
   --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
   --shadow: 0 6px 22px rgba(52, 58, 48, 0.12), 0 1px 3px rgba(52, 58, 48, 0.08);
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -665,3 +668,6 @@ details.paint .linkbtn { margin: 0 auto 6px; }
 .gd-good { display: inline-flex; align-items: center; gap: 4px; background: rgba(0,0,0,.05); border-radius: 8px; padding: 2px 7px; font-weight: 700; }
 .gd-good i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
 .sh-head h2.gd-h { font-size: 27px; }
+
+/* titles in Fraunces read best a little heavier than the old serif */
+.sh-head h2, .big-net, .next-card h3, .info-hero h2, .menu-title h1, .cel-title, .scen-t b, .fpack h3, .rn b { font-weight: 560; letter-spacing: -0.4px; }
