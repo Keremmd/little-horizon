@@ -83,7 +83,7 @@ canvas#game { position: fixed; inset: 0; display: block; touch-action: none; }
 #wxChip { width: 38px; font-size: 19px; line-height: 1; }
 #newsBtn { width: 46px; height: 46px; border-radius: 15px; font-size: 22px; display: flex; align-items: center; justify-content: center; position: relative; }
 #newsBtn[hidden] { display: none; }
-#clockChip { flex-direction: column; gap: 3px; padding: 0 8px 0 7px; min-width: 56px; }
+#clockChip { flex-direction: column; gap: 3px; padding: 0 11px 0 9px; min-width: 60px; }
 #clockChip b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -.2px; }
 #clockChip small { display: flex; align-items: center; gap: 4px; line-height: 1; }
 #clockChip .sea { font-size: 11px; }
