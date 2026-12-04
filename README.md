@@ -37,6 +37,7 @@ There are no timers to chase and no ads, and the game never needs the internet.
 **Build**
 - 163 buildings in 11 tabs: homes, shops, industry, services, nature, decor, 10 landmarks, sports grounds (basketball court, football pitch, two stadiums), a zoo, an aquarium and an amusement park with animated animals and rides, a waterfront with 18 builds, mountain lodges and more, plus 13 souvenir, cup and pack pieces.
 - Paint any home, shop, service or workplace: 10 wall colours and 10 roof colours.
+- Benches, street lamps and flagpoles stand on the kerb of the road next to them and turn to face it (`R.KERB` in render.js); away from roads they stay in the middle of their tile.
 - Gardens and fields that follow the seasons: a Japanese garden with koi, tulip and sunflower fields, a hedge maze, a tree house, a campsite with a fire at night, a snow fort that stands only in winter, a simit cart that grows into a food truck, a golf course, an animal shelter for the kittens you find, and the Tree of Life landmark.
 - Every upgrade changes how a building looks.
 - Drag to draw roads and paths. Bridges stand on real piers and rise over the water.
@@ -163,11 +164,16 @@ The full-size App Store sets are in [`appstore/screenshots/en-US`](appstore/scre
 ### Pacing
 - **Growing prices:** `G.costOf(def)` makes every copy after the third 6% dearer (decor and nature 2.5%). Small items, roads, landmarks and reward unlocks keep their price. The paid price is stored per building (`b.paid`) for refunds.
 - **Income:** shops, industry and exports pay 60% of their listed `inc` (`ECO` in `step()`), so buildings pay back slower and the city grows steadily instead of exploding.
-- **City level:** `G.addXP` (building, upgrades, goals, research, festivals, finds, requests, promotions). Each level pays gold; every 5 levels give +2% all income, every 10 levels +1 happiness (`G.levelPerks`). The level shows on the stage chip and at the top of the Missions sheet.
+- **City level:** `G.addXP` (building, upgrades, goals, research, festivals, finds, requests, promotions). Each level pays gold; every 5 levels give +2% all income, every 10 levels +1 happiness (`G.levelPerks`). The level shows in the ring of the goal card and in the hero card of the Missions sheet.
 - **Fonts:** SF Pro Rounded (system) for the interface, Fraunces for titles and story text. Fraunces is bundled as `web/fonts/fraunces.woff2` (63 KB: Latin and Turkish, weights 400–700, soft style baked in) under the SIL Open Font License (`web/fonts/OFL.txt`).
 - **Happiness lookup:** `step()` buckets happiness, pollution and shop sources into 8×8 cells (`sourceGrid`), so each home only checks the sources that can reach it. Same result as the full scan, about 6× faster in an 8,000-building city.
 - **Thumbnails** (`R.thumb`) redraw smaller if tall art reaches the top edge, so no build card is cut off.
 - **Measured pace** with a greedy headless bot that plays at 1× and acts every 3 s. Sim minutes before → after v5: Village 2→6, Town 11→25, City 24→79, Metropolis 35→147, Megacity –→173, Horizon City –→284, all research 95→453. A real player is several times slower. 100k residents and level 50+ stay as long-term goals.
+
+### Goals UI
+- One **goal card** at the top (`#goalCard`) replaces the old stage and mission chips. It shows the city level in an XP ring, the stage, the current mission with its bar and the unclaimed count. When the next stage is ready it turns green and promotes on tap; otherwise it opens the Missions sheet.
+- The Missions sheet opens with a **hero card** (level, stage, what the next stage needs, the promote button; compact on the Daily and Achievements tabs), then three tabs: Missions, Daily, Achievements.
+- The **Guide album** (collection, sets, badges, memories) is its own sheet (`RENDERERS.album`) behind the Guide button in the bottom bar.
 
 ### Saving
 Autosaves every 15 s, on every claim/promotion and when the app goes to background. Each scenario is a slot: `main` → `Application Support/littlehorizon-save.json`, others → `littlehorizon-save-<slot>.json`; `littlehorizon-meta.json` keeps the last slot and finished scenarios. The shell injects `window.__LH_SAVES__`, `__LH_SAVE__` (main) and `__LH_META__` at launch; `localStorage` (`littlehorizon.save.v1[.<slot>]`) is the browser fallback. Every save carries a `widget` summary that the app writes to the App Group `group.com.littlehorizon.game` for the home-screen widget.

@@ -537,9 +537,23 @@
         }
         return;
       }
-      case 'benchp': {
-        drawBox({ u: p.u - 0.15, v: p.v - 0.04, w: 0.3, d: 0.08, h: 3, c: '#b08a64', roof: { t: 'flat' } });
-        drawBox({ u: p.u - 0.15, v: p.v - 0.07, w: 0.3, d: 0.03, h: 6, c: '#9d7a57', roof: { t: 'flat' } });
+      case 'benchp': { // faces +v unless a kerb side (p.dir) turns it toward the road
+        const seat = '#b08a64', back = '#9d7a57', d = p.dir;
+        if (d === 'u+' || d === 'u-') {
+          const bk = { u: p.u + (d === 'u+' ? -0.07 : 0.04), v: p.v - 0.15, w: 0.03, d: 0.3, h: 6, c: back, roof: { t: 'flat' } };
+          if (d === 'u+') drawBox(bk);
+          drawBox({ u: p.u - 0.04, v: p.v - 0.15, w: 0.08, d: 0.3, h: 3, c: seat, roof: { t: 'flat' } });
+          if (d === 'u-') drawBox(bk);
+          return;
+        }
+        if (d === 'v-') {
+          drawBox({ u: p.u - 0.15, v: p.v - 0.04, w: 0.3, d: 0.08, h: 3, c: seat, roof: { t: 'flat' } });
+          drawBox({ u: p.u - 0.15, v: p.v + 0.04, w: 0.3, d: 0.03, h: 6, c: back, roof: { t: 'flat' } });
+          return;
+        }
+        if (d === 'v+') drawBox({ u: p.u - 0.15, v: p.v - 0.07, w: 0.3, d: 0.03, h: 6, c: back, roof: { t: 'flat' } });
+        drawBox({ u: p.u - 0.15, v: p.v - 0.04, w: 0.3, d: 0.08, h: 3, c: seat, roof: { t: 'flat' } });
+        if (!d) drawBox({ u: p.u - 0.15, v: p.v - 0.07, w: 0.3, d: 0.03, h: 6, c: back, roof: { t: 'flat' } });
         return;
       }
       case 'jet': {
@@ -1235,6 +1249,28 @@
     if (!a) { a = LH.artFor(id, lv); artCache.set(k, a); }
     return a;
   }
+  // small street furniture stands on the kerb of a neighbouring road, not in the middle of its tile
+  const KERB = new Set(['bench', 'lamp', 'glasslamp', 'flagpole', 'supflag']);
+  const KERB_D = 0.34, kerbCache = new Map();
+  R.KERB = KERB;
+  function kerbSide(x, y) { // the two sides that face the camera first
+    if (roadAt(x, y + 1)) return 'v+'; if (roadAt(x + 1, y)) return 'u+'; if (roadAt(x, y - 1)) return 'v-'; if (roadAt(x - 1, y)) return 'u-'; return null;
+  }
+  function kerbParts(key, parts, side) {
+    const k = key + side;
+    let out = kerbCache.get(k);
+    if (out) return out;
+    const du = side === 'u+' ? KERB_D : side === 'u-' ? -KERB_D : 0, dv = side === 'v+' ? KERB_D : side === 'v-' ? -KERB_D : 0;
+    out = parts.map((p) => {
+      const q = Object.assign({}, p, { dir: side });
+      if (q.u != null) q.u += du; if (q.v != null) q.v += dv;
+      if (q.pts) q.pts = q.pts.map((pt) => [pt[0] + du, pt[1] + dv]);
+      if (q.u0 != null) { q.u0 += du; q.u1 += du; q.v0 += dv; q.v1 += dv; }
+      return q;
+    });
+    kerbCache.set(k, out);
+    return out;
+  }
   function drawBuilding(b, alpha) {
     const def = LH.DEFS[b.id];
     const [ox, oy] = P(b.x, b.y, 0);
@@ -1252,13 +1288,20 @@
     if (alpha != null) ctx.globalAlpha = alpha;
     // soft contact shadow
     const s = def.size;
-    if (def.cat !== 'nature' && def.cat !== 'roads') {
+    const kerb = KERB.has(b.id) ? kerbSide(b.x, b.y) : null;
+    if (KERB.has(b.id)) { // a small shadow under the item itself, not a whole plot
+      const du = kerb === 'u+' ? KERB_D : kerb === 'u-' ? -KERB_D : 0, dv = kerb === 'v+' ? KERB_D : kerb === 'v-' ? -KERB_D : 0;
+      const [sx, sy] = P(0.5 + du, 0.5 + dv);
+      ctx.fillStyle = 'rgba(40,50,35,0.14)';
+      ctx.beginPath(); ctx.ellipse(OX + sx, OY + sy, 6, 3, 0, 0, 7); ctx.fill();
+    } else if (def.cat !== 'nature' && def.cat !== 'roads') {
       ctx.fillStyle = 'rgba(40,50,35,0.13)';
       ctx.beginPath();
       const a = P(0.06, 0.06), bb = P(s + 0.2, 0.0), c2 = P(s + 0.16, s + 0.02), d = P(0.06, s);
       ctx.moveTo(OX + a[0], OY + a[1]); ctx.lineTo(OX + bb[0], OY + bb[1]); ctx.lineTo(OX + c2[0], OY + c2[1]); ctx.lineTo(OX + d[0], OY + d[1]); ctx.closePath(); ctx.fill();
     }
     let parts = artOf(b.id, b.lv || 0);
+    if (kerb) parts = kerbParts(b.id + (b.lv || 0), parts, kerb);
     if (b.paint && R.paintParts) parts = R.paintParts(b, parts);
     if (building) {
       const s2 = def.size;

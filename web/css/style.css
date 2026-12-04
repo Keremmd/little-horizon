@@ -52,14 +52,26 @@ canvas#game { position: fixed; inset: 0; display: block; touch-action: none; }
 .ring circle { fill: none; stroke-width: 4.5; }
 .ring .bg { stroke: rgba(74, 111, 83, .15); }
 .ring .fg { stroke: var(--green); stroke-linecap: round; stroke-dasharray: 94.2; stroke-dashoffset: 94.2; transition: stroke-dashoffset .6s var(--ease); }
-#stageChip.ready { background: var(--green); color: #fff; }
-#stageChip.ready .ring .bg { stroke: rgba(255,255,255,.3); } #stageChip.ready .ring .fg { stroke: #fff; }
+/* goal card: city level in an XP ring, the stage, and the current goal with its bar; opens the goals hub */
+#goalCard { height: 46px; border-radius: 15px; gap: 9px; padding: 0 8px 0 6px; }
+#goalCard .gring { position: relative; width: 34px; height: 34px; flex: none; }
+#goalCard .gring .ring { width: 34px; height: 34px; }
+#goalCard .gring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: var(--green); }
+#goalCard .gtext { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 2px; text-align: left; }
+#goalCard .gtext small { font-size: 10.5px; font-weight: 750; color: var(--ink2); line-height: 1; }
+#goalCard .gline { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.15; }
+#goalCard .mbar { margin-top: 2px; }
+#goalCard .gchev { width: 14px; height: 14px; color: var(--ink2); opacity: .55; flex: none; }
+#goalCard.ready { background: var(--green); color: #fff; }
+#goalCard.ready .gtext small, #goalCard.ready .gring b, #goalCard.ready .gchev { color: #fff; }
+#goalCard.ready .ring .bg { stroke: rgba(255,255,255,.3); } #goalCard.ready .ring .fg { stroke: #fff; }
+#goalCard.ready .mbar { background: rgba(255,255,255,.25); } #goalCard.ready .mbar span { background: #fff; }
+#gearBtn { width: 46px; height: 46px; border-radius: 15px; }
 .mtext { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 3px; text-align: left; }
 .mtext > span:first-child { overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; }
 .mbar { height: 3px; border-radius: 2px; background: rgba(213, 154, 58, .2); overflow: hidden; }
 .mbar span { display: block; height: 100%; width: 0; background: var(--amber); border-radius: 2px; transition: width .5s var(--ease); }
-#missionChip .ic { color: var(--ink); }
-#missionChip.done { box-shadow: var(--shadow), inset 0 0 0 1.5px rgba(74,111,83,.5); }
+#goalCard.done { box-shadow: var(--shadow), inset 0 0 0 1.5px rgba(74,111,83,.5); }
 .badge { background: var(--red); color: #fff; font-size: 10.5px; font-weight: 800; min-width: 18px; height: 18px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; }
 #clockChip .spd { font-size: 11px; font-weight: 800; background: var(--chip); border-radius: 7px; padding: 2px 5px; margin-left: 1px; }
 #clockChip .spd.paused { background: var(--ink); color: #fff; }
@@ -211,6 +223,30 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px;
 .stages button.on { background: var(--ink); color: #fff; }
 .stages button.cur::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
 .stages button .ic { width: 13px; height: 13px; }
+/* goals hub hero: city level + stage, then what the next stage needs */
+.hero { background: linear-gradient(140deg, #46694f, #6b906b); color: #fff; border-radius: 24px; padding: 16px 16px 14px; margin: 2px 0 14px; box-shadow: 0 10px 24px rgba(54,84,60,.22); }
+.hero-top { display: flex; align-items: center; gap: 14px; }
+.hring { position: relative; width: 62px; height: 62px; flex: none; }
+.hring .ring { width: 62px; height: 62px; }
+.hring .ring circle { stroke-width: 3.6; }
+.hring .ring .bg { stroke: rgba(255,255,255,.22); } .hring .ring .fg { stroke: #f3d58a; }
+.hring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; }
+.hmid { flex: 1; min-width: 0; }
+.hmid small { display: block; font-size: 12px; font-weight: 700; opacity: .8; }
+.hmid h3 { margin: 1px 0 3px; font-family: var(--serif); font-weight: 560; font-size: 30px; letter-spacing: -.4px; line-height: 1.05; }
+.hxp { font-size: 12.5px; font-weight: 650; opacity: .88; display: inline-flex; align-items: center; gap: 4px; }
+.hxp .coin { width: 13px; height: 13px; }
+.hperk { margin: 10px 0 0; font-size: 12px; line-height: 1.4; opacity: .78; }
+.hero-next { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.18); }
+.hn-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.hn-head b { font-size: 15px; font-weight: 750; }
+.hn-head span { font-size: 12px; font-weight: 650; opacity: .8; }
+.hero .rowm { display: flex; gap: 10px; align-items: center; font-size: 12.5px; font-weight: 700; margin-top: 8px; }
+.hero .rowm .rk { width: 92px; flex: none; opacity: .9; } .hero .rowm .rv { min-width: 52px; text-align: right; }
+.hero .meter { flex: 1; background: rgba(255,255,255,.22); } .hero .meter span { background: #fff; }
+.hero .btn { margin-top: 12px; background: #fff; color: var(--green); width: 100%; }
+.hero.ready { background: linear-gradient(140deg, #b98a2f, #d9ad4f); box-shadow: 0 10px 24px rgba(185,138,47,.3); }
+.hero.ready .btn { color: #9a7024; }
 .next-card { background: linear-gradient(135deg, #4a6f53, #6a8f6a); color: #fff; border-radius: 22px; padding: 16px; margin-bottom: 14px; }
 .next-card h3 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 26px; }
 .next-card p { margin: 4px 0 10px; font-size: 13px; opacity: .85; }
@@ -472,19 +508,7 @@ body.sheet-open #toasts .event.login { display: none; }
 .ab-foot { text-align: center; line-height: 1.6; }
 
 /* v5 · city level */
-#stageChip .lvb { min-width: 20px; height: 20px; padding: 0 5px; margin-right: -4px; border-radius: 7px; background: rgba(74,111,83,.13); color: #3d5f45; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
-#stageChip.ready .lvb { background: rgba(255,255,255,.22); color: #fff; }
-.lvl-card { background: linear-gradient(135deg, #eef3f8, #f6f1e6); border-radius: 18px; padding: 12px 14px; margin-bottom: 12px; }
-.lvl-card .lvl-top { display: flex; align-items: center; gap: 12px; }
-.lvl-card .lvl-n { width: 44px; height: 44px; border-radius: 14px; background: #5f97c9; color: #fff; font-size: 19px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none; box-shadow: 0 3px 10px rgba(95,151,201,.35); }
-.lvl-card .mid { flex: 1; min-width: 0; }
-.lvl-card .mid b { font-size: 14px; }
-.lvl-card p { margin: 8px 0 0; font-size: 12px; color: #6f6a60; line-height: 1.4; }
 .mrow.locked .pill.dim { display: inline-flex; align-items: center; gap: 4px; }
-.lvl-card .prog { display: block; margin-top: 6px; }
-.lvl-card .prog > .meter { display: block; width: 100%; margin-bottom: 5px; }
-.lvl-card .prog > span:last-child { font-size: 11.5px; color: #6f6a60; }
-.lvl-card .rw { align-self: flex-start; }
 .card .cost .infl { font-style: normal; font-size: 10px; margin-left: 2px; color: #b4876a; }
 .group .hint { margin: 0 0 8px; font-size: 13px; color: var(--ink2); text-align: center; }
 
@@ -492,7 +516,7 @@ body.sheet-open #toasts .event.login { display: none; }
 #res .coin.plus { position: relative; margin-right: 5px; }
 #res .coin.plus::after { content: "+"; position: absolute; right: -6px; bottom: -5px; width: 11px; height: 11px; border-radius: 50%; background: var(--green); color: #fff;
   font: 800 10px/11px ui-rounded, -apple-system, system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 1.5px #fff; }
-body.founder #stageChip [data-k="stage"]::before { content: "★"; color: #d6a447; margin-right: 3px; font-size: 12px; }
+body.founder #goalCard [data-k="stage"]::before { content: "★"; color: #d6a447; margin-right: 3px; font-size: 12px; }
 .sh-head .goldbtn { gap: 5px; background: #f6ecd2; color: #8a6420; }
 .sh-head .goldbtn .coin { width: 13px; height: 13px; }
 .fpack { position: relative; border-radius: 22px; padding: 16px 16px 14px; margin-bottom: 14px; color: #4a3612;

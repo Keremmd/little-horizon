@@ -22,15 +22,11 @@
     </div>
   </div>
   <div id="row2">
-    <button id="stageChip" class="chip glass" aria-label="Stage">
-      <svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="bg"/><circle cx="18" cy="18" r="15" class="fg" data-k="ring"/></svg>
-      <span data-k="stage">Mezra</span>
-      <b class="lvb" data-k="lvl">1</b>
-    </button>
-    <button id="missionChip" class="chip glass grow" aria-label="Mission">
-      <i data-icon="flag" class="ic"></i>
-      <span class="mtext"><span data-k="mtitle">…</span><span class="mbar"><span data-k="mbar"></span></span></span>
+    <button id="goalCard" class="chip glass grow" aria-label="Goals">
+      <span class="gring"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="bg"/><circle cx="18" cy="18" r="15" class="fg" data-k="ring"/></svg><b data-k="lvl">1</b></span>
+      <span class="gtext"><small><span data-k="stage">Mezra</span></small><span class="gline" data-k="mtitle">…</span><span class="mbar"><span data-k="mbar"></span></span></span>
       <span class="badge" data-k="badge" hidden>0</span>
+      <i data-icon="chev" class="ic gchev"></i>
     </button>
     <button id="gearBtn" class="chip glass sq" aria-label="Settings"><i data-icon="gear" class="ic"></i></button>
   </div>
@@ -50,7 +46,7 @@
 
 <nav id="nav" class="ui">
   <div class="bar glass">
-    <button data-nav="missions"><i data-icon="flag" class="ic"></i><span data-t="missions"></span><em class="dot" data-k="navBadge" hidden></em></button>
+    <button data-nav="album"><i data-icon="book" class="ic"></i><span data-t="album"></span></button>
     <button data-nav="land"><i data-icon="map" class="ic"></i><span data-t="land"></span></button>
     <div class="slot"><i class="ic sp"></i><span data-t="build" class="fablabel"></span></div>
     <button data-nav="economy"><i data-icon="chart" class="ic"></i><span data-t="economy"></span></button>

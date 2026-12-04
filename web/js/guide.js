@@ -27,6 +27,7 @@
       ])) + box(h(N('Building', 'İnşa etmek')) + ul([
         N('Tap the big cube button at the bottom, pick a tab and a building, then tap the map where it should go and confirm.', 'Alttaki büyük küp düğmesine dokun, bir sekme ve yapı seç, haritada yerine dokunup onayla.'),
         N('Roads, paths, rails, bridges, terraform tools and the bulldozer work by dragging your finger. The ✋ button lets you move the map in between.', 'Yol, patika, ray, köprü, arazi araçları ve yıkım aracı parmağını sürükleyerek çizilir. Arada haritayı kaydırmak için ✋ düğmesine bas.'),
+        N('Benches, street lamps and flagpoles stand on the kerb when you put them next to a road.', 'Bank, sokak lambası ve bayrak direği bir yolun yanına konunca kaldırıma yerleşir.'),
         N('Bigger buildings take a while to build. You can speed one up with gold from its panel.', 'Büyük yapılar bir süre inşa edilir. Panelinden altınla hızlandırabilirsin.'),
       ])) + box(h(N('The three basics', 'Üç temel ihtiyaç')) + ul([
         N('<b>Road:</b> homes, shops, industry and services must touch a road, or they do not work.', '<b>Yol:</b> ev, dükkân, sanayi ve hizmet binaları bir yola değmeli, yoksa çalışmaz.'),
@@ -66,10 +67,10 @@
     {
       id: 'grow', e: '🏙️', title: N('Stages, missions and research', 'Aşamalar, görevler ve araştırma'), sub: N('From hamlet to Horizon City', 'Mezradan Ufuk Şehri\'ne'),
       body: () => box(h(N('Stages', 'Aşamalar')) + `<div class="gd-stages">${LH.STAGES.map((s, i) => `<div><b>${i + 1}. ${L(s.name)}</b><small>${s.pop ? fmt(s.pop) + ' ' + t('residents') : L(N('start', 'başlangıç'))}</small></div>`).join('')}</div>` +
-        p(N('To move up, reach the population and finish the required missions of your stage. Then tap the stage chip at the top left. Each stage unlocks new buildings.', 'Bir üst aşamaya geçmek için nüfusa ulaş ve aşamanın zorunlu görevlerini bitir. Sonra sol üstteki aşama çipine dokun. Her aşama yeni yapıların kilidini açar.'))) +
+        p(N('To move up, reach the population and finish the required missions of your stage. The goal card at the top turns green: tap it. Each stage unlocks new buildings.', 'Bir üst aşamaya geçmek için nüfusa ulaş ve aşamanın zorunlu görevlerini bitir. Üstteki hedef kartı yeşile döner: ona dokun. Her aşama yeni yapıların kilidini açar.'))) +
         box(h(N('Missions and rewards', 'Görevler ve ödüller')) + ul([
-          N('<b>Missions:</b> the flag at the top shows the current one. Each gives gold.', '<b>Görevler:</b> üstteki bayrak sıradaki görevi gösterir. Her biri altın kazandırır.'),
-          N('<b>Daily and weekly tasks</b>, <b>achievements</b> and the <b>guide album</b> of every building you have built', '<b>Günlük ve haftalık görevler</b>, <b>başarımlar</b> ve yaptığın her yapının toplandığı <b>Rehber</b>'),
+          N('<b>Goals in one place:</b> the card at the top shows your city level, your stage and the current mission. Tap it for missions, daily tasks and achievements. Each gives gold.', '<b>Hedefler tek yerde:</b> üstteki kart şehir seviyeni, aşamanı ve sıradaki görevi gösterir. Dokununca görevler, günlük görevler ve başarımlar açılır. Her biri altın kazandırır.'),
+          N('The <b>Guide</b> button at the bottom holds the album of every building you have built, neighbourhood sets, badges and memories.', 'Alttaki <b>Rehber</b> düğmesinde yaptığın her yapının albümü, komşuluk setleri, rozetler ve anılar durur.'),
           N('Your town also earns experience and climbs city levels, each with a small lasting bonus.', 'Şehrin deneyim de kazanır ve şehir seviyesi atlar; her seviye küçük ve kalıcı bir bonus verir.'),
         ])) + box(h(N('Research', 'Araştırma')) + p(N(`${name('school')}, ${name('library')}, ${name('university')}, ${name('museum')} and ${name('observatory')} make research points. In Economy → Research pick a project: cheaper upkeep, more power, better exports and much more.`, `${name('school')}, ${name('library')}, ${name('university')}, ${name('museum')} ve ${name('observatory')} araştırma puanı üretir. Ekonomi → Araştırma'dan bir proje seç: daha ucuz bakım, daha çok enerji, daha iyi ihracat ve çok daha fazlası.`))),
     },

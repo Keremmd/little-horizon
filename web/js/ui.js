@@ -33,6 +33,8 @@
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     move: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
     up: '<path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>',
+    chev: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>',
+    book: '<path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h12v-4"/><path d="M9 7.5h6"/>',
     lock: '<rect x="5" y="10.5" width="14" height="10.5" rx="2.6" fill="currentColor" stroke="none"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5A3.5 3.5 0 0 1 16.5 11M12 14v4M8 21h8"/>',
@@ -266,7 +268,7 @@
     if (where === 'daily') { UI.mTab = 'daily'; openSheet('missions'); }
     else if (where === 'goal') { UI.mTab = 'missions'; openSheet('missions'); }
     else if (where === 'economy') { UI.eTab = 'overview'; openSheet('economy'); }
-    else if (where === 'memories') { UI.mTab = 'album'; UI.gTab = 'mem'; openSheet('missions'); }
+    else if (where === 'memories') { UI.gTab = 'mem'; openSheet('album'); }
     else if (UI.sheet) closeSheet(true);
   };
   function eventCard(ev, info) {
@@ -324,15 +326,13 @@
     const bar = (name, use, sup) => k(name).forEach((el) => { el.style.width = Math.min(100, sup ? (use / sup) * 100 : use ? 100 : 0) + '%'; el.classList.toggle('over', use > sup); });
     bar('pwBar', e.pwU || 0, e.pwS || 0);
     bar('waBar', e.waU || 0, e.waS || 0);
-    // stage
+    // goal card: city level (number in an XP ring), stage, current goal
     set('stage', L(LH.STAGES[s.stage].name));
     set('lvl', String(s.lvl || 1));
     const req = G().stageReq();
-    let frac = 1;
-    if (req) frac = Math.min(1, (Math.min(1, req.pop / req.need) + (req.total ? (req.total - req.left) / req.total : 1)) / 2);
-    k('ring').forEach((el) => el.style.strokeDashoffset = String(94.2 * (1 - frac)));
-    $('#stageChip').classList.toggle('ready', !!(req && req.ready));
-    // mission chip
+    const xpFrac = Math.min(1, (s.xp || 0) / Math.max(1, G().levelNeed(s.lvl || 1)));
+    k('ring').forEach((el) => el.style.strokeDashoffset = String(94.2 * (1 - xpFrac)));
+    $('#goalCard').classList.toggle('ready', !!(req && req.ready));
     const m = G().currentMission();
     const un = G().unclaimed();
     if (req && req.ready) { set('mtitle', t('promote', { s: L(req.next.name) })); k('mbar').forEach((el) => (el.style.width = '100%')); }
@@ -343,8 +343,7 @@
     } else { set('mtitle', t('allDone')); k('mbar').forEach((el) => (el.style.width = '100%')); }
     set('badge', String(un));
     k('badge').forEach((el) => (el.hidden = !un));
-    k('navBadge').forEach((el) => (el.hidden = !(un || (req && req.ready))));
-    $('#missionChip').classList.toggle('done', un > 0);
+    $('#goalCard').classList.toggle('done', un > 0);
     if (UI.sheet && UI.sheetLive) UI.sheetLive();
     if (UI.mode === 'place' || UI.mode === 'move') updateBar();
   }
@@ -834,15 +833,6 @@
       ${state ? `<div class="prog">${rw}</div>` : `<div class="prog"><span class="meter amber"><span style="width:${locked ? 0 : pc}%"></span></span><span>${locked ? '—' : `${LH.short(Math.min(a, b))}/${LH.short(b)}`}</span></div><div class="prog">${rw}</div>`}</div>
       ${state === 1 ? `<button class="claim" data-claim="${kind}:${g.id}">${t('claim')}</button>` : ''}</div>`;
   }
-  function levelCard() {
-    const s = S(), l = s.lvl || 1, need = G().levelNeed(l), pk = G().levelPerks(l);
-    const next = (Math.floor(l / 5) + 1) * 5;
-    const perks = [pk.inc > 1 ? t('perkInc', { n: Math.round((pk.inc - 1) * 100) }) : null, pk.happy ? t('perkHap', { n: pk.happy }) : null].filter(Boolean);
-    return `<div class="lvl-card"><div class="lvl-top"><span class="lvl-n">${l}</span><div class="mid"><b>${t('cityLevel')}</b>
-      <div class="prog"><span class="meter blue"><span style="width:${Math.min(100, ((s.xp || 0) / need) * 100)}%"></span></span><span>${t('xpLeft', { n: fmt(Math.max(0, Math.ceil(need - (s.xp || 0)))) })}</span></div></div>
-      <span class="rw">${coin}+${LH.short(G().levelReward(l + 1))}</span></div>
-      <p>${perks.length ? `<b>${t('lvlPerks')}:</b> ${perks.join(' · ')} · ` : ''}${t('perkNext', { n: next })}</p></div>`;
-  }
   function storyCard() {
     const s = S(), ch = G().storyChapter();
     if (!ch) {
@@ -898,27 +888,48 @@
     }
     return h;
   }
+  // the goals hub: one hero card (city level, stage and the next stage), then missions, daily tasks and achievements
+  function heroCard(compact) {
+    const s = S(), l = s.lvl || 1, need = G().levelNeed(l), req = G().stageReq();
+    const xp = Math.min(1, (s.xp || 0) / Math.max(1, need));
+    const pk = G().levelPerks(l), next5 = (Math.floor(l / 5) + 1) * 5;
+    const perks = [pk.inc > 1 ? t('perkInc', { n: Math.round((pk.inc - 1) * 100) }) : null, pk.happy ? t('perkHap', { n: pk.happy }) : null].filter(Boolean);
+    let h = `<div class="hero ${req && req.ready ? 'ready' : ''} ${compact ? 'compact' : ''}">
+      <div class="hero-top">
+        <span class="hring"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="bg"/><circle cx="18" cy="18" r="15" class="fg" style="stroke-dashoffset:${(94.2 * (1 - xp)).toFixed(1)}"/></svg><b>${l}</b></span>
+        <div class="hmid"><small>${t('cityLevel')} ${l}</small><h3>${L(LH.STAGES[s.stage].name)}</h3>
+          <span class="hxp">${t('xpLeft', { n: fmt(Math.max(0, Math.ceil(need - (s.xp || 0)))) })} · ${coin}+${LH.short(G().levelReward(l + 1))}</span></div>
+      </div>
+      ${compact ? '' : `<p class="hperk">${perks.length ? `<b>${t('lvlPerks')}:</b> ${perks.join(' · ')} · ` : ''}${t('perkNext', { n: next5 })}</p>`}`;
+    if (req && (!compact || req.ready)) {
+      const keyDone = req.total - req.left;
+      h += `<div class="hero-next"><div class="hn-head"><b>${t('stageNext', { s: L(req.next.name) })}</b><span>${req.ready ? t('ready') : t('reqsLeft', { n: req.left })}</span></div>
+        <div class="rowm"><span class="rk">${t('popNeeded')}</span><span class="meter"><span style="width:${Math.min(100, (req.pop / req.need) * 100)}%"></span></span><span class="rv">${LH.short(req.pop)}/${LH.short(req.need)}</span></div>
+        <div class="rowm"><span class="rk">${t('keyMissions')}</span><span class="meter"><span style="width:${req.total ? (keyDone / req.total) * 100 : 100}%"></span></span><span class="rv">${keyDone}/${req.total}</span></div>
+        ${req.ready ? `<button class="btn" data-promote>${ic('star')}${t('promote', { s: L(req.next.name) })}</button>` : ''}</div>`;
+    }
+    return h + '</div>';
+  }
+  function goalCounts() {
+    const s = S(), dd = s.daily;
+    return {
+      ach: Object.values(s.ach).filter((v) => v === 1).length,
+      missions: Object.values(s.missions).filter((v) => v === 1).length + (G().storyReady() ? 1 : 0),
+      daily: dd ? dd.tasks.concat(dd.wtasks).filter((tk) => !tk.done && G().taskProgress(tk)[0] >= tk.n).length + (dd.login ? 1 : 0) : 0,
+    };
+  }
   RENDERERS.missions = function (body) {
     const s = S();
+    if (!['missions', 'daily', 'ach'].includes(UI.mTab)) UI.mTab = 'missions';
     if (UI.mStage == null || UI.mStage > s.stage + 1) UI.mStage = s.stage;
-    const unA = Object.values(s.ach).filter((v) => v === 1).length;
-    const unM = Object.values(s.missions).filter((v) => v === 1).length + (G().storyReady() ? 1 : 0);
-    const dd = s.daily;
-    const unD = dd ? dd.tasks.concat(dd.wtasks).filter((tk) => !tk.done && G().taskProgress(tk)[0] >= tk.n).length + (dd.login ? 1 : 0) : 0;
-    const tabs = [['missions', t('missions'), unM], ['daily', t('daily'), unD], ['ach', t('achievements'), unA], ['album', t('album'), 0]];
-    const head = { missions: t('missions'), daily: t('daily'), ach: t('achievements'), album: t('album') }[UI.mTab] || t('missions');
-    let html = `<div class="sh-head"><h2>${head}</h2><button class="xbtn" data-x>${ic('close')}</button></div>
-      <div class="seg four">${tabs.map(([id, n, c]) => `<button data-tab="${id}" class="${UI.mTab === id ? 'on' : ''}">${n}${c ? ` <span class="badge">${c}</span>` : ''}</button>`).join('')}</div>`;
+    const n = goalCounts();
+    const tabs = [['missions', t('missions'), n.missions], ['daily', t('daily'), n.daily], ['ach', t('achievements'), n.ach]];
+    let html = `<div class="sh-head"><h2>${t('missions')}</h2><button class="xbtn" data-x>${ic('close')}</button></div>
+      ${heroCard(UI.mTab !== 'missions')}
+      <div class="seg">${tabs.map(([id, nm, c]) => `<button data-tab="${id}" class="${UI.mTab === id ? 'on' : ''}">${nm}${c ? ` <span class="badge">${c}</span>` : ''}</button>`).join('')}</div>`;
     if (UI.mTab === 'missions') {
-      html += levelCard() + storyCard() + requestsBlock();
+      html += storyCard() + requestsBlock();
       html += `<div class="stages">${LH.STAGES.map((st, i) => `<button data-st="${i}" class="${UI.mStage === i ? 'on' : ''} ${s.stage === i ? 'cur' : ''}">${i > s.stage ? ic('lock') : i < s.stage ? ic('check') : ''}${L(st.name)}</button>`).join('')}</div>`;
-      const req = G().stageReq();
-      if (UI.mStage === s.stage && req) {
-        html += `<div class="next-card"><h3>${t('stageNext', { s: L(req.next.name) })}</h3><p>${req.ready ? t('ready') : t('reqsLeft', { n: req.left })}</p>
-          <div class="rowm"><span style="width:84px">${t('popNeeded')}</span><span class="meter"><span style="width:${Math.min(100, (req.pop / req.need) * 100)}%"></span></span><span>${LH.short(req.pop)}/${LH.short(req.need)}</span></div>
-          <div class="rowm"><span style="width:84px">${t('keyMissions')}</span><span class="meter"><span style="width:${req.total ? ((req.total - req.left) / req.total) * 100 : 100}%"></span></span><span>${req.total - req.left}/${req.total}</span></div>
-          ${req.ready ? `<button class="btn" data-promote>${ic('star')}${t('promote', { s: L(req.next.name) })}</button>` : ''}</div>`;
-      }
       const locked = UI.mStage > s.stage;
       const list = LH.MISSIONS.filter((m) => m.stage === UI.mStage);
       list.sort((a, b) => ((s.missions[b.id] === 1) - (s.missions[a.id] === 1)) || (!!s.missions[a.id] - !!s.missions[b.id]) || (b.req - a.req));
@@ -926,9 +937,6 @@
       html += `<div class="group">${list.map((m) => mrow(m, 'm', locked)).join('')}</div>`;
     } else if (UI.mTab === 'daily') {
       html += dailyTab();
-    } else if (UI.mTab === 'album') {
-      html += `<div class="seg">${[['col', t('collection')], ['sets', t('sets')], ['badge', t('badges')], ['mem', t('memories')]].map(([id, n]) => `<button data-gtab="${id}" class="${UI.gTab === id ? 'on' : ''}">${n}</button>`).join('')}</div>`;
-      html += UI.gTab === 'sets' ? setsTab() : UI.gTab === 'mem' ? memoriesTab() : UI.gTab === 'badge' && LH.life ? LH.life.badgesTab() : albumTab();
     } else {
       const list = LH.ACHIEVEMENTS.slice().sort((a, b) => ((s.ach[b.id] === 1) - (s.ach[a.id] === 1)) || (!!s.ach[a.id] - !!s.ach[b.id]));
       const done = Object.keys(s.ach).length;
@@ -936,6 +944,19 @@
       html += `<div class="group">${list.map((a) => mrow(a, 'ach')).join('')}</div>`;
     }
     body.innerHTML = html;
+    wireGoals(body);
+    let k = 0;
+    UI.sheetLive = () => { if (++k % 4 === 0) rerender(); };
+  };
+  // the guide album (collection, sets, badges, memories) has its own button in the bottom bar
+  RENDERERS.album = function (body) {
+    body.innerHTML = `<div class="sh-head"><h2>${t('album')}</h2><button class="xbtn" data-x>${ic('close')}</button></div>
+      <div class="seg">${[['col', t('collection')], ['sets', t('sets')], ['badge', t('badges')], ['mem', t('memories')]].map(([id, n]) => `<button data-gtab="${id}" class="${UI.gTab === id ? 'on' : ''}">${n}</button>`).join('')}</div>
+      ${UI.gTab === 'sets' ? setsTab() : UI.gTab === 'mem' ? memoriesTab() : UI.gTab === 'badge' && LH.life ? LH.life.badgesTab() : albumTab()}`;
+    wireGoals(body);
+  };
+  function wireGoals(body) {
+    const s = S();
     body.querySelector('[data-x]').onclick = () => closeSheet();
     const got = (g) => { sfx('coin'); haptic('medium'); toast(`${coin} +${fmt(g)}`, 'good', 1600); refreshHUD(); rerender(); };
     body.onclick = (e) => {
@@ -971,9 +992,7 @@
       }
       if (e.target.closest('[data-promote]')) promote();
     };
-    let n = 0;
-    UI.sheetLive = UI.mTab === 'album' ? null : () => { if (++n % 4 === 0) rerender(); };
-  };
+  }
   function promote() {
     const unlocked = G().promote();
     if (!unlocked) return;
@@ -1515,8 +1534,13 @@
     $('#sheetBody').addEventListener('click', (e) => { if (e.target.closest('[data-shop]')) { sfx('tap'); openSheet('store'); } });
     $('#sheetBody').addEventListener('scroll', () => { UI.sheetScrollT = performance.now(); }, { passive: true });
     document.body.classList.toggle('founder', !!(LH.iap && LH.iap.isFounder()));
-    $('#stageChip').onclick = () => { const r = G().stageReq(); if (r && r.ready) promote(); else { UI.mTab = 'missions'; UI.mStage = S().stage; openSheet('missions'); } };
-    $('#missionChip').onclick = () => { UI.mTab = 'missions'; UI.mStage = S().stage; openSheet('missions'); };
+    // one place for goals: the card opens the hub (or moves up a stage when that is ready)
+    $('#goalCard').onclick = () => {
+      if (LH.audio) LH.audio.unlock();
+      const r = G().stageReq(); if (r && r.ready) { promote(); return; }
+      if (UI.sheet === 'missions') { closeSheet(); return; }
+      haptic('light'); if (UI.mTab === 'album') UI.mTab = 'missions'; UI.mStage = S().stage; openSheet('missions');
+    };
     $('#clockChip').onclick = () => {
       const s = S();
       if (s.paused) { s.paused = false; s.speed = 1; }
