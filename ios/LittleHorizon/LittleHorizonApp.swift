@@ -6,8 +6,9 @@ struct LittleHorizonApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        // Ambient: mixes with the player's own music and respects the silent switch.
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+        // Playback: the game is heard even with the silent switch on (the volume sliders in Settings turn it down),
+        // and mixWithOthers keeps the player's own music playing underneath.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
     }
 
@@ -21,6 +22,7 @@ struct LittleHorizonApp: App {
                 .onOpenURL { url in GameBridge.shared.open(url) }
         }
         .onChange(of: scenePhase) { phase in
+            if phase == .active { try? AVAudioSession.sharedInstance().setActive(true) } // after a call or Siri
             if phase != .active {
                 GameBridge.shared.flushSave()
                 // let the save land, then refresh the home-screen widget

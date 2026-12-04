@@ -30,12 +30,25 @@
     nextBar = ac.currentTime + 0.3;
     schedTimer = setInterval(schedule, 200);
   }
+  // iOS: play through the silent switch like the app does (Safari 16.4+ / WKWebView), and wake the
+  // context inside a real gesture (touchend / click). After a call or the app going to the background
+  // WebKit leaves the context 'interrupted', not 'suspended', so anything but 'running' is resumed.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
+  let hidden = false;
+  const wake = () => { if (ac && !hidden && ac.state !== 'running' && ac.state !== 'closed') { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } };
   A.unlock = function () {
+    const first = !ac;
     init();
-    if (ac && ac.state === 'suspended') ac.resume();
+    if (!ac) return;
+    if (first) { // a silent one-sample buffer started inside the gesture unlocks output on older iOS
+      try { const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); } catch (e) { /* ignore */ }
+    }
+    wake();
   };
-  A.suspend = function () { if (ac && ac.state === 'running') ac.suspend(); };
-  A.resume = function () { if (ac && ac.state === 'suspended') ac.resume(); };
+  A.suspend = function () { hidden = true; if (ac && ac.state === 'running') ac.suspend(); };
+  A.resume = function () { hidden = false; wake(); };
+  A.state = () => (ac ? ac.state : 'none');
+  for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, () => A.unlock(), { capture: true, passive: true });
   A.setMusic = function (v) { musicVol = v; if (musicG) { musicG.gain.setTargetAtTime(v * 0.5, ac.currentTime, 0.2); ambG.gain.setTargetAtTime(v * 0.35, ac.currentTime, 0.2); } };
   A.setSfx = function (v) { sfxVol = v; if (sfxG) sfxG.gain.setTargetAtTime(v * 0.6, ac.currentTime, 0.05); };
 
