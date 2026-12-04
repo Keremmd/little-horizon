@@ -34,9 +34,13 @@
 </header>
 
 <div id="side" class="ui">
-  <button id="clockChip" class="chip glass" aria-label="Speed">
-    <span class="sea" data-k="season">🌸</span><i data-k="sunIc" class="ic sun" data-icon="sun"></i><span data-k="clock">08:00</span><span class="spd" data-k="speed">1×</span>
-  </button>
+  <div class="side-row">
+    <button id="newsBtn" class="chip glass sq" aria-label="Newspaper" hidden>📰<em class="dot"></em></button>
+    <button id="wxChip" class="chip glass sq" aria-label="Weather forecast"><span data-k="wxE">☀️</span></button>
+    <button id="clockChip" class="chip glass" aria-label="Speed">
+      <span class="sea" data-k="season">🌸</span><i data-k="sunIc" class="ic sun" data-icon="sun"></i><span data-k="clock">08:00</span><span class="spd" data-k="speed">1×</span>
+    </button>
+  </div>
   <div id="zoom" class="glass">
   <button data-z="in" aria-label="Zoom in"><i data-icon="plus" class="ic"></i></button>
   <button data-z="out" aria-label="Zoom out"><i data-icon="minus" class="ic"></i></button>
@@ -121,6 +125,8 @@
 <script src="js/city2.js"></script>
 <script src="js/roads.js"></script>
 <script src="js/places.js"></script>
+<script src="js/news.js"></script>
+<script src="js/trade.js"></script>
 <script src="js/guide.js"></script>
 <script src="js/main.js"></script>
 </body>

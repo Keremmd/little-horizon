@@ -1466,7 +1466,7 @@
       const bike = !cat && st.pop > 20 && !env.rain && SNOW < 0.3 && Math.random() < 0.22;
       walkers.push({ x: r.x, y: r.y, d: Math.floor(Math.random() * 4), p: Math.random(), sp: cat ? 0.1 : bike ? 0.4 + Math.random() * 0.15 : 0.16 + Math.random() * 0.12, side: bike ? (Math.random() < 0.5 ? 0.3 : -0.3) : Math.random() < 0.5 ? 0.36 : -0.36, c: cat ? ['#e0a35c', '#6b6660', '#f1efe6'][Math.floor(Math.random() * 3)] : CAR_COLS[Math.floor(Math.random() * CAR_COLS.length)], cat, bike });
     }
-    if (walkers.length > targetW + 3) walkers.pop();
+    if (walkers.length > targetW + 3) { const j = walkers[walkers.length - 1] === R.follow ? walkers.length - 2 : walkers.length - 1; if (j >= 0) walkers.splice(j, 1); }
     for (let i = walkers.length - 1; i >= 0; i--) {
       const w = walkers[i];
       w.p += w.sp * sp;
@@ -1475,12 +1475,24 @@
         if (walkAt(nx, ny)) { w.x = nx; w.y = ny; w.p -= 1; }
         else w.p = 0;
         const opts = [0, 1, 2, 3].filter((k) => walkAt(w.x + DIRS[k][0], w.y + DIRS[k][1]));
-        if (!opts.length) { walkers.splice(i, 1); continue; }
+        if (!opts.length) { walkers.splice(i, 1); if (w === R.follow) lostFollow(); continue; }
         if (!opts.includes(w.d) || Math.random() < 0.3) w.d = opts[Math.floor(Math.random() * opts.length)];
       }
-      if (!walkAt(w.x, w.y)) walkers.splice(i, 1);
+      if (!walkAt(w.x, w.y)) { walkers.splice(i, 1); if (w === R.follow) lostFollow(); }
     }
+    // the camera glides after a followed citizen
+    if (R.follow) { const [u, v] = walkerPos(R.follow); const [x, y] = P(u, v, 0); const k = Math.min(1, dt * 4); cam.x += (x - cam.x) * k; cam.y += (y - cam.y) * k; }
   }
+  // following one citizen (news.js): pick the person nearest a tap, track them, tell the UI when they are gone
+  R.follow = null;
+  function lostFollow() { R.follow = null; if (R.onFollowLost) R.onFollowLost(); }
+  R.walkerAt = function (sx, sy) {
+    if (cam.z < 0.7) return null;
+    let best = null, bd = 22;
+    for (const w of walkers) { if (w.cat) continue; const [u, v] = walkerPos(w); const [x, y] = R.tileToScreen(u, v, 4); const d = Math.hypot(x - sx, y - sy); if (d < bd) { bd = d; best = w; } }
+    return best;
+  };
+  R.followTile = () => (R.follow ? walkerPos(R.follow) : null);
   // ---------- trains: back and forth between two stations joined by rail ----------
   const trains = new Map();
   let railNet = null, railTick = 0;
@@ -2036,6 +2048,26 @@
     }
     ctx.restore();
   }
+  // beautiful street names, along the street when zoomed in
+  function drawStreetLabels() {
+    if (!R.streetLabels || R.menuMode || cam.z < 0.8) return;
+    const list = R.streetLabels();
+    if (!list.length) return;
+    ctx.save();
+    for (const d of list) {
+      const [x, y] = P(d.u, d.v, 0);
+      if (x < VR.wl - 160 || x > VR.wr + 160 || y < VR.wt - 80 || y > VR.wb + 80) continue;
+      const s = (1 / cam.z) * 0.9;
+      ctx.save(); ctx.translate(x, y - 6 / cam.z); ctx.scale(s, s);
+      ctx.font = '700 11.5px ui-rounded, -apple-system, system-ui, sans-serif';
+      const w = ctx.measureText(d.name).width + 22;
+      ctx.fillStyle = env.night > 0.5 ? 'rgba(52,66,58,0.9)' : 'rgba(250,247,238,0.94)'; roundRect(-w / 2, -11, w, 21, 10.5); ctx.fill();
+      ctx.strokeStyle = 'rgba(74,111,83,0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.fillStyle = env.night > 0.5 ? '#f3e7c9' : '#3f6a4b'; ctx.fillText('✿ ' + d.name, 0, 3.5);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
   function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
   function drawHeat() {
@@ -2278,6 +2310,12 @@
         drawFire(o.f);
       } else if (o.k === 7) {
         const [x, y] = P(o.u, o.v, o.lift || 0);
+        if (o.w === R.follow) {
+          const pu = 1 + Math.sin(T * 5) * 0.12;
+          ctx.fillStyle = 'rgba(243,213,138,0.35)'; ctx.beginPath(); ctx.ellipse(x, y, 6 * pu, 3 * pu, 0, 0, 7); ctx.fill();
+          ctx.strokeStyle = 'rgba(214,164,71,0.95)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.ellipse(x, y, 6 * pu, 3 * pu, 0, 0, 7); ctx.stroke();
+          ctx.fillStyle = '#d6a447'; ctx.beginPath(); ctx.moveTo(x, y - 9.5); ctx.lineTo(x - 2.2, y - 13); ctx.lineTo(x + 2.2, y - 13); ctx.closePath(); ctx.fill();
+        }
         if (o.w.cat) {
           ctx.fillStyle = C(o.w.c); ctx.beginPath(); ctx.ellipse(x, y - 1.6, 2.4, 1.3, 0, 0, 7); ctx.fill();
           ctx.beginPath(); ctx.arc(x + 2.2, y - 2.6, 1.1, 0, 7); ctx.fill();
@@ -2377,6 +2415,7 @@
       for (const c of clouds) { ctx.fillStyle = `rgba(255,255,255,${Math.min(0.35, a) * (1 - env.night * 0.6)})`; ctx.beginPath(); ctx.ellipse(c.x, c.y, c.r, c.r * 0.45, 0, 0, 7); ctx.ellipse(c.x + c.r * 0.5, c.y - c.r * 0.15, c.r * 0.6, c.r * 0.35, 0, 0, 7); ctx.fill(); }
     }
     if (!R.menuMode) drawTags(tags);
+    drawStreetLabels();
     drawDistricts();
     // floaters
     for (let i = floaters.length - 1; i >= 0; i--) {

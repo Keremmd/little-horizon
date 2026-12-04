@@ -123,6 +123,25 @@
       ])),
     },
     {
+      id: 'daily', e: '📰', title: N('News, streets and trade', 'Gazete, sokaklar ve ticaret'), sub: N('Forecast, newspaper, citizens, orders, beautiful streets, a new continent', 'Hava tahmini, gazete, vatandaşlar, siparişler, güzel sokaklar, yeni kıta'),
+      body: () => box(h(N('Every day', 'Her gün')) + ul([
+        N('<b>Forecast:</b> tap the weather icon next to the clock to see today, tomorrow and the day after. Plan festivals and beaches around the rain.', '<b>Hava tahmini:</b> saatin yanındaki hava simgesine dokun; bugün, yarın ve öbür günü gör. Festivalleri ve plajları yağmura göre planla.'),
+        N('<b>Ufuk Gazette:</b> every morning a newspaper about yesterday comes out. A 📰 button appears when a new issue is waiting; older issues are in Guide → Gazette.', '<b>Ufuk Gazetesi:</b> her sabah dünü anlatan bir gazete çıkar. Yeni sayı gelince 📰 düğmesi belirir; eski sayılar Rehber → Gazete\'de durur.'),
+        N('<b>Follow a citizen:</b> zoom in and tap someone walking. A card shows their name, job and what they are doing. Drag the map or tap Let go to stop.', '<b>Vatandaş takibi:</b> yakınlaş ve yürüyen birine dokun. Kartta adı, mesleği ve ne yaptığı görünür. Bırakmak için haritayı kaydır ya da Bırak\'a dokun.'),
+      ])) + box(h(N('Beautiful streets', 'Güzel sokaklar')) + p(N('A straight road of 5 tiles or more becomes a named street when its sides have:', 'En az 5 karelik düz bir yol, kenarlarında şunlar olunca adı olan bir sokağa dönüşür:')) + ul([
+        N('a street lamp for every 5 tiles and at least one bench,', 'her 5 kareye bir sokak lambası ve en az bir bank,'),
+        N('greenery along it (trees, flowers, parks or an avenue),', 'boyunca yeşillik (ağaç, çiçek, park ya da ağaçlı bulvar),'),
+        N('and no polluting industry next to it.', 've yanında kirleten sanayi olmaması.'),
+      ]) + p(N('Each street adds happiness and tourists. Tap a road to see what it is missing.', 'Her sokak mutluluk ve turist getirir. Neyin eksik olduğunu görmek için yola dokun.'))) +
+        box(h(N('Orders from neighbours', 'Komşu siparişleri')) + p(N('Once your chains make goods, neighbour cities send orders in the morning (Economy → Production). Accept up to two at a time; your production fills them on its own. Every order delivered pays a bonus, and the third one brings the Friendship Gate.', 'Zincirlerin mal üretince komşu şehirler sabahları sipariş gönderir (Ekonomi → Üretim). Aynı anda en fazla iki sipariş kabul edebilirsin; üretimin onları kendiliğinden doldurur. Her teslim bonus kazandırır, üçüncüsü Dostluk Kapısı\'nı getirir.'))) +
+        box(h(N('A new continent', 'Yeni kıta')) + p(N('At the last stage the Goals card offers a voyage. Your city stays in your saves and you start a new one on a fresh map. Each voyage adds +5% income in every city and +1,000 starting gold (up to 5 voyages), and unlocks the Founder\'s Monument.', 'Son aşamada Görevler kartı bir sefer önerir. Şehrin kayıtlarda kalır, yeni bir haritada yeni bir şehir kurarsın. Her sefer bütün şehirlerde +%5 gelir ve +1.000 başlangıç altını ekler (en fazla 5 sefer) ve Kurucu Anıtı\'nı açar.'))) +
+        box(h(N('Guide extras', 'Rehber ekleri')) + ul([
+          N('Discovery rewards: gold at 10, 25, 50, 100 and 150 buildings discovered.', 'Keşif ödülleri: 10, 25, 50, 100 ve 150 yapı keşfedince altın.'),
+          N('Tap a discovered building for its card, levels and a Show on map button.', 'Keşfettiğin bir yapıya dokun; kartını, seviyelerini ve Haritada göster düğmesini gör.'),
+          N('Records keeps your best population, gold, income and happiness, and the day you reached them.', 'Rekorlar en yüksek nüfusu, altını, geliri ve mutluluğu, ulaştığın günle birlikte tutar.'),
+        ])),
+    },
+    {
       id: 'manage', e: '🏛️', title: N('Running the town', 'Şehri yönetmek'), sub: N('Land, sets, policies, neighbourhoods, paint', 'Arazi, setler, kararlar, mahalleler, boya'),
       body: () => {
         const sets = (LH.SETS || []).map((s) => `<li>${s.e} <b>${L(s.name)}</b>: ${s.g.map((g) => g.map(name).join(' / ')).join(' + ')} · <small>${L(s.desc)}</small></li>`).join('');

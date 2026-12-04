@@ -165,7 +165,7 @@
       case 'jSet': return t('jSet', { s: name(LH.SETS, p) });
       case 'jScenario': return t('jScenario', { s: name(LH.SCENARIOS, p) });
       case 'jBadge': return p && LH.BADGES && LH.BADGES.some((q) => q.id === p) ? t('jBadgeN', { b: name(LH.BADGES, p) }) : t('jBadge');
-      default: return t(j.k);
+      default: return UI.journalFmt[j.k] ? UI.journalFmt[j.k](p) : t(j.k);
     }
   }
   function memoriesTab() {
@@ -202,7 +202,7 @@
   }
 
   const UI = (LH.ui = { mode: 'idle', def: null, cat: 'homes', sheet: null, moving: null });
-  UI.kit = { ic, coin, sfx, haptic, hydrateIcons };
+  UI.kit = { ic, coin, sfx, haptic, hydrateIcons, avatar: (w, z) => avatar(w, z), journalText: (j) => journalText(j), esc: (x) => esc(x) };
 
   // ---------- static text --------------------------------------------------------
   function applyText() {
@@ -359,12 +359,18 @@
     const nightNow = h >= 20 || h < 6;
     k('sunIc').forEach((el) => { const want = nightNow ? 'moon' : 'sun'; if (el.dataset.cur !== want) { el.dataset.cur = want; el.innerHTML = icon(want); el.classList.toggle('moon', nightNow); } });
     set('speed', s.paused ? '❚❚' : s.speed + '×');
-    const wx = G().weather();
-    set('season', SEASON_E[s.season || 0] + (wx.grey || wx.fog ? wx.e : ''));
+    set('season', SEASON_E[s.season || 0]);
     k('speed').forEach((el) => el.classList.toggle('paused', !!s.paused));
     if (LH.audio) LH.audio.setEnv(nightNow, s.fx && s.fx.rain);
     $('#coach').hidden = !(s.tutorial === 0 && UI.mode === 'idle' && !UI.sheet && !document.body.classList.contains('menu'));
+    for (const f of UI.frameHooks) f(s);
   };
+  UI.frameHooks = []; // run four times a second with the clock (news.js: weather chip, newspaper button)
+  UI.tapHooks = []; // (sx, sy, tx, ty) => true when a map tap was handled (news.js: follow a citizen)
+  UI.goalClicks = []; // (e) => true when a click in the goals or Guide sheets was handled
+  UI.albumTabs = []; // extra Guide tabs: { id, name, html() }
+  UI.journalFmt = {}; // journal key => (p) => text, for entries with parameters (trade.js: orders, streets)
+  UI.econClicks = []; // (e) => true when a click in the Production tab was handled (trade.js: orders)
 
   // ---------- sheet system ------------------------------------------------------------
   function openSheet(kind, arg) {
@@ -645,6 +651,7 @@
       return;
     }
     if (UI.mode === 'idle') {
+      for (const f of UI.tapHooks) if (f(sx, sy, x, y)) return;
       if (R().starAt && R().starAt(sx, sy)) { makeWish(sx, sy); return; }
       const fd = (R().findAt && R().findAt(sx, sy)) || (G().findAtTile && G().findAtTile(x, y));
       if (fd) { collectFind(fd); return; }
@@ -879,11 +886,12 @@
     const list = LH.DEF_LIST.filter((d) => !d.tool && !d.unlockHidden);
     const have = list.filter((d) => s.album.has(d.id)).length;
     let h = `<div class="kpi one"><div><small>${t('album')}</small><b>${t('albumProgress', { n: have, m: list.length })}</b><span class="meter"><span style="width:${(have / list.length) * 100}%"></span></span></div></div>`;
+    if (UI.albumTop) h += UI.albumTop(have, list.length);
     for (const c of LH.CATS) {
       const ds = list.filter((d) => (d.tab || d.cat) === c.id);
       if (!ds.length) continue;
       h += `<h3 class="alb-h"><span class="d" style="background:${c.dot}"></span>${L(c.name)}<small>${ds.filter((d) => s.album.has(d.id)).length}/${ds.length}</small></h3><div class="album">`;
-      h += ds.map((d) => { const k = s.album.has(d.id); return `<div class="alb ${k ? '' : 'unk'}" ${k ? `data-alb="${d.id}"` : ''}><img alt="" src="${R().thumb(d.id, k ? d.lv.length - 1 : 0)}"><span>${k ? L(d.name) : '?'}</span></div>`; }).join('');
+      h += ds.map((d) => { const k = s.album.has(d.id); return `<div class="alb ${k ? '' : 'unk'}" ${k ? `data-alb="${d.id}"` : `data-unk="${d.id}"`}><img alt="" src="${R().thumb(d.id, k ? d.lv.length - 1 : 0)}"><span>${k ? L(d.name) : '?'}</span></div>`; }).join('');
       h += '</div>';
     }
     return h;
@@ -907,7 +915,7 @@
         <div class="rowm"><span class="rk">${t('popNeeded')}</span><span class="meter"><span style="width:${Math.min(100, (req.pop / req.need) * 100)}%"></span></span><span class="rv">${LH.short(req.pop)}/${LH.short(req.need)}</span></div>
         <div class="rowm"><span class="rk">${t('keyMissions')}</span><span class="meter"><span style="width:${req.total ? (keyDone / req.total) * 100 : 100}%"></span></span><span class="rv">${keyDone}/${req.total}</span></div>
         ${req.ready ? `<button class="btn" data-promote>${ic('star')}${t('promote', { s: L(req.next.name) })}</button>` : ''}</div>`;
-    }
+    } else if (UI.heroFinal && !compact) h += UI.heroFinal();
     return h + '</div>';
   }
   function goalCounts() {
@@ -950,10 +958,14 @@
   };
   // the guide album (collection, sets, badges, memories) has its own button in the bottom bar
   RENDERERS.album = function (body) {
+    const tabs = [['col', t('collection')], ['sets', t('sets')], ['badge', t('badges')], ['mem', t('memories')]].concat(UI.albumTabs.map((x) => [x.id, x.name()]));
+    if (!tabs.some(([id]) => id === UI.gTab)) UI.gTab = 'col';
+    const ex = UI.albumTabs.find((x) => x.id === UI.gTab);
     body.innerHTML = `<div class="sh-head"><h2>${t('album')}</h2><button class="xbtn" data-x>${ic('close')}</button></div>
-      <div class="seg">${[['col', t('collection')], ['sets', t('sets')], ['badge', t('badges')], ['mem', t('memories')]].map(([id, n]) => `<button data-gtab="${id}" class="${UI.gTab === id ? 'on' : ''}">${n}</button>`).join('')}</div>
-      ${UI.gTab === 'sets' ? setsTab() : UI.gTab === 'mem' ? memoriesTab() : UI.gTab === 'badge' && LH.life ? LH.life.badgesTab() : albumTab()}`;
+      <div class="gtabs">${tabs.map(([id, n]) => `<button data-gtab="${id}" class="${UI.gTab === id ? 'on' : ''}">${n}</button>`).join('')}</div>
+      ${ex ? ex.html() : UI.gTab === 'sets' ? setsTab() : UI.gTab === 'mem' ? memoriesTab() : UI.gTab === 'badge' && LH.life ? LH.life.badgesTab() : albumTab()}`;
     wireGoals(body);
+    const on = body.querySelector('.gtabs .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
   };
   function wireGoals(body) {
     const s = S();
@@ -976,8 +988,11 @@
         if (h) { closeSheet(true); R().selected = h; R().cam.z = Math.max(R().cam.z, 1); R().centerOn(h.x + 0.5, h.y + 2.5); sfx('select'); }
         return;
       }
+      for (const f of UI.goalClicks) if (f(e)) return;
       const al = e.target.closest('[data-alb]');
-      if (al) { const d = LH.DEFS[al.dataset.alb]; sfx('tap'); toast(`${L(d.name)} · ${L(d.desc)}`, '', 2600); return; }
+      if (al) { const d = LH.DEFS[al.dataset.alb]; sfx('tap'); if (UI.albumCard) UI.albumCard(d.id); else toast(`${L(d.name)} · ${L(d.desc)}`, '', 2600); return; }
+      const un = e.target.closest('[data-unk]');
+      if (un) { const d = LH.DEFS[un.dataset.unk]; sfx('tap'); toast(`${ic('lock')} ${t('albumUnk', { s: L(LH.STAGES[Math.min(LH.STAGES.length - 1, d.stage || 0)].name) })}`, '', 2600); return; }
       const cl = e.target.closest('[data-claim]');
       if (cl) {
         const [kind, id] = cl.dataset.claim.split(':');
@@ -1021,6 +1036,7 @@
         <div><small>${t('tourists')}</small><b>${fmt(e.tourists || 0)}</b><span class="meter"><span style="width:${Math.min(100, (e.tourists || 0) / 3)}%"></span></span></div>
         <div><small>${t('beds')}</small><b>${fmt(Math.min(e.tourists || 0, e.beds || 0))} / ${fmt(e.beds || 0)}</b><span class="meter blue"><span style="width:${Math.min(100, ((e.tourists || 0) / Math.max(1, e.beds || 0)) * 100)}%"></span></span></div></div>
       <div class="group"><h3>${t('tourists')} · ${SEASON_E[s.season || 0]} ${L(se.name)} ×${se.tour}</h3>${row(t('attraction'), fmt(e.attraction || 0))}${row(t('tourIncome'), '+' + fmt(e.tourInc || 0) + ' ' + t('perMin'), 'pos')}</div>
+      ${UI.prodExtra ? UI.prodExtra() : ''}
       <div class="group"><h3>${t('chains')}</h3>
         <div class="status ${e.port ? 'ok' : 'warn'}" style="margin:6px 0 4px">${ic(e.port ? 'check' : 'info')}${t(e.port ? 'withPort' : 'noPort')}</div>
         ${marketBoard()}
@@ -1059,7 +1075,8 @@
         const tb = ev.target.closest('[data-etab]');
         if (tb) { UI.eTab = tb.dataset.etab; sfx('tap'); rerender(); return; }
         const tc = ev.target.closest('[data-tech]');
-        if (tc) { G().startResearch(tc.dataset.tech); sfx('select'); haptic('light'); rerender(); }
+        if (tc) { G().startResearch(tc.dataset.tech); sfx('select'); haptic('light'); rerender(); return; }
+        for (const f of UI.econClicks) if (f(ev)) return;
       };
       let n = 0;
       UI.sheetLive = () => { if (++n % 5 === 0) rerender(); };

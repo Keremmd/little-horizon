@@ -55,6 +55,7 @@
     if (!gesture.moved && !far) return;
     gesture.moved = true;
     if (gesture.kind === 'pan') {
+      if (R.follow && R.stopFollow) R.stopFollow(); // dragging the map lets the followed citizen go
       R.pan(dx, dy);
       const now = performance.now(), dt = Math.max(1, now - lastMove);
       vel.x = vel.x * 0.5 + (dx / dt) * 16 * 0.5; vel.y = vel.y * 0.5 + (dy / dt) * 16 * 0.5;

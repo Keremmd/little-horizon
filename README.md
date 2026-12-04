@@ -65,7 +65,14 @@ There are no timers to chase and no ads, and the game never needs the internet.
 - Neighbourhoods: give your territories names; each neighbourhood shows its residents, happiness and jobs, and its name floats over the map.
 - Two-way events where every choice has a price: hire a guide, risk the storm, sell the catch or throw a fish fest.
 - Voyages: boats sail from your pier to three faraway islands in real time and bring back gold and souvenir decorations.
-- 12 city badges, flown as flags in front of the city hall.
+- 14 city badges, flown as flags in front of the city hall.
+- A 3-day weather forecast next to the clock.
+- Ufuk Gazetesi (Horizon Gazette): every morning a small newspaper about yesterday, with an archive in the Guide.
+- Follow a citizen: tap someone walking to see their name, job and what they are doing.
+- Orders from neighbour cities: accept a batch of goods, let your chains fill it before the deadline and earn a bonus (the third one brings the Friendship Gate).
+- Beautiful streets: a straight road with lamps, a bench and greenery on its sides gets a name, more happiness and tourists.
+- A new continent: at the last stage, sail on and found a new city. Every voyage adds +5% income in every city and +1,000 starting gold (up to 5), and unlocks the Founder's Monument.
+- Guide extras: discovery rewards, a card for every building, and city records.
 
 **Stories and surprises**
 - 5 characters with a story in 18 chapters.
@@ -148,6 +155,8 @@ The full-size App Store sets are in [`appstore/screenshots/en-US`](appstore/scre
 | `web/js/roads.js` | v7 roads (loaded after city2.js): avenue, roundabout, traffic lights, tunnel (`onRock`), railway and level crossing (`rail` flag), watermill; the rail network (`LH.rail.network`) and the traffic model (`LH.traffic`). Drawing is in render.js. Rivers are in world.js and only on cities started from v7 (`st.rivers`) |
 | `web/js/guide.js` | "How to play" sheet (`RENDERERS.guide`, chapters in `LH.GUIDE`; opened from `#mGuide` on the menu and the Settings row). Lists come from `LH.STAGES`, `LH.GOODS` + `goods`/`proc` defs, `LH.SETS`, `LH.BIOMES` and `LH.SCENARIOS` |
 | `web/js/places.js` | v8 places (loaded after roads.js): gardens, fields and small decor, quarry (`onStone`), marble works, dairy, creamery, apiary (`goods.fn`, honey `sell`), bank and stock exchange (income through `G.hooks.inc`), golf course (Golf Club set), animal shelter (`st.x.cats`), Tree of Life landmark |
+| `web/js/news.js` | Loaded after places.js: the weather forecast sheet (`G.forecast()`, weather queue `st.wq` in game.js), Ufuk Gazetesi (`st.x.news`, built in the day hook from the journal and stat deltas in `st.x.snap`), following a citizen (`R.follow`, `R.walkerAt`, `#followCard`), and Guide extras (discovery milestones `st.x.albMs`, building cards, newspaper archive and records `st.x.rec` as `UI.albumTabs`) |
+| `web/js/trade.js` | Loaded after news.js: orders from neighbour cities (`st.x.ord`, shown through `UI.prodExtra` in Economy → Production), beautiful streets (straight road runs of 5+ tiles with lamps, a bench and greenery; `R.streetLabels`, `G.hooks.hap` / `fx`), and the new continent (`meta.legacy`, `meta.pendName`, `UI.heroFinal`), plus the Friendship Gate and Founder's Monument decorations |
 | `web/js/life.js` | v6 town life (loaded after ui.js): two-way events with a price on every choice, voyages from a pier to three islands (real time, souvenir decorations), a changing story line in the info panel of homes and workplaces, 12 city badges flown as flags at the city hall, seasonal dressing (snowmen and lit firs, window flowers, parasols, pumpkins, drifting petals and leaves), three maps (Snowy Fjord, Archipelago, Desert Oasis), the weekly challenge (same seed for everyone, a day limit, a cup decoration for all cities) and the Coast / Winter Tale / Supporter one-time purchases. State is `st.x` in the save; extension points are `G.hooks`, `UI.infoHooks`, `UI.storeExtra`, `R.extraParts`, `R.extraBoats` |
 | `web/js/store.js` | In-app purchases (`LH.iap`): 4 gold packs `lh.gold.*` and the non-consumable `lh.founder`. Credits only shell-verified transactions, de-duplicates by transaction id in the meta file, keeps gold in `meta.iap.bank` until a city is open. `?iapdemo` fakes a store in the browser. The native side is `IAPStore` (StoreKit 2) in GameView.swift; `ios/LittleHorizon.storekit` is the local test config used by the shared scheme |
 | `web/js/i18n.js` | Turkish / English strings (auto-detected, switchable in Settings and on the menu) |

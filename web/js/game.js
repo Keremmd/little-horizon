@@ -155,7 +155,7 @@
       tutorial: st.tutorial, settings: st.settings, scenario: st.scenario, world: st.world, rivers: st.rivers || undefined, terra: [...st.terra], requests: st.requests, reqNext: st.reqNext,
       story: st.story, daily: st.daily, research: st.research, lines: st.lines.map((l) => ({ id: l.id, c: l.c, stops: l.stops })), nextLine: st.nextLine,
       album: [...st.album], won: st.won, name: st.name || '',
-      finds: st.finds, findNext: st.findNext, festNext: st.festNext, journal: st.journal, popMs: st.popMs, setSeen: st.setSeen, xp: st.xp, lvl: st.lvl, weather: st.weather, snow: st.snow, x: st.x,
+      finds: st.finds, findNext: st.findNext, festNext: st.festNext, journal: st.journal, popMs: st.popMs, setSeen: st.setSeen, xp: st.xp, lvl: st.lvl, weather: st.weather, wq: st.wq, snow: st.snow, x: st.x,
       widget: { pop: Math.floor(st.pop), gold: Math.floor(st.gold), happy: Math.round(st.happy), stage: st.stage, net: Math.round(st.econ.net || 0), season: st.season,
         stageName: LH.L(LH.STAGES[st.stage].name), seasonName: LH.L(LH.SEASONS[st.season || 0].name), city: G.slotName(slot, st), day: st.day, tourists: Math.round(st.econ.tourists || 0), lang: LH.lang, t: Date.now(), ...widgetExtra() },
     });
@@ -197,7 +197,7 @@
       requests: d.requests || [], reqNext: d.reqNext || 60, story: d.story || st.story, daily: d.daily || null,
       research: Object.assign(st.research, d.research || {}), lines: d.lines || [], nextLine: d.nextLine || 1, won: !!d.won, name: d.name || '',
       finds: d.finds || [], findNext: d.findNext || (d.simT || 0) + 60, festNext: d.festNext || 0, journal: d.journal || [], setSeen: d.setSeen || [],
-      xp: d.xp || 0, lvl: d.lvl || 1, weather: d.weather && LH.WEATHER[d.weather.k] ? d.weather : { k: 'clear', until: (d.simT || 0) + 60 }, snow: d.snow || 0,
+      xp: d.xp || 0, lvl: d.lvl || 1, weather: d.weather && LH.WEATHER[d.weather.k] ? d.weather : { k: 'clear', until: (d.simT || 0) + 60 }, wq: Array.isArray(d.wq) ? d.wq.filter((q) => q && LH.WEATHER[q.k] && q.d > 0) : [], snow: d.snow || 0,
       x: d.x || {},
     });
     // older saves: count milestones already passed without filling the journal with them
@@ -620,15 +620,45 @@
     if (w.snow) st.snow = Math.min(1, st.snow + (w.snow > 1 ? 1 / 45 : 1 / 110));
     else if (st.snow > 0) st.snow = Math.max(0, st.snow - (w.rain ? 1 / 60 : st.season === 3 ? 1 / 1500 : 1 / 150));
     if (st.simT < st.weather.until) return;
-    const odds = LH.WEATHER_ODDS[st.season || 0];
+    // the sky comes from a queue made in advance, so the forecast is what really happens
+    fillWeather();
+    const q = st.wq.shift() || pickWeather(st.season || 0);
+    const prev = st.weather.k;
+    st.weather = { k: q.k, until: st.simT + q.d };
+    fillWeather();
+    if (q.k !== prev) { markDirty(); emit('weather', q.k, prev); }
+  }
+  function pickWeather(season) {
+    const odds = LH.WEATHER_ODDS[season];
     let tot = 0; for (const k in odds) tot += odds[k];
     let r = Math.random() * tot, k = 'clear';
     for (const q in odds) { r -= odds[q]; if (r <= 0) { k = q; break; } }
     const wet = k !== 'clear' && k !== 'cloudy';
-    const prev = st.weather.k;
-    st.weather = { k, until: st.simT + (wet ? 110 + Math.random() * 170 : 160 + Math.random() * 260) };
-    if (k !== prev) { markDirty(); emit('weather', k, prev); }
+    return { k, d: Math.round(wet ? 110 + Math.random() * 170 : 160 + Math.random() * 260) };
   }
+  // keep about three days of weather queued; each entry is picked with the season of the day it starts on
+  const DAY_SIM = 720; // one game day in sim seconds (2 game minutes per second)
+  function fillWeather() {
+    if (!Array.isArray(st.wq)) st.wq = [];
+    let at = Math.max(st.simT, st.weather.until);
+    for (const q of st.wq) at += q.d;
+    let n = 0;
+    while (at - st.simT < DAY_SIM * 3.3 && n++ < 40) {
+      const day = st.day + Math.floor((st.time / 2 + (at - st.simT)) / DAY_SIM);
+      const q = pickWeather(seasonOf(day));
+      st.wq.push(q); at += q.d;
+    }
+  }
+  // [{ k, from, to }] in sim seconds from now, current weather first
+  G.forecast = function () {
+    if (!st) return [];
+    fillWeather();
+    const out = [{ k: st.weather.k, from: 0, to: Math.max(0, st.weather.until - st.simT) }];
+    let at = out[0].to;
+    for (const q of st.wq) { out.push({ k: q.k, from: at, to: at + q.d }); at += q.d; }
+    return out;
+  };
+  G.DAY_SIM = DAY_SIM;
   G.weather = () => (st && LH.WEATHER[st.weather.k]) || LH.WEATHER.clear;
   function biomeAt(b) { return LH.world.getPlot(Math.floor(b.x / 12), Math.floor(b.y / 12)).biome; }
   function dist(a, sa, b, sb) { return Math.hypot(a.x + sa / 2 - (b.x + sb / 2), a.y + sa / 2 - (b.y + sb / 2)); }
@@ -1364,7 +1394,7 @@
     if (st.time >= 1440) {
       st.time -= 1440; st.day++; emit('day', st.day, G.market());
       const ns = seasonOf(st.day);
-      if (ns !== st.season) { st.season = ns; st.weather.until = st.simT; if (ns === 3 && !st.stats.seasons.has('winter')) G.log('❄️', 'jWinter'); st.stats.seasons.add(LH.SEASONS[ns].id); markDirty(); emit('season', LH.SEASONS[ns]); }
+      if (ns !== st.season) { st.season = ns; /* queued weather already follows the new season */ if (ns === 3 && !st.stats.seasons.has('winter')) G.log('❄️', 'jWinter'); st.stats.seasons.add(LH.SEASONS[ns].id); markDirty(); emit('season', LH.SEASONS[ns]); }
       hooks.day.forEach((f) => f(st));
     }
     acc += dt * sp;
