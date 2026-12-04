@@ -1206,6 +1206,12 @@
     const row = (k, v, cls) => `<div class="line"><span class="k">${k}</span><span class="v ${cls || ''}">${v}</span></div>`;
     const hrow = (k, v) => Math.round(v) ? row(k, (v >= 0 ? '+' : '−') + Math.abs(Math.round(v)), v >= 0 ? 'pos' : 'neg') : '';
     const evs = G().activeEvents();
+    // power and water: what the city uses (grows with homes and jobs) against what the plants give (grows as you build them)
+    const capKpi = (name, use, sup, cls) => {
+      const U = Math.round(use || 0), Sp = Math.round(sup || 0), spare = Sp - U;
+      const st = spare < 0 ? ['bad', t('capShort', { n: fmt(-spare) })] : spare < Math.max(4, Sp * 0.15) ? ['low', t('capLow', { n: fmt(spare) })] : ['ok', t(spare > Sp * 0.6 && Sp > 30 ? 'capMuch' : 'capSpare', { n: fmt(spare) })];
+      return `<div><small>${name}</small><b>${fmt(U)}<i class="of"> / ${fmt(Sp)}</i></b><span class="cap-k"><span>${t('capUse')}</span><span>${t('capSup')}</span></span><span class="meter ${cls} ${spare < 0 ? 'red' : ''}"><span style="width:${Math.min(100, (U / Math.max(1, Sp)) * 100)}%"></span></span><span class="cap-st ${st[0]}">${st[1]}</span></div>`;
+    };
     // missing services: a small (!) opens which ones, how many homes lack them and a Go button
     const missRow = (a) => {
       const v = Math.round(a.miss || 0);
@@ -1225,9 +1231,9 @@
         <div class="line"><span class="k">${t('taxRate')}</span><span class="v" data-e="tax">${Math.round(s.tax * 10)}%</span></div>
         <input type="range" min="6" max="14" step="1" value="${Math.round(s.tax * 10)}" data-tax>
         <div class="legend-l" style="margin-bottom:10px"><span>${t('taxLow')} · +${t('happy')}</span><span>${t('taxHigh')} · +${t('gold')}</span></div></div>
+      <p class="cap-help">${t('capHelp')}</p>
       <div class="kpi">
-        <div><small>${t('power')}</small><b>${Math.round(e.pwU || 0)} / ${Math.round(e.pwS || 0)}</b><span class="meter amber"><span style="width:${Math.min(100, ((e.pwU || 0) / Math.max(1, e.pwS || 0)) * 100)}%"></span></span></div>
-        <div><small>${t('water')}</small><b>${Math.round(e.waU || 0)} / ${Math.round(e.waS || 0)}</b><span class="meter blue"><span style="width:${Math.min(100, ((e.waU || 0) / Math.max(1, e.waS || 0)) * 100)}%"></span></span></div>
+        ${capKpi(t('power'), e.pwU, e.pwS, 'amber')}${capKpi(t('water'), e.waU, e.waS, 'blue')}
         <div><small>${t('workers')}</small><b>${fmt(e.workers || 0)}</b><span class="meter"><span style="width:${Math.min(100, (e.staffing || 0) * 100)}%"></span></span></div>
         <div><small>${t('jobsOpen')}</small><b>${fmt(e.jobs || 0)}</b><span class="meter ${e.unemp > 0.1 ? 'red' : ''}"><span style="width:${Math.min(100, ((e.jobs || 0) / Math.max(1, e.workers || 1)) * 100)}%"></span></span></div>
       </div>

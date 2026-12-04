@@ -97,7 +97,7 @@
     { id: 'bench', e: '🪑', stage: 0, r: 4, ids: ['bench', 'picnic', 'gazebo', 'fountain', 'lookout'], text: N('Grandma needs somewhere to sit.', 'Babaanne oturacak bir yer arıyor.'), icon: 'smile' },
     { id: 'shop', e: '🛍️', stage: 1, r: 6, cats: ['shops'], text: N('The nearest shop is so far away!', 'En yakın dükkan çok uzak!'), icon: 'coin' },
     { id: 'school', e: '🎒', stage: 1, r: 7, svc: ['school'], text: N('Our kids need a school.', 'Çocuklarımızın okula ihtiyacı var.'), icon: 'star' },
-    { id: 'safety', e: '🚒', stage: 1, r: 7, svc: ['police', 'fire'], text: N('We would sleep better with a station near.', 'Yakında karakol olsa daha rahat uyurduk.'), icon: 'info' },
+    { id: 'safety', e: '🚓', stage: 1, r: 7, svc: ['police', 'fire'], text: N('We would sleep better with a police or fire station near.', 'Yakında karakol ya da itfaiye olsa daha rahat uyurduk.'), icon: 'info' },
     { id: 'health', e: '🩺', stage: 2, r: 8, svc: ['health'], text: N('A clinic close by, please!', 'Yakına bir sağlık ocağı lütfen!'), icon: 'plus' },
     { id: 'bus', e: '🚌', stage: 2, r: 6, ids: ['busstop'], text: N('A bus stop would save my knees.', 'Bir durak olsa dizlerim rahatlardı.'), icon: 'road' },
     { id: 'decor', e: '🌷', stage: 1, r: 4, cats: ['decor'], text: N('Our street looks a bit plain.', 'Sokağımız biraz sade kaldı.'), icon: 'star' },
