@@ -1529,6 +1529,9 @@
 
   const cars = [], walkers = [], boats = [], birds = [];
   R.birds = birds; // for tests
+  let carSeq = 0;
+  // is a tile point inside the last drawn view (with a margin)?
+  function onScreen(u, v) { const x = (u - v) * HW, y = (u + v) * HH; return x > VR.wl - 60 && x < VR.wr + 60 && y > VR.wt - 60 && y < VR.wb + 60; }
   const CAR_COLS = ['#e58f7a', '#7ea6c9', '#f1efe6', '#e8c873', '#86b07a', '#5d6f86', '#c96a5b', '#b49ad0'];
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   function roadAt(x, y) { const b = LH.game && LH.game.at(x, y); return b && LH.DEFS[b.id].road ? b : null; }
@@ -1540,39 +1543,95 @@
     const jam = (LH.traffic && !st.demo && LH.traffic.level) || 0;
     const targetCars = Math.min(96, Math.floor((roads.length * 0.25 + st.pop / 30) * (1 + 0.8 * jam)));
     if (cars.length < targetCars && roads.length && Math.random() < 0.3) {
-      const r = roads[Math.floor(Math.random() * roads.length)];
-      const opts = DIRS.map((d, i) => i).filter((i) => roadAt(r.x + DIRS[i][0], r.y + DIRS[i][1]));
+      // a new car starts out of sight when it can; otherwise it fades in where its lane is free
+      let r = null, seen = true;
+      for (let k = 0; k < 8; k++) { const q = roads[Math.floor(Math.random() * roads.length)]; if (q.id === 'roundabout') continue; r = q; seen = onScreen(q.x + 0.5, q.y + 0.5); if (!seen) break; }
+      const opts = r ? DIRS.map((d, i) => i).filter((i) => roadAt(r.x + DIRS[i][0], r.y + DIRS[i][1])) : [];
       const tourWant = Math.min(4, Math.floor(((st.econ && st.econ.tourists) || 0) / 40));
       const tour = cars.filter((c) => c.tour).length < tourWant && Math.random() < 0.5;
-      if (opts.length) { const d = opts[Math.floor(Math.random() * opts.length)]; cars.push({ x: r.x, y: r.y, d, p: Math.random(), sp: tour ? 0.4 : 0.55 + Math.random() * 0.4, c: tour ? '#8fc3d8' : CAR_COLS[Math.floor(Math.random() * CAR_COLS.length)], tour }); }
+      if (opts.length) {
+        const d = opts[Math.floor(Math.random() * opts.length)];
+        // it came in from a side that has a road (straight on when it can), never through a kerb
+        const ins = [0, 1, 2, 3].filter((k) => k !== (d + 2) % 4 && roadAt(r.x - DIRS[k][0], r.y - DIRS[k][1]));
+        const din = ins.includes(d) ? d : ins.length ? ins[0] : d;
+        const c = { x: r.x, y: r.y, d, din, p: seen ? 0.1 : Math.random(), sp: tour ? 0.4 : 0.55 + Math.random() * 0.4, c: tour ? '#8fc3d8' : CAR_COLS[Math.floor(Math.random() * CAR_COLS.length)], tour, a: seen ? 0 : 1, id: ++carSeq };
+        const [u, v] = carPos(c);
+        if (!cars.some((o) => { const [ou, ov] = carPos(o); return Math.hypot(ou - u, ov - v) < 0.42; })) cars.push(c);
+      }
     }
-    if (cars.length > targetCars + 4) cars.pop();
+    if (cars.length > targetCars + 4) { // leave quietly: one out of sight, or fade one out
+      const j = cars.findIndex((c) => !c.out && !onScreen(...carPos(c)));
+      if (j >= 0) cars.splice(j, 1); else { const c = cars.find((x) => !x.out); if (c) c.out = true; }
+    }
     const sp = dt * (st.speed || 1) * (st.paused ? 0 : 1);
     // queues: a car keeps its distance to the one in front in the same lane, waits at red lights,
     // and crawls on busy roads (traffic from roads.js)
-    const lanes = new Map(), entering = new Map();
+    // Following uses where cars really are: a car looks along its own heading and stops behind anything in its path
+    // (a car ahead in its lane, or one crossing a junction in front of it). When two cars block each other the older one
+    // goes first. A car stuck for long (a gridlock) leaves: out of sight at once, in sight by fading out. No car ever
+    // drives through another one.
+    const grid = new Map(), info = new Map();
     for (const c of cars) {
-      const k = c.x + ',' + c.y + ',' + c.d + ',' + (c.din != null ? c.din : c.d);
-      (lanes.get(k) || lanes.set(k, []).get(k)).push(c);
-      const k2 = c.x + ',' + c.y + ',' + (c.din != null ? c.din : c.d);
-      if (c.p < 0.35) entering.set(k2, Math.min(entering.get(k2) == null ? 1 : entering.get(k2), c.p));
+      const [u, v] = carPos(c), q = Math.min(1, Math.max(0, c.p)), [u2, v2] = laneAt(c.x, c.y, c.din != null ? c.din : c.d, c.d, Math.min(1, q + 0.04)), [u0, v0] = q >= 0.96 ? laneAt(c.x, c.y, c.din != null ? c.din : c.d, c.d, q - 0.04) : [u, v];
+      let hx = q >= 0.96 ? u - u0 : u2 - u, hy = q >= 0.96 ? v - v0 : v2 - v; const hl = Math.hypot(hx, hy) || 1; hx /= hl; hy /= hl;
+      info.set(c, { u, v, hx, hy });
+      const k = Math.floor(u) + ',' + Math.floor(v); (grid.get(k) || grid.set(k, []).get(k)).push(c);
     }
+    const GAP = 0.36, LAT = 0.13;
+    // the middle of a junction is taken by one flow at a time: cars from the same side, or straight across from
+    // both sides; a car whose path would cross waits at the edge until it is clear
+    const core = new Map(), CORE0 = 0.1, CORE1 = 0.86; // a waiting car stops clear of the crossing lane
+    const isJ = (x, y) => { let n = 0; for (const [dx, dy] of DIRS) if (roadAt(x + dx, y + dy)) n++; return n >= 3; };
+    for (const c of cars) if (c.p >= CORE0 && c.p < CORE1) { const k = c.x + ',' + c.y; (core.get(k) || core.set(k, []).get(k)).push(c); }
+    const dinOf = (c) => (c.din != null ? c.din : c.d);
+    const coreFree = (c) => {
+      for (const o of core.get(c.x + ',' + c.y) || []) {
+        if (o === c) continue;
+        const a = dinOf(c), b = dinOf(o);
+        if (a === b) continue; // same side: the ray keeps the distance
+        if ((a + 2) % 4 === b && c.d === a && o.d === b) continue; // straight past each other
+        return false;
+      }
+      return true;
+    };
+    // distance to the nearest thing in c's path (Infinity if clear)
+    const ahead = (c) => {
+      const a = info.get(c); let best = Infinity;
+      for (let gx = Math.floor(a.u) - 1; gx <= Math.floor(a.u) + 1; gx++) for (let gy = Math.floor(a.v) - 1; gy <= Math.floor(a.v) + 1; gy++) {
+        for (const o of grid.get(gx + ',' + gy) || []) {
+          if (o === c) continue; // a car fading out still takes up room until it is gone
+          const b = info.get(o), dx = b.u - a.u, dy = b.v - a.v, along = dx * a.hx + dy * a.hy, lat = Math.abs(-dx * a.hy + dy * a.hx);
+          if (along <= 0.02 || along > 0.7 || lat > LAT) continue;
+          // both in each other's way (two cars meeting at a junction): the older car goes first
+          const bl = -(dx * b.hx + dy * b.hy), blat = Math.abs(dx * b.hy - dy * b.hx);
+          if (bl > 0.02 && bl < 0.7 && blat <= LAT && (c.id || 0) < (o.id || 0)) continue;
+          if (along < best) best = along;
+        }
+      }
+      return best;
+    };
     const green = Math.floor(T / 5) % 2;
     for (let i = cars.length - 1; i >= 0; i--) {
       const c = cars[i];
+      if (c.a != null && c.a < 1 && !c.out) c.a = Math.min(1, c.a + dt * 1.6);
+      if (c.out) { c.a = (c.a == null ? 1 : c.a) - dt * 1.6; if (c.a <= 0) { cars.splice(i, 1); continue; } }
       const load = LH.traffic && !st.demo ? LH.traffic.loadAt(c.x, c.y) : 0;
       let np = c.p + c.sp * sp * (1 - 0.6 * load);
-      if (sp > 0 && (c.wait || 0) < 6) {
-        const k = c.x + ',' + c.y + ',' + c.d + ',' + (c.din != null ? c.din : c.d);
-        for (const o of lanes.get(k) || []) if (o !== c && o.p > c.p && np > o.p - 0.34) np = Math.max(c.p, o.p - 0.34);
+      if (sp > 0) {
+        const gap = ahead(c);
+        if (gap < GAP) np = c.p; // stopped behind someone
+        else if (gap < GAP + 0.18) np = c.p + (np - c.p) * ((gap - GAP) / 0.18); // easing in behind them
+        if (c.p < CORE0 && np >= CORE0 && isJ(c.x, c.y)) {
+          if (!coreFree(c)) np = Math.max(c.p, CORE0 - 0.005);
+          else { const k = c.x + ',' + c.y; (core.get(k) || core.set(k, []).get(k)).push(c); } // now it holds the middle
+        }
         if (np >= 1) {
-          const nx = c.x + DIRS[c.d][0], ny = c.y + DIRS[c.d][1];
-          const nb = LH.game.at(nx, ny);
-          const ahead = entering.get(nx + ',' + ny + ',' + c.d);
-          if ((nb && nb.id === 'signal' && c.d % 2 !== green) || (ahead != null && ahead < 0.3)) np = Math.max(c.p, 0.995);
+          const nb = LH.game.at(c.x + DIRS[c.d][0], c.y + DIRS[c.d][1]);
+          if (nb && nb.id === 'signal' && c.d % 2 !== green) np = Math.max(c.p, 0.995); // red light
         }
         c.wait = np - c.p < 0.0005 ? (c.wait || 0) + sp : 0;
-      } else if (sp > 0) c.wait = Math.max(0, (c.wait || 0) - sp * 3);
+        if (c.wait > 9 && !c.out) { if (!onScreen(info.get(c).u, info.get(c).v)) { cars.splice(i, 1); continue; } c.out = true; }
+      }
       c.p = np;
       if (!roadAt(c.x, c.y)) { cars.splice(i, 1); continue; }
       if (c.p >= 1) {
@@ -1740,7 +1799,7 @@
     return [a * E[0] + b * Q[0] + c * X[0], a * E[1] + b * Q[1] + c * X[1]];
   }
   function roundT(x, y) { const b = LH.game && LH.game.at(x, y); return !!(b && b.id === 'roundabout'); }
-  R.carSnapshot = () => cars.map((c) => [c.x, c.y, ...carPos(c)]); // used by tests
+  R.carSnapshot = (full) => cars.map((c) => (full ? [c.x, c.y, ...carPos(c), c.din, c.d, +c.p.toFixed(2), c.id, c.out ? 1 : 0, c.a == null ? 1 : +c.a.toFixed(2)] : [c.x, c.y, ...carPos(c)])); // used by tests
   const carDir = (c) => (c.p < 0.5 && c.din != null ? c.din : c.d);
   function carPos(c) { return laneAt(c.x, c.y, c.din != null ? c.din : c.d, c.d, Math.min(1, Math.max(0, c.p))); }
   function walkerPos(w) {
@@ -2525,7 +2584,9 @@
         OX = 0; OY = 0; ZS = 1;
         if (o.lift) { ctx.save(); ctx.translate(0, -o.lift); }
         LIFT = o.lift || 0;
+        const fa = o.c.a != null && o.c.a < 1 ? Math.max(0, o.c.a) : 1; if (fa < 1) ctx.globalAlpha = fa;
         if (o.c.tour) drawBusAt(o.u, o.v, carDir(o.c), o.c.c, '#f6f2ea'); else drawCar(o.u, o.v, carDir(o.c), o.c.c);
+        if (fa < 1) ctx.globalAlpha = 1;
         LIFT = 0;
         if (o.lift) ctx.restore();
       } else if (o.k === 11) {

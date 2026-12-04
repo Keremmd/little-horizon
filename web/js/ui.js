@@ -35,6 +35,7 @@
     move: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
     up: '<path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>',
     chev: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>',
+    widgets: '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2.2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2.2"/><rect x="3.5" y="13" width="17" height="7.5" rx="2.2"/>',
     book: '<path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h12v-4"/><path d="M9 7.5h6"/>',
     lock: '<rect x="5" y="10.5" width="14" height="10.5" rx="2.6" fill="currentColor" stroke="none"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -407,7 +408,7 @@
   UI.rerender = rerender;
 
   const RENDERERS = {};
-  UI.RENDERERS = RENDERERS;
+  UI.RENDERERS = RENDERERS; UI.icon = icon;
   UI.infoHooks = []; UI.infoWire = [];
 
   // ---------- build sheet ------------------------------------------------------------------
@@ -1354,11 +1355,13 @@
       <button class="about-row" data-shop>${ic('star')}<span><b>${t('shop')}</b><small>${LH.iap && LH.iap.isFounder() ? t('founderPack') + ' · ' + t('owned') : t('buyGold') + ' · ' + t('founderPack')}</small></span><i class="chev">›</i></button>
       <button class="about-row" data-restore>${ic('up')}<span><b>${t(LH.iap && LH.iap.restoring ? 'restoring' : 'restore')}</b></span></button>
       <button class="about-row" data-guide>${ic('help')}<span><b>${t('howTo')}</b><small>${t('howToSub')}</small></span><i class="chev">›</i></button>
+      ${RENDERERS.widgets ? `<button class="about-row" data-widgets>${ic('widgets')}<span><b>${t('widgetsT')}</b><small>${t('widgetsSub')}</small></span><i class="chev">›</i></button>` : ''}
       <button class="about-row" data-about>${ic('info')}<span><b>${t('about')}</b><small>${t('version', { v: appVersion() })} · ${LH.ABOUT ? LH.ABOUT.dev : ''}</small></span><i class="chev">›</i></button>
       <p class="empty">Little Horizon · ${t('credits')}</p>`;
     body.querySelector('[data-x]').onclick = () => closeSheet();
     body.querySelector('[data-about]').onclick = () => { sfx('tap'); openSheet('about'); };
     body.querySelector('[data-guide]').onclick = () => { sfx('tap'); openSheet('guide'); };
+    const wg = body.querySelector('[data-widgets]'); if (wg) wg.onclick = () => { sfx('tap'); openSheet('widgets'); };
     body.querySelector('[data-music]').oninput = (e) => { st.music = e.target.value / 100; LH.audio.setMusic(st.music); };
     body.querySelector('[data-sfx]').oninput = (e) => { st.sfx = e.target.value / 100; LH.audio.setSfx(st.sfx); };
     body.querySelector('[data-sfx]').onchange = () => sfx('coin');
