@@ -5,7 +5,7 @@
   const N = (en, tr) => ({ en, tr });
 
   LH.ABOUT = {
-    dev: 'Kerem Durmuş',
+    dev: 'KD',
     initials: 'KD',
     email: 'kerem2804.kd@gmail.com',
     links: [],

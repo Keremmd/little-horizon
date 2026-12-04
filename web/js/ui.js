@@ -1250,7 +1250,7 @@
       <div class="group"><h3>${t('aboutGame')}</h3><p class="ab-text">${L(A.game || { en: '', tr: '' })}</p>
         <div class="ab-pills">${pill('🚫', 'pNoAds')}${pill('🔒', 'pNoData')}${pill('✈️', 'pOffline')}${pill('🎵', 'pMusic')}</div></div>
       <div class="group"><h3>${t('aboutDev')}</h3>
-        <div class="ab-dev"><div class="ab-mono">${A.initials || ''}</div><div><b>${A.dev || ''}</b>${A.role ? `<small>${L(A.role)}</small>` : ''}</div></div>
+        <div class="ab-dev"><div class="ab-mono">${A.initials || ''}</div>${A.dev && A.dev !== A.initials || A.role ? `<div>${A.dev !== A.initials ? `<b>${A.dev || ''}</b>` : ''}${A.role ? `<small>${L(A.role)}</small>` : ''}</div>` : ''}</div>
         ${LH.iap && LH.iap.owns('lh.supporter') ? `<p class="ab-thanks">${ic('heart')}${t('supThanks')}</p>` : ''}
         ${A.bio ? `<p class="ab-text">${L(A.bio)}</p>` : ''}
         <div class="ab-links">
