@@ -627,7 +627,9 @@
   function homeHappiness(h, hs, ctx) {
     // returns [value, parts]
     let nat = 0, svcMax = {}, pol = 0, shop = false;
-    for (const s of ctx.sources) {
+    // with a source grid only the sources that can reach this home's centre are checked (same result, far fewer distance tests)
+    const cand = ctx.grid ? ctx.grid.get(Math.floor((h.x + hs / 2) / SRC_CELL) + ',' + Math.floor((h.y + hs / 2) / SRC_CELL)) || NONE : ctx.sources;
+    for (const s of cand) {
       if (s.b === h) continue;
       const d = dist(h, hs, s.b, s.size);
       if (s.hap && d <= s.hap.r + s.size / 2) {
@@ -658,6 +660,18 @@
     set = Math.min(8, set);
     const v = 48 + nat + svc - pol + shopV - miss + bio + set + ctx.globalAdj;
     return [Math.max(0, Math.min(100, v)), { nat, svc, pol, shopV, miss, bio, set }];
+  }
+  // spatial buckets for happiness sources: each source is listed in every cell its reach (hap, pollution or shop radius) can touch
+  const SRC_CELL = 8, NONE = [];
+  function sourceGrid(sources) {
+    const grid = new Map();
+    for (const s of sources) {
+      const reach = Math.max(s.hap ? s.hap.r : 0, s.pol ? s.pol.r : 0, s.shop ? 6 - s.size / 2 : 0) + s.size / 2;
+      const cx = s.b.x + s.size / 2, cy = s.b.y + s.size / 2;
+      const x0 = Math.floor((cx - reach) / SRC_CELL), x1 = Math.floor((cx + reach) / SRC_CELL), y0 = Math.floor((cy - reach) / SRC_CELL), y1 = Math.floor((cy + reach) / SRC_CELL);
+      for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) { const k = gx + ',' + gy; const l = grid.get(k); if (l) l.push(s); else grid.set(k, [s]); }
+    }
+    return grid;
   }
   function sourceOf(b, def, L) {
     let pol = L.pol;
@@ -741,7 +755,7 @@
     // policies, traffic (city2.js / roads.js): [{ k: label, v: points }]
     const xHap = []; for (const fn of hooks.hap) { const r = fn(st); if (r && r.v) xHap.push(r); }
     const globalAdj = taxAdj + shortAdj - unemp * 16 + fx.happy + (hall ? 5 : 0) + seasonAdj + xHap.reduce((a, r) => a + r.v, 0);
-    const ctx = { sources, svcOnly, globalAdj, lineHomes, setHap };
+    const ctx = { sources, svcOnly, globalAdj, lineHomes, setHap, grid: sourceGrid(sources) };
     let cap = 0, hsum = 0, wsum = 0;
     const agg = { nat: 0, svc: 0, pol: 0, shopV: 0, miss: 0, bio: 0, set: 0 };
     for (const h of homes) {
@@ -1062,7 +1076,7 @@
       case 'plots': return [st.plots.size, g.n];
       case 'upgrades': return [st.stats.upgrades, g.n];
       case 'level': return [maxLevel(g.of || g.id), g.n];
-      case 'roads': return [(c.road || 0) + (c.bridge || 0) + (c.cobble || 0), g.n];
+      case 'roads': return [LH.DEF_LIST.reduce((a, d) => a + (d.road && d.id !== 'parking' ? c[d.id] || 0 : 0), 0), g.n]; // every kind of road tile: avenues, junctions, tunnels too
       case 'nature': return [st.catCounts.nature || 0, g.n];
       case 'gold': return [Math.floor(st.gold), g.n];
       case 'biome': return [st.stats.biomes.has(g.b) ? 1 : 0, 1];

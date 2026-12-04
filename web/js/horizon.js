@@ -34,7 +34,7 @@
   B('convention', 'shops', { stage: 6, size: 2, cost: 48000, tour: 30, name: N('Convention Center', 'Kongre Merkezi'), desc: N('Fairs, concerts and conferences all year.', 'Yıl boyu fuarlar, konserler ve kongreler.'),
     lv: [{ jobs: 110, inc: 3400, pw: 20, wa: 8, hap: { r: 3, v: 3 } }, { jobs: 140, inc: 4600, pw: 24, wa: 10, up: 60000, hap: { r: 3, v: 4 } }] });
   B('balloonport', 'shops', { stage: 6, cost: 22000, tour: 45, name: N('Balloon Port', 'Balon Limanı'), desc: N('Hot-air balloons float over the rooftops.', 'Sıcak hava balonları çatıların üstünde süzülür.'),
-    lv: [{ jobs: 10, inc: 500, hap: { r: 4, v: 6 } }] });
+    lv: [{ jobs: 10, inc: 1200, hap: { r: 4, v: 6 } }] });
   B('botanic', 'nature', { stage: 6, size: 2, cost: 30000, tour: 30, name: N('Botanical Garden', 'Botanik Bahçesi'), desc: N('A glasshouse and a thousand flowers.', 'Bir cam ev ve bin çeşit çiçek.'),
     lv: [{ upk: 80, hap: { r: 9, v: 14 } }] });
   B('fusion', 'utilities', { stage: 6, size: 2, cost: 55000, name: N('Fusion Plant', 'Füzyon Santrali'), desc: N('A small star in a ring. Power for everyone.', 'Bir halkanın içinde küçük bir yıldız. Herkese yetecek enerji.'),

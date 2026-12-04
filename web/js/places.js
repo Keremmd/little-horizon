@@ -95,30 +95,34 @@
   }
   B('quarry', 'industry', { stage: 1, size: 2, cost: 900, onStone: true, goods: { k: 'stone', n: 6 }, name: N('Stone Quarry', 'Taş Ocağı'),
     desc: N('Cuts blocks out of rocky ground, where nothing else can be built. Only on rock.', 'Başka hiçbir şeyin yapılamadığı kayalık zeminden blok keser. Sadece kayalığa kurulur.'),
-    lv: [{ jobs: 6, pw: 1, pol: { r: 3, v: 2 } }, { jobs: 8, pw: 2, up: 1200, pol: { r: 3, v: 3 } }] });
+    lv: [{ jobs: 6, inc: 90, pw: 1, pol: { r: 3, v: 2 } }, { jobs: 8, inc: 140, pw: 2, up: 1200, pol: { r: 3, v: 3 } }] });
   B('marbleworks', 'industry', { stage: 2, cost: 1500, proc: { in: 'stone', out: 'marble', cap: 14, price: 15 }, name: N('Marble Works', 'Mermer Atölyesi'),
     desc: N('Turns quarry stone into statues and carved stone.', 'Taş ocağının taşını heykele ve oyma taşa çevirir.'), lv: [{ jobs: 7, pw: 3, pol: { r: 2, v: 1 } }, { jobs: 9, pw: 4, up: 1900, cap: 20, pol: { r: 2, v: 1 } }] });
   B('dairy', 'industry', { stage: 1, size: 2, cost: 700, goods: { k: 'milk', n: 5 }, name: N('Dairy Farm', 'Mandıra'),
-    desc: N('A red barn, a silo and cows in the meadow.', 'Kırmızı bir ahır, bir silo ve çayırda inekler.'), lv: [{ jobs: 4, wa: 2 }, { jobs: 5, wa: 3, up: 900 }] });
+    desc: N('A red barn, a silo and cows in the meadow.', 'Kırmızı bir ahır, bir silo ve çayırda inekler.'), lv: [{ jobs: 4, inc: 60, wa: 2 }, { jobs: 5, inc: 100, wa: 3, up: 900 }] });
   B('creamery', 'industry', { stage: 2, cost: 1300, proc: { in: 'milk', out: 'cheese', cap: 12, price: 14 }, name: N('Creamery', 'Peynirhane'),
     desc: N('Milk from the dairy becomes wheels of cheese.', 'Mandıranın sütü teker teker peynire dönüşür.'), lv: [{ jobs: 6, pw: 2, wa: 2 }, { jobs: 8, pw: 3, wa: 2, up: 1700, cap: 18 }] });
   B('apiary', 'industry', { stage: 1, cost: 450, goods: { k: 'honey', n: 2, fn: flowersNear }, name: N('Apiary', 'Arı Çiftliği'),
     desc: N('Hives that make more honey the more flowers, fields and gardens grow nearby. Honey sells as it is.', 'Yakınında ne kadar çiçek, tarla ve bahçe varsa o kadar bal yapan kovanlar. Bal işlenmeden satılır.'),
-    lv: [{ jobs: 2 }, { jobs: 3, up: 600 }] });
+    lv: [{ jobs: 2, inc: 12 }, { jobs: 3, inc: 22, up: 600 }] });
 
   A.quarry = (lv) => [rect(.04, .04, 1.92, 1.92, '#c9c3b5'), box(.08, .08, 1.84, .45, 16, '#aaa497', { roof: { t: 'flat', c: '#bdb7a9' } }),
     box(.08, .53, 1.1, .4, 9, '#b3ad9f', { roof: { t: 'flat', c: '#c4beb0' } }), box(.08, .93, .5, .4, 4, '#bdb7a9', { roof: { t: 'flat', c: '#cbc5b7' } }),
     box(1.3, 1.3, .22, .18, 4, '#e9e4d8'), box(1.55, 1.25, .22, .18, 4, '#e2dccf'), box(1.42, 1.5, .22, .18, 4, '#ece7dc'), box(1.42, 1.3, .2, .16, 4, '#e9e4d8', { z: 4 }),
     box(.8, 1.35, .32, .22, 5, '#e8b93f', { roof: { t: 'flat', c: '#e8b93f' } }), box(.86, 1.38, .14, .14, 4, '#cfe4ec', { z: 5 }), box(.62, 1.12, .32, .06, 2, '#d9a92f', { z: 8 }), box(.6, 1.1, .1, .1, 4, '#7d7f80', { z: 3 }),
     ...(lv ? [box(1.6, .7, .3, .3, 9, '#efe5d3', { roof: { t: 'flat', c: '#8a8f93' } })] : [])];
-  A.marbleworks = () => [rect(.06, .06, .88, .88, '#ddd6c6'), box(.1, .12, .58, .55, 15, '#e9e4d8', { roof: { t: 'gable', h: 8, c: '#8a8f93' }, win: { r: 1, n: 2, m: 1 }, door: 1 }),
-    box(.72, .15, .18, .14, 4, '#f6f4ee'), box(.72, .35, .18, .14, 3, '#f1efe8'), cyl(.8, .75, .08, 3, '#f1efe8'), P('figure', { u: .8, v: .75, z: 3, c: '#f6f4ee' }), cyl(.25, .82, .07, 2, '#f1efe8'), P('figure', { u: .25, v: .82, z: 2, c: '#f6f4ee' })];
+  A.marbleworks = (lv) => [rect(.06, .06, .88, .88, '#ddd6c6'), box(.1, .12, .58, .55, 15, '#e9e4d8', { roof: { t: 'gable', h: 8, c: '#8a8f93' }, win: { r: 1, n: 2, m: 1 }, door: 1 }),
+    box(.72, .15, .18, .14, 4, '#f6f4ee'), box(.72, .35, .18, .14, 3, '#f1efe8'), cyl(.8, .75, .08, 3, '#f1efe8'), P('figure', { u: .8, v: .75, z: 3, c: '#f6f4ee' }), cyl(.25, .82, .07, 2, '#f1efe8'), P('figure', { u: .25, v: .82, z: 2, c: '#f6f4ee' }),
+    // upgraded: a column and a third statue in the yard
+    ...(lv ? [cyl(.52, .84, .06, 14, '#f6f4ee', { topc: '#e9e4d8' }), box(.47, .79, .1, .1, 2, '#e9e4d8', { z: 14 }), cyl(.82, .52, .07, 2, '#f1efe8'), P('figure', { u: .82, v: .52, z: 2, c: '#f6f4ee' })] : [])];
   A.dairy = (lv) => [rect(.04, .04, 1.92, 1.92, '#b4d394'), P('cows', { u0: .9, v0: .9, u1: 1.85, v1: 1.85, n: lv ? 5 : 3 }),
     box(.12, .15, .7, .6, 16, '#c96a5b', { roof: { t: 'gable', h: 10, c: '#7e6a5a' }, door: 1 }), cyl(1.1, .35, .2, 26, '#d6d0c4', { topc: '#a8adb0', bands: '#c9c3b5' }),
     box(.86, .86, 1.04, .03, 3, '#f3f1ea'), box(.86, .86, .03, 1.04, 3, '#f3f1ea'), box(.86, 1.88, 1.04, .03, 3, '#f3f1ea'), box(1.88, .86, .03, 1.04, 3, '#f3f1ea'),
     box(.2, 1.2, .3, .15, 3, '#86c0cf'), ...(lv ? [cyl(1.5, .35, .17, 22, '#d6d0c4', { topc: '#a8adb0' })] : [])];
-  A.creamery = () => [rect(.06, .06, .88, .88, '#ddd6c6'), box(.12, .12, .55, .6, 14, '#efe5d3', { roof: { t: 'gable', h: 9, c: '#b9775d' }, win: { r: 1, n: 2, m: 1 }, door: 1 }),
-    cyl(.8, .3, .1, 3, '#efcf6a', { topc: '#f4dc8a' }), cyl(.8, .3, .09, 3, '#e9c55a', { z: 3, topc: '#f4dc8a' }), cyl(.78, .55, .1, 3, '#efcf6a', { topc: '#f4dc8a' }), cyl(.55, .85, .1, 3, '#efcf6a', { topc: '#f4dc8a' })];
+  A.creamery = (lv) => [rect(.06, .06, .88, .88, '#ddd6c6'), box(.12, .12, .55, .6, 14, '#efe5d3', { roof: { t: 'gable', h: 9, c: '#b9775d' }, win: { r: 1, n: 2, m: 1 }, door: 1 }),
+    cyl(.8, .3, .1, 3, '#efcf6a', { topc: '#f4dc8a' }), cyl(.8, .3, .09, 3, '#e9c55a', { z: 3, topc: '#f4dc8a' }), cyl(.78, .55, .1, 3, '#efcf6a', { topc: '#f4dc8a' }), cyl(.55, .85, .1, 3, '#efcf6a', { topc: '#f4dc8a' }),
+    // upgraded: a milk tank and a taller stack of wheels
+    ...(lv ? [cyl(.25, .84, .1, 16, '#d6d0c4', { topc: '#a8adb0', bands: '#c9c3b5' }), cyl(.55, .85, .09, 3, '#e9c55a', { z: 3, topc: '#f4dc8a' }), cyl(.78, .55, .09, 3, '#e9c55a', { z: 3, topc: '#f4dc8a' })] : [])];
   A.apiary = (lv) => [rect(.06, .06, .88, .88, '#b9d39a'), rect(.1, .6, .8, .3, '#e9b7c4'),
     ...[[.15, .15], [.45, .15], [.15, .4], ...(lv ? [[.45, .4], [.72, .15]] : [])].flatMap(([u, v]) => [box(u, v, .18, .16, 4, '#f3e6c4'), box(u, v, .18, .16, 3, '#e8c873', { z: 4, roof: { t: 'flat', c: '#f3f1ea' } })]),
     P('blooms', { u0: .1, v0: .6, u1: .9, v1: .9 }), P('bees', { u: .45, v: .45, r: .45 })];

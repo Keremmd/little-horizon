@@ -379,7 +379,7 @@
       if (!ok) continue;
       x.badges.push(bd.id);
       G.addXP(30);
-      G.log(bd.e, 'jBadge');
+      G.log(bd.e, 'jBadge', bd.id);
       if (UI.toast) { UI.toast(`${ic('ribbon')} ${t('badgeNew')}: ${bd.e} ${L(bd.name)}`, 'good', 3600); sfx('mission'); haptic('medium'); }
       flagCache.clear();
     }
@@ -559,7 +559,7 @@
   // strings
   // ======================================================================================
   LH.addStrings('en', {
-    badges: 'Badges', badgeNew: 'New badge', badgesTip: 'Titles your town earns. Each one flies as a flag in front of the city hall.', jBadge: 'The town earned a new badge',
+    badges: 'Badges', badgeNew: 'New badge', badgesTip: 'Titles your town earns. Each one flies as a flag in front of the city hall.', jBadge: 'The town earned a new badge', jBadgeN: 'New badge: {b}',
     voyages: 'Voyages', voyIntro: 'Send a boat from your pier to faraway islands. It sails on even while the app is closed.', voyNeedPier: 'Build a pier on the water to send boats.',
     voyAtSea: 'At sea', voyPorts: 'Destinations', voyFine: 'Souvenirs are special decorations you can only bring back from these islands.', voySent: 'The boat set sail', voyFull: 'All your boats are at sea',
     voyBack: 'Back from {p}', voySouv: 'Souvenir: {b} (in the Build menu)', jVoyage: 'A boat came home from the far islands', minShort: 'min',
@@ -570,7 +570,7 @@
     supThanks: 'Thank you for supporting Little Horizon!', packOwned: '{p} is yours. Find it in the Build menu.',
   });
   LH.addStrings('tr', {
-    badges: 'Nişanlar', badgeNew: 'Yeni nişan', badgesTip: 'Kasabanın kazandığı unvanlar. Her biri belediye binasının önünde bayrak olarak dalgalanır.', jBadge: 'Kasaba yeni bir nişan kazandı',
+    badges: 'Nişanlar', badgeNew: 'Yeni nişan', badgesTip: 'Kasabanın kazandığı unvanlar. Her biri belediye binasının önünde bayrak olarak dalgalanır.', jBadge: 'Kasaba yeni bir nişan kazandı', jBadgeN: 'Yeni nişan: {b}',
     voyages: 'Seferler', voyIntro: 'İskeleden uzak adalara tekne gönder. Uygulama kapalıyken bile yol almaya devam eder.', voyNeedPier: 'Tekne göndermek için suya bir iskele kur.',
     voyAtSea: 'Denizde', voyPorts: 'Rotalar', voyFine: 'Hediyelikler, sadece bu adalardan getirilebilen özel süslerdir.', voySent: 'Tekne yola çıktı', voyFull: 'Bütün teknelerin denizde',
     voyBack: '{p} seferinden dönüldü', voySouv: 'Hediyelik: {b} (İnşa menüsünde)', jVoyage: 'Bir tekne uzak adalardan döndü', minShort: 'dk',

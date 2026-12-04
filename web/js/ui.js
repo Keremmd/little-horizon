@@ -162,6 +162,7 @@
       case 'jLevel': return t('jLevel', { n: p });
       case 'jSet': return t('jSet', { s: name(LH.SETS, p) });
       case 'jScenario': return t('jScenario', { s: name(LH.SCENARIOS, p) });
+      case 'jBadge': return p && LH.BADGES && LH.BADGES.some((q) => q.id === p) ? t('jBadgeN', { b: name(LH.BADGES, p) }) : t('jBadge');
       default: return t(j.k);
     }
   }
@@ -307,6 +308,10 @@
     if (!s) return;
     const e = s.econ;
     set('gold', LH.short(s.gold));
+    k('gold').forEach((el) => el.classList.toggle('neg', s.gold < 0));
+    // the treasury went into the red: say so once, with what to do about it
+    if (s.gold < 0 && !UI._broke && !s.demo) { UI._broke = true; toast(`⚠️ ${t('inRed')}`, 'bad', 5200); }
+    else if (s.gold > 50) UI._broke = false;
     const net = Math.round(e.net || 0);
     set('net', (net >= 0 ? '+' : '−') + LH.short(Math.abs(net)));
     k('net').forEach((el) => el.classList.toggle('neg', net < 0));

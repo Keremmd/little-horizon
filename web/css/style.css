@@ -28,7 +28,7 @@ canvas#game { position: fixed; inset: 0; display: block; touch-action: none; }
 #res .r.gold { flex: 1.5 1 0; }
 #res b { font-weight: 700; letter-spacing: -0.2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #res small { font-size: 11px; font-weight: 700; color: var(--green); align-self: flex-start; margin-top: 9px; white-space: nowrap; }
-#res small.neg { color: var(--red); }
+#res small.neg, #res b.neg { color: var(--red); }
 #res .ic { width: 15px; height: 15px; }
 #res .r.util { flex: 1.15 1 0; flex-direction: column; gap: 4px; align-items: stretch; padding: 0 8px 0 10px; }
 #res .u { display: flex; align-items: center; gap: 4px; }
@@ -356,10 +356,10 @@ em.neg { color: var(--red); font-style: normal; font-weight: 700; }
 .alb-h { display: flex; align-items: center; gap: 7px; font-size: 12px; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); margin: 14px 0 8px; font-weight: 750; }
 .alb-h .d { width: 9px; height: 9px; border-radius: 50%; }
 .alb-h small { margin-left: auto; font-size: 11.5px; letter-spacing: 0; }
-.album { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.album { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .alb { background: var(--card); border-radius: 14px; padding: 4px 4px 6px; text-align: center; font-size: 10px; font-weight: 700; line-height: 1.2; color: var(--ink2); box-shadow: 0 1px 3px rgba(52,58,48,.05); }
 .alb img { width: 100%; height: 46px; object-fit: contain; display: block; }
-.alb span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alb span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; hyphens: auto; }
 .alb.unk img { filter: brightness(0) opacity(.13); }
 .alb.unk span { color: #c2bfb5; }
 
@@ -574,7 +574,7 @@ body.founder #stageChip [data-k="stage"]::before { content: "★"; color: #d6a44
 .voy-row .btn { height: 40px; font-size: 14px; padding: 0 12px; }
 .voy-run { padding: 8px 0 10px; }
 .voy-run .vt { font-size: 12.5px; font-weight: 800; color: var(--ink2); font-variant-numeric: tabular-nums; }
-.badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
 .badge-c { background: var(--card); border-radius: 18px; padding: 12px 8px 10px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 3px; box-shadow: 0 1px 4px rgba(52,58,48,.05); }
 .badge-c .be { font-size: 24px; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--chip); filter: grayscale(1); opacity: .55; }
 .badge-c b { font-size: 12px; line-height: 1.2; }
@@ -589,7 +589,7 @@ body.founder #stageChip [data-k="stage"]::before { content: "★"; color: #d6a44
 .scen .won.lost { color: var(--red); }
 .cpack { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
 .group h3 + .cpack { border-top: 0; }
-.cp-imgs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cp-imgs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .cp-imgs.one { grid-template-columns: 64px; grid-column: auto; grid-row: span 1; }
 .cp-imgs img { width: 100%; aspect-ratio: 1; border-radius: 14px; background: #f3efe4; }
 .cpack.sup { grid-template-columns: 64px 1fr auto; }

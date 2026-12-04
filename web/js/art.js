@@ -134,7 +134,7 @@
   A.windmill = (lv) => [box(.46, .46, .08, .08, lv ? 72 : 60, C.white), box(.42, .44, .16, .12, 6, '#e3e0d8', { z: lv ? 72 : 60 }), P('blades', { u: .5, v: .56, z: lv ? 75 : 63, r: lv ? 30 : 24 })];
   A.watertower = (lv) => [box(.3, .3, .04, .04, 26, C.steel), box(.66, .3, .04, .04, 26, C.steel), box(.3, .66, .04, .04, 26, C.steel), box(.66, .66, .04, .04, 26, C.steel),
     cyl(.5, .5, lv ? .32 : .27, lv ? 20 : 16, '#9fb6c6', { z: 26, top: 6, topc: '#7d93a3' })];
-  A.solar = (lv) => [P('panel', { u0: .1, u1: .9, v: .1 }), P('panel', { u0: .1, u1: .9, v: .4 }), P('panel', { u0: .1, u1: .9, v: .7 }), ...(lv ? [P('panel', { u0: .1, u1: .9, v: .95, half: 1 })] : [])];
+  A.solar = (lv) => (lv ? [.03, .27, .51, .75] : [.1, .4, .7]).map((v) => P('panel', { u0: lv ? .06 : .1, u1: lv ? .94 : .9, v }));
   A.pump = (lv) => [box(.25, .25, .5, .42, 12, '#a9b9c4', { roof: { t: 'flat', c: '#c8d3da' }, door: 1 }), cyl(.82, .5, .07, 10, C.steel, { top: 2 }), ...(lv ? [cyl(.15, .8, .08, 14, '#9fb6c6', { top: 3 })] : [])];
   A.powerplant = (lv) => [box(.1, .95, 1.05, .9, 26, '#b9b2a6', { roof: { t: 'flat', c: '#cfc8bb' }, win: { r: 1, n: 3, m: 2 }, rollers: 1 }),
     cyl(.55, .5, .36, 40, '#d9d4c8', { open: 1, steam: 1 }), cyl(1.4, .55, .36, 40, '#d9d4c8', { open: 1, steam: 1 }),
@@ -305,8 +305,11 @@
   A.chalet = (lv) => [box(.18, .22, .62, .5, 8, '#9f7652', { roof: { t: 'flat' }, win: { r: 1, n: 2, m: 1 }, door: 1 }),
     box(.14, .18, .7, .58, 8, '#b38b62', { z: 8, roof: { t: 'gablev', h: 14, c: '#6d7d6a' }, win: { r: 1, n: 1, m: 1 }, balc: 1 }),
     box(.62, .3, .07, .07, 26, C.stone), tree(.1, .85, .5, 'pine'), ...(lv ? [tree(.9, .9, .45, 'pine'), P('crate', { u: .85, v: .3, c: '#9b6f48' })] : [])];
-  A.skilift = () => [box(.1, .55, .4, .35, 10, '#c96a5b', { roof: { t: 'gable', h: 6, c: '#f3f1ea' }, win: { r: 1, n: 1, m: 1 }, door: 1 }),
-    box(.8, .12, .06, .06, 40, C.steel), box(.25, .6, .06, .06, 16, C.steel), P('gondola', { u0: .28, v0: .62, z0: 16, u1: .83, v1: .15, z1: 40 }), tree(.8, .8, .5, 'pine'), tree(.15, .2, .45, 'pine')];
+  A.skilift = (lv) => [box(.1, .55, .4, .35, 10, '#c96a5b', { roof: { t: 'gable', h: 6, c: '#f3f1ea' }, win: { r: 1, n: 1, m: 1 }, door: 1 }),
+    box(.8, .12, .06, .06, 40, C.steel), box(.25, .6, .06, .06, 16, C.steel), P('gondola', { u0: .28, v0: .62, z0: 16, u1: .83, v1: .15, z1: 40 }), tree(.8, .8, .5, 'pine'), tree(.15, .2, .45, 'pine'),
+    // upgraded: a second line and a ski hut with a sun deck
+    ...(lv ? [box(.62, .12, .06, .06, 34, C.steel), box(.5, .62, .06, .06, 14, C.steel), P('gondola', { u0: .53, v0: .64, z0: 14, u1: .65, v1: .15, z1: 34 }),
+      box(.62, .72, .24, .2, 8, '#8a6a48', { roof: { t: 'gable', h: 6, c: '#f3f1ea' }, door: 1 })] : [])];
   A.icerink = () => [rect(.05, .05, .9, .9, '#d6d0c4'), P('disc', { u: .5, v: .5, r: .34, c: '#dcecf2' }), P('skaters', { u: .5, v: .5, r: .2 }),
     box(.06, .06, .3, .2, 8, '#7ea6c9', { roof: { t: 'flat', c: '#f3f1ea' } }), P('lights', { u0: .1, u1: .9, v: .92, z: 12 })];
   A.hotspring = () => [rect(.04, .04, .92, .92, '#cdbf9d'), P('steampool', { u: .35, v: .6, r: .25 }), P('steampool', { u: .7, v: .35, r: .18 }),

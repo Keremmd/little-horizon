@@ -510,10 +510,12 @@
       case 'blades': {
         const [x, y] = P(p.u, p.v, p.z * ZS);
         const a0 = T * 2.2 + BID;
-        ctx.strokeStyle = C('#f6f4ee'); ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+        ctx.lineCap = 'round';
         ctx.beginPath();
         for (let i = 0; i < 3; i++) { const a = a0 + (i * Math.PI * 2) / 3; ctx.moveTo(OX + x, OY + y); ctx.lineTo(OX + x + Math.cos(a) * p.r * ZS * 0.75, OY + y + Math.sin(a) * p.r * ZS); }
-        ctx.stroke();
+        // a soft grey edge keeps the white blades readable on pale ground, sky and card backgrounds
+        ctx.strokeStyle = C('#a9aeb2'); ctx.lineWidth = 3.2; ctx.stroke();
+        ctx.strokeStyle = C('#f6f4ee'); ctx.lineWidth = 2.2; ctx.stroke();
         ctx.fillStyle = C('#dcd8d0'); ctx.beginPath(); ctx.arc(OX + x, OY + y, 2.2, 0, 7); ctx.fill();
         if (env.night > 0.4) { ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(OX + x, OY + y - 3, 1.2, 0, 7); ctx.fill(); }
         return;
@@ -990,7 +992,7 @@
       }
       case 'snowcastle': {
         // stands only in winter; the rest of the year a little sign waits for snow
-        const winter = SEAS === 3 || SNOW > 0.35;
+        const winter = SEAS === 3 || SNOW > 0.35 || env.key === 'thumb'; // the build card shows the fort itself
         if (!winter) {
           const [x, y] = P(p.u, p.v, 0);
           ctx.strokeStyle = C('#8a6a48'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(OX + x, OY + y); ctx.lineTo(OX + x, OY + y - 9); ctx.stroke();
@@ -3007,7 +3009,7 @@
     const TWp = 300, THp = 200;
     c.width = TWp * k; c.height = THp * k;
     const saveCtx = ctx, saveEnv = Object.assign({}, env), saveT = T;
-    ctx = c.getContext('2d');
+    ctx = c.getContext('2d', { willReadFrequently: true }); // read back once to check the art fits
     env.night = 0; env.dusk = 0; env.rain = 0; env.grey = 0; env.key = 'thumb';
     const saveSeas = SEAS, saveSnow = SNOW; SEAS = 0; SNOW = 0;
     T = 1.3;
@@ -3016,36 +3018,46 @@
     let maxZ = 14;
     parts.forEach((p) => { const z = (p.z || 0) + (p.h || 0) + ((p.roof && p.roof.h) || 0) + (p.k === 'tree' ? 26 : 0) + (p.k === 'blades' ? 30 : 0) + (p.k === 'wheel' ? p.r : 0) + (p.k === 'spire' ? p.h : 0) + (p.k === 'boat' ? 30 : 0) + (p.k === 'tube' ? p.h : 0); maxZ = Math.max(maxZ, z); });
     const small = s === 1 && maxZ < 40 && (def.cat === 'nature' || def.cat === 'decor' || def.cat === 'roads');
-    const e = small ? 0.12 : 0.3;
-    const top = 16 * s - maxZ - 4, bottom = 32 * s + 2 * e * 16 + 7;
-    const sc = Math.min((TWp * 0.86) / (64 * s + 2 * e * 64), (THp * 0.9) / (bottom - top), small ? 3.4 : 2.4);
-    const ox = TWp / 2, oy = THp / 2 + 4 - ((top + bottom) / 2) * sc;
-    ctx.setTransform(sc * k, 0, 0, sc * k, ox * k, oy * k);
-    // base plate
-    const water = def.onWater;
-    const base = new Path2D();
-    addQuad(base, [[-e, -e], [s + e, -e], [s + e, s + e], [-e, s + e]]);
-    const sandy = def.onSand;
-    ctx.fillStyle = water ? '#a6cfd6' : sandy ? '#eadcb6' : '#bfd497'; ctx.fill(base);
-    const side = new Path2D();
-    const a = P(s + e, -e), b = P(s + e, s + e), d = P(-e, s + e);
-    side.moveTo(a[0], a[1]); side.lineTo(b[0], b[1]); side.lineTo(d[0], d[1]); side.lineTo(d[0], d[1] + 6); side.lineTo(b[0], b[1] + 6); side.lineTo(a[0], a[1] + 6); side.closePath();
-    ctx.fillStyle = water ? '#8ab8c8' : sandy ? '#d5c49a' : '#a5b97d'; ctx.fill(side);
-    lights.length = 0;
-    if (def.cat === 'roads') {
-      const paths = newRoadPaths();
-      const zsave = cam.z; cam.z = 1;
-      if (id === 'bridge') drawBridge({ x: 0, y: 0 }, 'base', { axis: 0, e0: 13, e1: 13, c: 13 });
-      else drawRoadTile(id, 0, 0, id === 'signal' || id === 'roundabout' ? [1, 1, 1, 1] : [1, 0, 1, 0], paths, [0, 1, 0, 1]);
-      cam.z = zsave;
-      fillRoadPaths(paths, true);
-      if (id === 'bridge') { drawBridge({ x: 0, y: 0 }, 'front', { axis: 0, e0: 13, e1: 13, c: 13 }); OX = 0; OY = 0; }
-      if (id === 'road') { OX = 0; OY = 0; ZS = 1; drawCar(0.5, 0.66, 0, '#e58f7a', true); }
-      if (id === 'tunnel') { OX = 0; OY = 0; drawTunnel({ x: 0, y: 0 }, true); }
-      if (id === 'signal') { OX = 0; OY = 0; T = 2; drawSignal({ x: 0, y: 0 }); }
-      if (id === 'avenue') { OX = 0; OY = 0; for (const [u, v] of [[0.5, 0.07], [0.5, 0.93]]) drawAvenueTree({ u, v, kind: 'oak' }); }
-    } else {
-      drawBuilding(paint ? { id, x: 0, y: 0, lv: lv || 0, uid: 3, paint } : { id, x: 0, y: 0, lv: lv || 0, uid: 3 });
+    // tall art can poke out of the top: if the top rows got paint, shrink and draw again
+    for (let tries = 0; tries < 7; tries++) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); T = 1.3;
+      const e = small ? 0.12 : 0.3;
+      const top = 16 * s - maxZ - 4, bottom = 32 * s + 2 * e * 16 + 7;
+      const sc = Math.min((TWp * 0.86) / (64 * s + 2 * e * 64), (THp * 0.9) / (bottom - top), small ? 3.4 : 2.4);
+      const ox = TWp / 2, oy = THp / 2 + 4 - ((top + bottom) / 2) * sc;
+      ctx.setTransform(sc * k, 0, 0, sc * k, ox * k, oy * k);
+      // base plate
+      const water = def.onWater;
+      const base = new Path2D();
+      addQuad(base, [[-e, -e], [s + e, -e], [s + e, s + e], [-e, s + e]]);
+      const sandy = def.onSand;
+      ctx.fillStyle = water ? '#a6cfd6' : sandy ? '#eadcb6' : '#bfd497'; ctx.fill(base);
+      const side = new Path2D();
+      const a = P(s + e, -e), b = P(s + e, s + e), d = P(-e, s + e);
+      side.moveTo(a[0], a[1]); side.lineTo(b[0], b[1]); side.lineTo(d[0], d[1]); side.lineTo(d[0], d[1] + 6); side.lineTo(b[0], b[1] + 6); side.lineTo(a[0], a[1] + 6); side.closePath();
+      ctx.fillStyle = water ? '#8ab8c8' : sandy ? '#d5c49a' : '#a5b97d'; ctx.fill(side);
+      lights.length = 0;
+      if (def.cat === 'roads') {
+        const paths = newRoadPaths();
+        const zsave = cam.z; cam.z = 1;
+        if (id === 'bridge') drawBridge({ x: 0, y: 0 }, 'base', { axis: 0, e0: 13, e1: 13, c: 13 });
+        else drawRoadTile(id, 0, 0, id === 'signal' || id === 'roundabout' ? [1, 1, 1, 1] : [1, 0, 1, 0], paths, [0, 1, 0, 1]);
+        cam.z = zsave;
+        fillRoadPaths(paths, true);
+        if (id === 'bridge') { drawBridge({ x: 0, y: 0 }, 'front', { axis: 0, e0: 13, e1: 13, c: 13 }); OX = 0; OY = 0; }
+        if (id === 'road') { OX = 0; OY = 0; ZS = 1; drawCar(0.5, 0.66, 0, '#e58f7a', true); }
+        if (id === 'tunnel') { OX = 0; OY = 0; drawTunnel({ x: 0, y: 0 }, true); }
+        if (id === 'signal') { OX = 0; OY = 0; T = 2; drawSignal({ x: 0, y: 0 }); }
+        if (id === 'avenue') { OX = 0; OY = 0; for (const [u, v] of [[0.5, 0.07], [0.5, 0.93]]) drawAvenueTree({ u, v, kind: 'oak' }); }
+      } else {
+        drawBuilding(paint ? { id, x: 0, y: 0, lv: lv || 0, uid: 3, paint } : { id, x: 0, y: 0, lv: lv || 0, uid: 3 });
+      }
+      lights.length = 0;
+      const row = ctx.getImageData(0, 0, c.width, Math.max(2, Math.round(3 * k))).data;
+      let hit = false;
+      for (let i = 3; i < row.length; i += 4) if (row[i] > 40) { hit = true; break; }
+      if (!hit) break;
+      maxZ = maxZ * 1.35 + 14;
     }
     lights.length = 0;
     const url = c.toDataURL('image/png');

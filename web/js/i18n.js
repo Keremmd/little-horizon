@@ -5,6 +5,7 @@
     en: {
       build: 'Build', missions: 'Missions', economy: 'Economy', land: 'Land', views: 'Views', achievements: 'Achievements',
       settings: 'Settings', newGame: 'New game', cont: 'Continue', tagline: 'A small piece of land. A whole city ahead.',
+      inRed: 'The treasury is in the red. Upkeep is more than income: open Economy, raise taxes a little or switch off a policy.',
       residents: 'residents', jobs: 'jobs', perMin: '/min', goldMin: 'gold/min', happiness: 'happiness', power: 'Power', water: 'Water',
       happy: 'Happiness', population: 'Population', gold: 'Gold', level: 'Level', upgrade: 'Upgrade', demolish: 'Demolish', move: 'Move',
       maxLevel: 'Max level', unlocksAt: 'Unlocks at {s}', reward: 'Reward', missionReward: 'Mission reward', claim: 'Claim', claimed: 'Claimed',
@@ -43,6 +44,7 @@
     tr: {
       build: 'İnşa', missions: 'Görevler', economy: 'Ekonomi', land: 'Arazi', views: 'Görünüm', achievements: 'Başarımlar',
       settings: 'Ayarlar', newGame: 'Yeni oyun', cont: 'Devam et', tagline: 'Küçük bir toprak parçası. Önünde koca bir şehir.',
+      inRed: 'Kasa eksiye düştü. Bakım giderleri gelirden fazla: Ekonomi\'yi aç, vergiyi biraz artır ya da bir kararı kapat.',
       residents: 'sakin', jobs: 'iş', perMin: '/dk', goldMin: 'altın/dk', happiness: 'mutluluk', power: 'Enerji', water: 'Su',
       happy: 'Mutluluk', population: 'Nüfus', gold: 'Altın', level: 'Seviye', upgrade: 'Geliştir', demolish: 'Yık', move: 'Taşı',
       maxLevel: 'Son seviye', unlocksAt: '{s} olunca açılır', reward: 'Ödül', missionReward: 'Görev ödülü', claim: 'Al', claimed: 'Alındı',
