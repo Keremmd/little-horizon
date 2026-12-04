@@ -207,6 +207,7 @@
     $$('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t)));
     $$('.langs button').forEach((b) => b.classList.toggle('on', b.dataset.lang === LH.lang));
     $('#mContinue').hidden = !G().hasSave();
+    $('#mAch').hidden = !G().hasSave(); // achievements belong to a city: none saved, nothing to show
     const last = G().meta().last || 'main';
     if (G().hasSave()) $('#mContinue').textContent = `${t('cont')} · ${G().slotName(last)}`;
   }
@@ -1550,7 +1551,7 @@
     $('#mContinue').onclick = () => startGame(false);
     $('#mNew').onclick = () => newCity();
     $('#mSaves').onclick = () => { sfx('tap'); openSheet('saves'); };
-    $('#mAch').onclick = () => { if (!S()) { if (!G().load()) G().newGame(); } UI.mTab = 'ach'; openSheet('missions'); };
+    $('#mAch').onclick = () => { if (!S() || S().demo || !G().slot()) { if (!G().menuCity()) { applyText(); return; } } UI.mTab = 'ach'; openSheet('missions'); };
     $('#mSet').onclick = () => openSheet('settings');
     $('#mAbout').onclick = () => { sfx('tap'); openSheet('about'); };
     $('#mGuide').onclick = () => { sfx('tap'); openSheet('guide'); };

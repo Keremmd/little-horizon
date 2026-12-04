@@ -257,11 +257,23 @@
     return name;
   };
   G.deleteSlot = function (s) {
+    const wasOpen = slot === s && st && !st.demo;
     G.reset(s);
     if (slot === s) slot = null;
     const m = G.meta();
     if (m.last === s) m.last = FREE.find((x) => readSave(x)) || 'main';
     G.saveMeta();
+    // the deleted city must not live on in memory behind the menu (its goals could still be claimed)
+    if (wasOpen) G.menuCity();
+  };
+  // the city shown behind the title menu: the last save, any free-play save, or a throwaway demo town
+  G.menuCity = function () {
+    if (G.load() || FREE.some((x) => G.load(x))) return true;
+    G.newGame(20260, 'main', 'demo');
+    G.reset('demo');
+    G.demo();
+    G.meta().last = 'main';
+    return false;
   };
 
   G.reset = function (s) {
@@ -1125,7 +1137,7 @@
     const list = kind === 'ach' ? LH.ACHIEVEMENTS : LH.MISSIONS;
     const store = kind === 'ach' ? st.ach : st.missions;
     const g = list.find((x) => x.id === id);
-    if (!g || store[id] !== 1) return null;
+    if (!g || store[id] !== 1 || st.demo || !slot) return null; // nothing to claim into without a live save
     store[id] = 2;
     st.stats.claims++;
     G.addXP(kind === 'ach' ? 40 : 20 + 15 * (g.stage || 0));
