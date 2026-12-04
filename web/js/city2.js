@@ -83,18 +83,29 @@
     const pt = b.paint || {};
     const sw = (list, k) => list.map((c) => `<button class="swatch ${pt[k] === c ? 'on' : ''}" style="--sw:${c}" data-paint="${k}:${c}" aria-label="${c}"></button>`).join('');
     return `<details class="paint" ${UI.paintOpen ? 'open' : ''}><summary>${ic('pen')}${t('paint')}${pt.w || pt.r ? `<span class="pdots"><i style="background:${pt.w || 'transparent'}"></i><i style="background:${pt.r || 'transparent'}"></i></span>` : ''}</summary>
+      <div class="pprev"><img alt="" src="${R.thumb(b.id, b.lv || 0, 0, b.paint)}"></div>
       <div class="prow"><small>${t('paintWall')}</small><div class="swatches">${sw(WALLS, 'w')}</div></div>
       <div class="prow"><small>${t('paintRoof')}</small><div class="swatches">${sw(ROOFS, 'r')}</div></div>
       ${pt.w || pt.r ? `<button class="linkbtn" data-paint="reset">${t('paintReset')}</button>` : ''}</details>`;
   });
   UI.infoWire.push((body, b) => {
     const d = body.querySelector('details.paint');
-    if (d) d.addEventListener('toggle', () => { UI.paintOpen = d.open; });
+    // opening the panel brings the preview and the colours into view together
+    if (d) d.addEventListener('toggle', () => { UI.paintOpen = d.open; if (d.open) requestAnimationFrame(() => d.scrollIntoView({ block: 'end', behavior: 'smooth' })); });
     body.querySelectorAll('[data-paint]').forEach((el) => (el.onclick = () => {
       const v = el.dataset.paint;
       if (v === 'reset') delete b.paint;
       else { const [k, c] = v.split(':'); b.paint = Object.assign({}, b.paint || {}, { [k]: c }); }
-      sfx('tap'); haptic('light'); G.save(); UI.rerender();
+      sfx('tap'); haptic('light'); G.save();
+      if (v === 'reset') { UI.rerender(); return; }
+      // update in place: the preview next to the colours, the picture at the top and the chosen swatch
+      const src = R.thumb(b.id, b.lv || 0, 0, b.paint);
+      body.querySelectorAll('.pprev img, .info-hero img').forEach((im) => (im.src = src));
+      const [k] = v.split(':');
+      body.querySelectorAll(`[data-paint^="${k}:"]`).forEach((x) => x.classList.toggle('on', x === el));
+      const dots = body.querySelectorAll('.pdots i'); if (dots.length === 2) { dots[0].style.background = b.paint.w || 'transparent'; dots[1].style.background = b.paint.r || 'transparent'; }
+      const pv = body.querySelector('.pprev'); if (pv) { pv.classList.remove('pop'); void pv.offsetWidth; pv.classList.add('pop'); }
+      if (!body.querySelector('[data-paint="reset"]')) UI.rerender(); // first colour: show the reset link and the dots
     }));
   });
 

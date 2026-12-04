@@ -2074,7 +2074,6 @@
     const o = P(x, y, 0); OX = o[0]; OY = o[1]; ZS = 1;
     const c0 = 0.12, c1 = 0.88;
     if (sh.axis === -1) {
-      if (part === 'front') return;
       const H = sh.c, m = shape ? [1, 0, 1, 0] : conn(x, y, isRoadT);
       // height where an arm meets its neighbour: halfway to another turn, the neighbour's own level on a straight span,
       // low on land, and level when it ends over open water
@@ -2084,6 +2083,29 @@
         return isWaterT(nx, ny) && !LH.game.at(nx, ny) ? H : BRIDGE_LOW;
       };
       const p0 = 0.22, p1 = 0.78; // the pad; arms run from its sides out to the tile edge
+      // deck height along each axis: flat on the pad, sloping out along an arm
+      const E = [m[0] ? edgeH(x + 1, y) : H, m[1] ? edgeH(x, y + 1) : H, m[2] ? edgeH(x - 1, y) : H, m[3] ? edgeH(x, y - 1) : H];
+      const zU = (u) => (u < p0 ? E[2] + (H - E[2]) * (u / p0) : u > p1 ? H + (E[0] - H) * ((u - p1) / (1 - p1)) : H);
+      const zV = (v) => (v < p0 ? E[3] + (H - E[3]) * (v / p0) : v > p1 ? H + (E[1] - H) * ((v - p1) / (1 - p1)) : H);
+      // a railing along one side of the deck: posts and a top rail, cut where an arm opens on that side
+      const rails = (fixed, alongV, lo, mid, hi, back) => {
+        const seg = [[0, c0, lo], [c0, c1, mid], [c1, 1, hi]], ranges = [];
+        for (const [a, b, on] of seg) if (on) { const l = ranges[ranges.length - 1]; if (l && l[1] === a) l[1] = b; else ranges.push([a, b]); }
+        const zf = alongV ? zV : zU, pt = (t, z) => (alongV ? P(fixed, t, z) : P(t, fixed, z));
+        for (const [a, b] of ranges) {
+          const n = Math.max(1, Math.round((b - a) / 0.22));
+          ctx.strokeStyle = C(back ? '#d6d1c5' : '#ebe7dd'); ctx.lineWidth = 0.9; ctx.beginPath();
+          for (let i = 0; i <= n; i++) { const t = a + ((b - a) * i) / n, q0 = pt(t, zf(t)), q1 = pt(t, zf(t) + 3.6); ctx.moveTo(OX + q0[0], OY + q0[1]); ctx.lineTo(OX + q1[0], OY + q1[1]); }
+          ctx.stroke(); ctx.lineWidth = 1.3; ctx.beginPath();
+          for (let i = 0; i <= 8; i++) { const t = a + ((b - a) * i) / 8, q = pt(t, zf(t) + 3.6); if (i) ctx.lineTo(OX + q[0], OY + q[1]); else ctx.moveTo(OX + q[0], OY + q[1]); }
+          ctx.stroke();
+        }
+      };
+      if (part === 'front') { // the near sides (+v, +u), drawn over cars on the deck
+        rails(c1 - 0.03, false, m[2], !m[1], m[0], false);
+        rails(c1 - 0.03, true, m[3], !m[0], m[1], false);
+        return;
+      }
       poly([[c0 + 0.2, c0 + 0.2, 0], [c1 + 0.2, c0 + 0.2, 0], [c1 + 0.2, c1 + 0.2, 0], [c0 + 0.2, c1 + 0.2, 0]], 'rgba(30,55,70,0.16)');
       if (H - DECK_T > 3) drawBox({ u: 0.42, v: 0.42, w: 0.16, d: 0.16, h: H - DECK_T, c: '#c4bdae', nosnow: 1 });
       // one arm: along u (k 0/2) or v (k 1/3), from t0 to t1 with deck heights z0 → z1, as wide as the straight deck
@@ -2102,6 +2124,15 @@
       poly([[0.22, 0.22, H + 0.05], [0.78, 0.22, H + 0.05], [0.78, 0.78, H + 0.05], [0.22, 0.78, H + 0.05]], snowy('#7d7f80'));
       if (m[0]) arm(0, p1, 1, H, edgeH(x + 1, y));
       if (m[1]) arm(1, p1, 1, H, edgeH(x, y + 1));
+      // centre line on a bend (two arms at a right angle); junctions stay plain like on land
+      if (cam.z > 0.55 && m[0] + m[1] + m[2] + m[3] === 2) {
+        const dash = (alongV, t0, t1) => { const zf = alongV ? zV : zU, q = (t, s2, z) => (alongV ? [s2, t, z] : [t, s2, z]); poly([q(t0, 0.485, zf(t0) + 0.1), q(t1, 0.485, zf(t1) + 0.1), q(t1, 0.515, zf(t1) + 0.1), q(t0, 0.515, zf(t0) + 0.1)], snowy('#f4f1e6')); };
+        if (m[0]) dash(false, 0.62, 0.88); if (m[2]) dash(false, 0.12, 0.38);
+        if (m[1]) dash(true, 0.62, 0.88); if (m[3]) dash(true, 0.12, 0.38);
+      }
+      // the far sides (-v, -u)
+      rails(c0 + 0.03, false, m[2], !m[3], m[0], true);
+      rails(c0 + 0.03, true, m[3], !m[2], m[1], true);
       return;
     }
     const map = (t, s2, z) => (sh.axis ? [s2, t, z] : [t, s2, z]);
