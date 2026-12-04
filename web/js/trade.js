@@ -138,8 +138,7 @@
           if (seen.has(b.uid)) continue;
           seen.add(b.uid);
           if (b.bt > 0) continue;
-          if (LAMPS.has(b.id)) lamps++;
-          else if (b.id === 'bench') benches++;
+          for (const q of [b, G.subAt && G.subAt(tx, ty)]) if (q && !(q.bt > 0)) { if (LAMPS.has(q.id)) lamps++; else if (q.id === 'bench') benches++; } // a lamp and a bench may share a tile
           const L0 = def.lv[b.lv || 0];
           if ((def.cat === 'industry' || def.cat === 'utilities') && L0 && L0.pol) bad = true;
         } else if (GREEN_NAT.has(LH.world.tile(tx, ty).nat) && !st.cleared.has(tx + ',' + ty)) green++;

@@ -866,3 +866,48 @@ body.following #side { opacity: 0; pointer-events: none; }
 @keyframes cardFlash { 0%, 100% { transform: none; } 30% { transform: translateY(-6px); } }
 .cards-empty { margin: 8px 0 18px; padding: 18px 16px; border-radius: 18px; background: var(--card); color: var(--ink2); font-size: 13.5px; line-height: 1.4; text-align: center; width: 100%; }
 .card .sz { top: 88px; }
+
+/* completed missions fold */
+.group.fold { padding-top: 2px; padding-bottom: 2px; }
+.fold-h { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 0; text-align: left; color: var(--ink); }
+.fold-h .fi { width: 36px; height: 36px; border-radius: 12px; background: #e3eee0; color: var(--green2); display: grid; place-items: center; flex: none; }
+.fold-h .fi .ic { width: 18px; height: 18px; }
+.fold-h b { flex: 1; font-size: 15px; font-weight: 750; }
+.fold-h .fn { min-width: 26px; height: 22px; padding: 0 8px; border-radius: 11px; background: var(--chip); color: var(--ink2); font-size: 12px; font-weight: 800; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+.fold-h .fc { display: grid; place-items: center; color: var(--muted); transition: transform .22s cubic-bezier(.2,.8,.2,1); }
+.fold-h .fc .ic { width: 16px; height: 16px; }
+.fold-h.on .fc { transform: rotate(90deg); }
+.fold-b { border-top: 1px solid var(--line); }
+.fold-b.anim { animation: foldIn .26s cubic-bezier(.2,.8,.2,1); transform-origin: top; }
+@keyframes foldIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fold-b.anim { animation: none; } .fold-h .fc { transition: none; } }
+
+/* missing services: the (!) and what is behind it */
+.line.why .k { display: flex; align-items: center; gap: 8px; }
+.whyb { width: 22px; height: 22px; border-radius: 50%; background: #f6e2dc; color: var(--red); font-size: 13px; font-weight: 900; display: grid; place-items: center; flex: none; position: relative; }
+.whyb::after { content: ''; position: absolute; inset: -11px; } /* a 44px touch target */
+.whyb.on { background: var(--red); color: #fff; }
+.why-list { background: #faf3ef; border-radius: 14px; padding: 6px 12px 10px; margin: 0 0 8px; animation: foldIn .22s cubic-bezier(.2,.8,.2,1); }
+.why-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
+.why-row + .why-row { border-top: 1px solid var(--line); }
+.why-row .we { font-size: 20px; width: 26px; text-align: center; flex: none; }
+.why-row div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.why-row b { font-size: 14px; font-weight: 750; }
+.why-row small { font-size: 12px; color: var(--ink2); }
+.why-row .wv { font-weight: 800; color: var(--red); font-variant-numeric: tabular-nums; font-size: 13px; }
+.why-row .go { height: 32px; padding: 0 8px 0 12px; border-radius: 11px; background: var(--card); color: var(--ink); font-weight: 750; font-size: 13px; display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.why-row .go .ic { width: 14px; height: 14px; }
+.why-note { margin: 6px 0 0; font-size: 12px; color: var(--ink2); }
+@media (prefers-reduced-motion: reduce) { .why-list { animation: none; } }
+
+/* wildfire sheet */
+.fire-card { display: flex; gap: 12px; align-items: center; background: #fbeee6; border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; }
+.fire-card.safe { background: #e8f0f6; }
+.fire-card .fe { font-size: 30px; flex: none; }
+.fire-card div { display: flex; flex-direction: column; gap: 3px; }
+.fire-card b { font-size: 16px; font-weight: 800; }
+.fire-card small { font-size: 13px; color: var(--ink2); }
+.fire-tip { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--chip); font-size: 13px; color: var(--ink2); }
+.fire-tip span { flex: 1; }
+.fire-tip .go { height: 32px; padding: 0 8px 0 12px; border-radius: 11px; background: var(--card); color: var(--ink); font-weight: 750; font-size: 13px; display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.fire-tip .go .ic { width: 14px; height: 14px; }

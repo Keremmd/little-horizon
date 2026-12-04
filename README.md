@@ -79,6 +79,10 @@ There are no timers to chase and no ads, and the game never needs the internet.
 - Shops with their own awning colours, neon strips at night, and café tables with people on fine days.
 - Wet asphalt and puddles after rain, autumn leaves at the kerb.
 - Waterfront buildings: the Yalı, Fisher's Hut, Seaside Café and Small Shipyard (one more ship for voyages).
+- A bench and a street lamp can share one tile and stand side by side (`G.pairable`, `st.subAt` in game.js).
+- Wildfires can be put out by tapping them (volunteers for a little gold); a fire station nearby still does it for free.
+- Economy shows which services are missing behind a (!), with Go buttons. Finished missions and achievements fold into a Completed list.
+- Earnings while away: 15% of income (25% with Night Shift), slowing down after the first hour; up to 3 h (Founder Pack: 8 h, +50%).
 
 **Stories and surprises**
 - 5 characters with a story in 18 chapters.

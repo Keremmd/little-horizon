@@ -150,6 +150,9 @@
           N('Townhouses and apartments side by side along a street join into one row; on a corner the ground floor becomes a corner shop.', 'Bir sokak boyunca yan yana sıra evler ve apartmanlar tek bir sıra olur; köşede zemin kat köşe dükkânına dönüşür.'),
           N('Every shop has its own awning colour; cinemas, restaurants and hotels light a neon strip at night. Café tables fill with people on fine days.', 'Her dükkânın kendi tente rengi var; sinema, restoran ve oteller gece neon ışık yakar. Güzel havada kafe masaları dolar.'),
           N('After rain the asphalt stays dark and puddles shine for a while; in autumn leaves gather at the kerbs.', 'Yağmurdan sonra asfalt bir süre koyu kalır, su birikintileri parlar; sonbaharda yaprak kaldırım kenarına toplanır.'),
+          N('A bench and a street lamp can share one tile: place one on top of the other and they stand side by side.', 'Bir bank ve bir sokak lambası aynı kareyi paylaşabilir: birini ötekinin üstüne koy, yan yana dururlar.'),
+          N('Tap a wildfire to put it out with volunteers for a little gold. A fire station nearby does it for free.', 'Orman yangınına dokun; biraz altınla gönüllüler söndürsün. Yakındaki bir itfaiye bunu bedavaya yapar.'),
+          N('In Economy, tap the (!) next to Missing services to see which ones are missing and build them with Go.', 'Ekonomi\'de Eksik hizmetler\'in yanındaki (!) işaretine dokun; hangilerinin eksik olduğunu gör ve Git ile kur.'),
         ])) +
         box(h(N('Waterfront', 'Kıyı yapıları')) + p(N('In the Waterfront tab, built on land that touches water: the Yalı (homes), the Fisher\'s Hut (fish for the chains), the Seaside Café and the Small Shipyard (one more ship for voyages).', 'Kıyı & Deniz sekmesinde, suya bitişik karada kurulur: Yalı (konut), Balıkçı Barınağı (zincirler için balık), Sahil Kahvesi ve Küçük Tersane (seferlere bir gemi daha).'))),
     },

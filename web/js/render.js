@@ -30,7 +30,7 @@
     else if (sh < 0) { r *= 1 + sh; g *= 1 + sh; b *= 1 + sh; }
     const n = env.night, d = env.dusk;
     if (d > 0) { r += (255 - r) * 0.1 * d; g += (176 - g) * 0.1 * d; b += (120 - b) * 0.12 * d; }
-    if (n > 0) { const k = 0.58 * n; r = r * (1 - k) + 34 * k; g = g * (1 - k) + 46 * k; b = b * (1 - k) + 88 * k; }
+    if (n > 0) { const k = 0.5 * n; r = r * (1 - k) + 40 * k; g = g * (1 - k) + 56 * k; b = b * (1 - k) + 122 * k; } // moonlit, still readable
     if (env.grey) { const k = 0.1 * env.grey; r = r * (1 - k) + 112 * k; g = g * (1 - k) + 122 * k; b = b * (1 - k) + 134 * k; }
     s = 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')';
     if (colCache.size > 6000) colCache.clear();
@@ -1261,13 +1261,27 @@
   function kerbSide(x, y) { // the two sides that face the camera first
     if (roadAt(x, y + 1)) return 'v+'; if (roadAt(x + 1, y)) return 'u+'; if (roadAt(x, y - 1)) return 'v-'; if (roadAt(x - 1, y)) return 'u-'; return null;
   }
-  function kerbParts(key, parts, side) {
-    const k = key + side;
+  // sh: a shift along the kerb, so a lamp and a bench on the same tile stand side by side
+  function kerbOff(side, sh) {
+    let du = side === 'u+' ? KERB_D : side === 'u-' ? -KERB_D : 0, dv = side === 'v+' ? KERB_D : side === 'v-' ? -KERB_D : 0;
+    if (sh) { if (side === 'u+' || side === 'u-') dv += sh; else du += sh; }
+    return [du, dv];
+  }
+  function pairShift(b) {
+    const st = LH.state, G = LH.game;
+    if (!st || !G || !G.subAt || !KERB.has(b.id)) return 0;
+    if (R.ghost && b.uid === 7) { const o = G.at(b.x, b.y); return o && G.pairable(o.id, b.id) ? 0.2 : 0; } // the ghost of the second item
+    if (st.byUid.get(b.uid) !== b) return 0;
+    if (b.sub) return 0.2;
+    return G.subAt(b.x, b.y) ? -0.2 : 0;
+  }
+  function kerbParts(key, parts, side, sh) {
+    const k = key + side + (sh || '');
     let out = kerbCache.get(k);
     if (out) return out;
-    const du = side === 'u+' ? KERB_D : side === 'u-' ? -KERB_D : 0, dv = side === 'v+' ? KERB_D : side === 'v-' ? -KERB_D : 0;
+    const [du, dv] = kerbOff(side, sh);
     out = parts.map((p) => {
-      const q = Object.assign({}, p, { dir: side });
+      const q = Object.assign({}, p, side ? { dir: side } : {});
       if (q.u != null) q.u += du; if (q.v != null) q.v += dv;
       if (q.pts) q.pts = q.pts.map((pt) => [pt[0] + du, pt[1] + dv]);
       if (q.u0 != null) { q.u0 += du; q.u1 += du; q.v0 += dv; q.v1 += dv; }
@@ -1388,9 +1402,9 @@
     if (alpha != null) ctx.globalAlpha = alpha;
     // soft contact shadow
     const s = def.size;
-    const kerb = KERB.has(b.id) ? kerbSide(b.x, b.y) : null;
+    const kerb = KERB.has(b.id) ? kerbSide(b.x, b.y) : null, psh = pairShift(b);
     if (KERB.has(b.id)) { // a small shadow under the item itself, not a whole plot
-      const du = kerb === 'u+' ? KERB_D : kerb === 'u-' ? -KERB_D : 0, dv = kerb === 'v+' ? KERB_D : kerb === 'v-' ? -KERB_D : 0;
+      const [du, dv] = kerbOff(kerb, psh);
       const [sx, sy] = P(0.5 + du, 0.5 + dv);
       ctx.fillStyle = 'rgba(40,50,35,0.14)';
       ctx.beginPath(); ctx.ellipse(OX + sx, OY + sy, 6, 3, 0, 0, 7); ctx.fill();
@@ -1401,7 +1415,7 @@
       ctx.moveTo(OX + a[0], OY + a[1]); ctx.lineTo(OX + bb[0], OY + bb[1]); ctx.lineTo(OX + c2[0], OY + c2[1]); ctx.lineTo(OX + d[0], OY + d[1]); ctx.closePath(); ctx.fill();
     }
     let parts = artOf(b.id, b.lv || 0);
-    if (kerb) parts = kerbParts(b.id + (b.lv || 0), parts, kerb);
+    if (kerb || psh) parts = kerbParts(b.id + (b.lv || 0), parts, kerb, psh);
     const fi = !kerb && FACED.has(def.cat) && LH.game && LH.game.at ? faceInfo(b, def) : null;
     if (fi && (fi.face !== 'v' || fi.row || fi.corner)) parts = xformParts(b.id, b.lv || 0, parts, fi, s);
     if (b.paint && R.paintParts) parts = R.paintParts(b, parts);
@@ -1509,6 +1523,7 @@
   }
 
   const cars = [], walkers = [], boats = [], birds = [];
+  R.birds = birds; // for tests
   const CAR_COLS = ['#e58f7a', '#7ea6c9', '#f1efe6', '#e8c873', '#86b07a', '#5d6f86', '#c96a5b', '#b49ad0'];
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   function roadAt(x, y) { const b = LH.game && LH.game.at(x, y); return b && LH.DEFS[b.id].road ? b : null; }
@@ -2378,7 +2393,7 @@
           for (const [u, v] of spots) objs.push({ d: b.x + b.y + u + v, k: 13, u: b.x + u, v: b.y + v, kind: 'oak' });
         }
       }
-      else objs.push({ d: b.x + b.y + 2 * s - 1 - 0.01 * s * s, k: 0, b });
+      else objs.push({ d: b.x + b.y + 2 * s - 1 - 0.01 * s * s + (b.sub ? 0.002 : 0), k: 0, b });
     }
     updateBridges(lst);
     const lamps = drawRoads(roadList);
@@ -2734,11 +2749,15 @@
   }
   function drawBirds(dt) {
     birdTimer -= dt;
-    if (birdTimer < 0 && birds.length < 1) { birdTimer = 18 + Math.random() * 25; const y = 120 + Math.random() * H * 0.4; birds.push({ x: -40, y, n: 3 + Math.floor(Math.random() * 4) }); }
+    if (birdTimer < 0 && birds.length < 1) { // world position (wx, wy), so the flock stays put on the map while it is dragged
+      birdTimer = 18 + Math.random() * 25;
+      birds.push({ wx: cam.x + (-W / 2 - 40) / cam.z, wy: cam.y + (120 + Math.random() * H * 0.4 - H / 2) / cam.z, n: 3 + Math.floor(Math.random() * 4) });
+    }
     ctx.strokeStyle = 'rgba(70,75,80,0.55)'; ctx.lineWidth = 1.2;
     for (let i = birds.length - 1; i >= 0; i--) {
-      const f = birds[i]; f.x += 38 * dt; f.y -= 4 * dt;
-      if (f.x > W + 80) { birds.splice(i, 1); continue; }
+      const f = birds[i]; f.wx += 42 * dt; f.wy -= 4.5 * dt;
+      f.x = (f.wx - cam.x) * cam.z + W / 2; f.y = (f.wy - cam.y) * cam.z + H / 2;
+      if (f.x > W + 140 || f.x < -W || f.y < -H * 0.6 || f.y > H * 1.6) { birds.splice(i, 1); continue; }
       ctx.beginPath();
       for (let k = 0; k < f.n; k++) {
         const bx = f.x - k * 14, by = f.y + Math.abs(k - (f.n - 1) / 2) * 8 + (k % 2) * 4, fl = Math.sin(T * 9 + k) * 2.5;
@@ -2923,6 +2942,10 @@
     ctx.fillStyle = 'rgba(255,240,170,0.9)'; ctx.beginPath(); ctx.ellipse(x, y - 3, 5 * s, 2.5 * s, 0, 0, 7); ctx.fill();
     if (Math.random() < 0.5) parts.push({ x: x + (Math.random() - 0.5) * 10, y: y - 14, vx: 4 + Math.random() * 4, vy: -14 - Math.random() * 6, life: 0, max: 2.6, r: 4, kind: 'smoke' });
     lights.push([x, y - 8, 40, '255,150,70', 0.55]);
+    if (f.byHand) { // volunteers with buckets: water arcs onto the flames
+      ctx.fillStyle = 'rgba(150,205,240,0.9)';
+      for (let i = 0; i < 7; i++) { const ph = (T * 1.6 + i / 7) % 1, a = -1 + (i % 2) * 2; ctx.beginPath(); ctx.arc(x + a * (16 - ph * 14), y - 10 - Math.sin(ph * Math.PI) * 14, 1.4, 0, 7); ctx.fill(); }
+    }
     if (f.saved && f.sx != null) {
       // fire truck hose arc
       const [sx, sy] = P(f.sx + 0.5, f.sy + 0.5, 0);

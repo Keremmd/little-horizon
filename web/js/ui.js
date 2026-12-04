@@ -348,7 +348,10 @@
     k('badge').forEach((el) => (el.hidden = !un));
     $('#goalCard').classList.toggle('done', un > 0);
     if (UI.sheet && UI.sheetLive) UI.sheetLive();
-    if (UI.mode === 'place' || UI.mode === 'move') updateBar();
+    if (UI.mode === 'place' || UI.mode === 'move') {
+      const g = R().ghost; // check again: gold may have come in since the ghost was set
+      if (g && g.def && g.x != null && (UI.mode === 'place' ? UI.def : UI.moving)) setGhost(g.x, g.y); else updateBar();
+    }
   }
   UI.refreshHUD = refreshHUD;
   let clockT = 0;
@@ -717,6 +720,8 @@
       else toast(t('notAdjacent'));
       return;
     }
+    const fire = (s.fires || []).find((f) => Math.abs(f.x - x) <= 1 && Math.abs(f.y - y) <= 1);
+    if (fire) { sfx('select'); haptic('light'); openSheet('fire', fire); return; }
     const tl = LH.world.tile(x, y);
     if (tl.nat && !s.cleared.has(x + ',' + y)) { openSheet('tree', { x, y }); return; }
     if (UI.sheet) closeSheet();
@@ -826,6 +831,22 @@
     };
     let last = 0;
     UI.sheetLive = () => { if (++last % 3 === 0 && !body.querySelector('[data-del][data-sure]')) { const y = $('#sheetBody').scrollTop; RENDERERS.info(body, b); hydrateIcons(body); $('#sheetBody').scrollTop = y; } };
+  };
+  RENDERERS.fire = function (body, f) {
+    const s = S();
+    if (!(s.fires || []).includes(f)) { closeSheet(true); return; }
+    const near = G().fireStationNear(f.x, f.y), left = Math.max(0, Math.ceil(f.until - s.simT)), c = G().douseCost();
+    const state = f.byHand ? t('fireHand') : f.saved ? t('fireTruck') : t('fireBurning', { s: left });
+    body.innerHTML = `<div class="sh-head"><h2>🔥 ${t('fire')}<small>${L(LH.BIOMES[LH.world.tile(f.x, f.y).biome].name)}</small></h2><button class="xbtn" data-x>${ic('close')}</button></div>
+      <div class="fire-card ${f.saved ? 'safe' : ''}"><span class="fe">${f.byHand ? '💧' : f.saved ? '🚒' : '🔥'}</span><div><b>${state}</b><small>${t('fireSafe')}</small></div></div>
+      ${f.saved ? '' : `<div class="actions"><button class="btn primary big" data-douse>💧 ${t('fireDouse')} · ${coin}${fmt(c)}</button></div>`}
+      ${near ? '' : `<div class="fire-tip"><span>${t('fireTip')}</span>${goBtn('def:fire')}</div>`}`;
+    body.querySelector('[data-x]').onclick = () => closeSheet();
+    const d = body.querySelector('[data-douse]');
+    if (d) d.onclick = () => { const r = G().douseFire(f); if (r.ok) { sfx('coin'); haptic('medium'); refreshHUD(); rerender(); } else { sfx('error'); toast(t('tooPoor'), 'bad'); } };
+    const g = body.querySelector('[data-go]'); if (g) g.onclick = () => goTo(g.dataset.go);
+    let n = 0;
+    UI.sheetLive = () => { if (++n % 3 === 0) rerender(); };
   };
   RENDERERS.tree = function (body, { x, y }) {
     body.innerHTML = `<div class="sh-head"><h2>${t('forestTile')}<small>${L(LH.BIOMES[LH.world.tile(x, y).biome].name)}</small></h2><button class="xbtn" data-x>${ic('close')}</button></div>
@@ -1008,6 +1029,16 @@
       daily: dd ? dd.tasks.concat(dd.wtasks).filter((tk) => !tk.done && G().taskProgress(tk)[0] >= tk.n).length + (dd.login ? 1 : 0) : 0,
     };
   }
+  // open goals first; the finished and claimed ones fold into one "Completed" row that opens downwards
+  function doneFold(list, isDone, row) {
+    const open = list.filter((g) => !isDone(g)), done = list.filter(isDone);
+    let h = open.length ? `<div class="group">${open.map(row).join('')}</div>` : '';
+    if (done.length) {
+      h += `<div class="group fold"><button class="fold-h ${UI.doneOpen ? 'on' : ''}" data-fold aria-expanded="${!!UI.doneOpen}"><span class="fi">${ic('check')}</span><b>${t('doneList')}</b><span class="fn">${done.length}</span><span class="fc">${ic('chev')}</span></button>
+        ${UI.doneOpen ? `<div class="fold-b ${UI.doneAnim ? 'anim' : ''}">${done.map(row).join('')}</div>` : ''}</div>`;
+    }
+    return h;
+  }
   RENDERERS.missions = function (body) {
     const s = S();
     if (!['missions', 'daily', 'ach'].includes(UI.mTab)) UI.mTab = 'missions';
@@ -1024,17 +1055,20 @@
       const list = LH.MISSIONS.filter((m) => m.stage === UI.mStage);
       list.sort((a, b) => ((s.missions[b.id] === 1) - (s.missions[a.id] === 1)) || (!!s.missions[a.id] - !!s.missions[b.id]) || (b.req - a.req));
       if (locked) html += `<div class="status bad" style="background:#f3efe4;color:#a3876a">${ic('lock')}${t('needsStage', { s: L(LH.STAGES[UI.mStage].name) })}</div>`;
-      html += `<div class="group">${list.map((m) => mrow(m, 'm', locked)).join('')}</div>`;
+      html += doneFold(list, (m) => s.missions[m.id] === 2, (m) => mrow(m, 'm', locked));
     } else if (UI.mTab === 'daily') {
       html += dailyTab();
     } else {
       const list = LH.ACHIEVEMENTS.slice().sort((a, b) => ((s.ach[b.id] === 1) - (s.ach[a.id] === 1)) || (!!s.ach[a.id] - !!s.ach[b.id]));
       const done = Object.keys(s.ach).length;
       html += `<div class="kpi"><div><small>${t('done')}</small><b>${done}/${LH.ACHIEVEMENTS.length}</b><span class="meter"><span style="width:${(done / LH.ACHIEVEMENTS.length) * 100}%"></span></span></div><div><small>${t('day')}</small><b>${s.day}</b><span class="meter blue"><span style="width:${Math.min(100, s.day / 30 * 100)}%"></span></span></div></div>`;
-      html += `<div class="group">${list.map((a) => mrow(a, 'ach')).join('')}</div>`;
+      html += doneFold(list, (a) => s.ach[a.id] === 2, (a) => mrow(a, 'ach'));
     }
     body.innerHTML = html;
     wireGoals(body);
+    const fold = body.querySelector('[data-fold]');
+    if (fold) fold.onclick = () => { UI.doneOpen = !UI.doneOpen; UI.doneAnim = UI.doneOpen; sfx('tap'); haptic('selection'); rerender(); };
+    UI.doneAnim = false;
     let k = 0;
     UI.sheetLive = () => { if (++k % 4 === 0) rerender(); };
   };
@@ -1172,6 +1206,15 @@
     const row = (k, v, cls) => `<div class="line"><span class="k">${k}</span><span class="v ${cls || ''}">${v}</span></div>`;
     const hrow = (k, v) => Math.round(v) ? row(k, (v >= 0 ? '+' : '−') + Math.abs(Math.round(v)), v >= 0 ? 'pos' : 'neg') : '';
     const evs = G().activeEvents();
+    // missing services: a small (!) opens which ones, how many homes lack them and a Go button
+    const missRow = (a) => {
+      const v = Math.round(a.miss || 0);
+      if (!v) return '';
+      const items = [['mSch', '🎒', 'school', 4], ['mHea', '🩺', 'clinic', 5], ['mSaf', '🚓', 'police', 3]].filter(([k]) => (a[k] || 0) > 0.05);
+      const open = !!UI.missOpen;
+      return `<div class="line why"><span class="k">${t('missSvc')}<button class="whyb ${open ? 'on' : ''}" data-why aria-expanded="${open}" aria-label="${t('missWhy')}">!</button></span><span class="v neg">−${v}</span></div>
+        ${open ? `<div class="why-list">${items.map(([k, e, id, full]) => `<div class="why-row"><span class="we">${e}</span><div><b>${t(k)}</b><small>${Math.round(((a[k] || 0) / full) * 100) >= 99 ? t('missAll') : t('missPart', { p: Math.round(((a[k] || 0) / full) * 100) })}</small></div><span class="wv">−${Math.round(a[k] * 10) / 10}</span>${goBtn('def:' + id)}</div>`).join('')}<p class="why-note">${t('missNote')}</p></div>` : ''}`;
+    };
     body.innerHTML = `
       ${econHead()}
       ${festCard()}
@@ -1190,7 +1233,7 @@
       </div>
       <div class="group"><h3>${t('whatAffects')} · ${Math.round(s.happy)}%</h3>
         ${row(t('baseH'), '48')}${hrow(t('parks'), agg.nat || 0)}${hrow(t('servicesH'), agg.svc || 0)}${hrow(t('shopsH'), agg.shopV || 0)}${hrow(t('biomeH'), agg.bio || 0)}
-        ${hrow(t('pollutionH'), -(agg.pol || 0))}${hrow(LH.lang === 'tr' ? 'Eksik hizmetler' : 'Missing services', -(agg.miss || 0))}${hrow(t('taxesH'), e.taxAdj || 0)}${hrow(t('shortageH'), e.shortAdj || 0)}${hrow(t('unemploymentH'), e.unempAdj || 0)}${hrow(t('eventsH'), e.evAdj || 0)}${(e.xHap || []).map((r) => hrow(r.k, r.v)).join('')}${hrow(t('setsH'), agg.set || 0)}${hrow(`${SEASON_E[s.season || 0]} ${L(LH.SEASONS[s.season || 0].name)}`, e.seasonAdj || 0)}${e.hall ? hrow(L(LH.DEFS.cityhall.name), 5) : ''}
+        ${hrow(t('pollutionH'), -(agg.pol || 0))}${missRow(agg)}${hrow(t('taxesH'), e.taxAdj || 0)}${hrow(t('shortageH'), e.shortAdj || 0)}${hrow(t('unemploymentH'), e.unempAdj || 0)}${hrow(t('eventsH'), e.evAdj || 0)}${(e.xHap || []).map((r) => hrow(r.k, r.v)).join('')}${hrow(t('setsH'), agg.set || 0)}${hrow(`${SEASON_E[s.season || 0]} ${L(LH.SEASONS[s.season || 0].name)}`, e.seasonAdj || 0)}${e.hall ? hrow(L(LH.DEFS.cityhall.name), 5) : ''}
       </div>
       ${evs.length ? `<div class="group"><h3>${t('events')}</h3>${evs.map(({ ev, left }) => `<div class="line"><span class="k">${L(ev.title)}</span><span class="v">${Math.ceil(left)}s</span>${ev.fix ? `<button class="btn" style="height:34px" data-fix="${ev.id}">${t('fixFor', { n: fmt(ev.fix) })}</button>` : ''}</div>`).join('')}</div>` : ''}
       <div class="group"><h3>${t('stats')}</h3>
@@ -1202,7 +1245,7 @@
     const rng = body.querySelector('[data-tax]');
     rng.oninput = () => { s.tax = rng.value / 10; body.querySelector('[data-e="tax"]').textContent = rng.value + '%'; G().refresh(); refreshHUD(); };
     wireFest(body);
-    body.onclick = (e) => { const tb = e.target.closest('[data-etab]'); if (tb) { UI.eTab = tb.dataset.etab; sfx('tap'); rerender(); return; } const f = e.target.closest('[data-fix]'); if (f) { if (G().fixEvent(f.dataset.fix)) { sfx('coin'); rerender(); } else { sfx('error'); toast(t('tooPoor'), 'bad'); } } };
+    body.onclick = (e) => { const wy = e.target.closest('[data-why]'); if (wy) { UI.missOpen = !UI.missOpen; sfx('tap'); rerender(); return; } const go = e.target.closest('[data-go]'); if (go) { goTo(go.dataset.go); return; } const tb = e.target.closest('[data-etab]'); if (tb) { UI.eTab = tb.dataset.etab; sfx('tap'); rerender(); return; } const f = e.target.closest('[data-fix]'); if (f) { if (G().fixEvent(f.dataset.fix)) { sfx('coin'); rerender(); } else { sfx('error'); toast(t('tooPoor'), 'bad'); } } };
     let n = 0;
     UI.sheetLive = () => { if (++n % 5 === 0 && document.activeElement !== rng) rerender(); };
   };

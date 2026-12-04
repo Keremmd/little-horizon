@@ -101,6 +101,10 @@
   };
   // goals that lead somewhere, and the Build menu's search and favourites
   LH.addStrings('en', { goThere: 'Go', searchBuild: 'Search buildings', searchNone: 'Nothing matches that name.', favRecent: 'Favourites', favEmpty: 'Tap the star on a building to keep it here. The ones you place appear here too.', favAdd: 'Favourite', favAdded: '{b} added to favourites' });
+  LH.addStrings('en', { doneList: 'Completed', missSvc: 'Missing services', missWhy: 'Which services are missing?', mSch: 'School', mHea: 'Health', mSaf: 'Police or fire station', missPart: '{p}% of residents have none nearby', missAll: 'No home has one nearby', missNote: 'Build one close to the homes that lack it. A road must reach it.',
+    fireBurning: 'Burning · about {s} s left', fireTruck: 'The fire brigade is on its way', fireHand: 'Volunteers are putting it out', fireSafe: 'A wildfire burns a few trees. It never spreads to buildings.', fireDouse: 'Put it out', fireTip: 'With a fire station nearby, fires go out on their own.' });
+  LH.addStrings('tr', { doneList: 'Tamamlananlar', missSvc: 'Eksik hizmetler', missWhy: 'Hangi hizmetler eksik?', mSch: 'Okul', mHea: 'Sağlık', mSaf: 'Karakol ya da itfaiye', missPart: 'Halkın %{p} kadarının yakınında yok', missAll: 'Hiçbir evin yakınında yok', missNote: 'Eksik olan evlerin yakınına kur. Yola bağlı olmalı.',
+    fireBurning: 'Yanıyor · yaklaşık {s} sn kaldı', fireTruck: 'İtfaiye yolda', fireHand: 'Gönüllüler söndürüyor', fireSafe: 'Orman yangını birkaç ağacı yakar. Binalara asla sıçramaz.', fireDouse: 'Söndür', fireTip: 'Yakında itfaiye olursa yangınlar kendiliğinden söner.' });
   LH.addStrings('tr', { goThere: 'Git', searchBuild: 'Yapı ara', searchNone: 'Bu adla bir yapı yok.', favRecent: 'Favoriler', favEmpty: 'Bir yapının yıldızına dokun, burada dursun. Son kurduğun yapılar da burada görünür.', favAdd: 'Favori', favAdded: '{b} favorilere eklendi' });
   const nav = (navigator.language || 'en').toLowerCase();
   LH.setLang(nav.startsWith('tr') ? 'tr' : 'en');

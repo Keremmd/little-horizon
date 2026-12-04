@@ -103,7 +103,7 @@
   TT(2, 'upkeep', 300, N('Lean Council', 'Verimli Belediye'), N('Building upkeep −15%.', 'Bina giderleri −%15.'));
   TT(2, 'growth', 350, N('Newcomer Welcome', 'Göç Teşviki'), N('The population grows 30% faster.', 'Nüfus %30 daha hızlı artar.'));
   TT(3, 'massprod', 600, N('Mass Production', 'Seri Üretim'), N('Each extra copy of a building gets dearer 40% more slowly.', 'Aynı binanın her yeni kopyası %40 daha yavaş pahalanır.'));
-  TT(3, 'offline', 600, N('Night Shift', 'Gece Vardiyası'), N('Earnings while you are away 35% → 60%.', 'Sen yokken kazanç %35 → %60.'));
+  TT(3, 'offline', 600, N('Night Shift', 'Gece Vardiyası'), N('Earnings while you are away 15% → 25%.', 'Sen yokken kazanç %15 → %25.'));
   TT(3, 'shops2', 700, N('Shopkeeper Loans', 'Esnaf Kredisi'), N('Shops +10% income.', 'Dükkanlar +%10 gelir.'));
   TT(3, 'industry2', 800, N('Automation', 'Otomasyon'), N('Industry +12% income.', 'Sanayi +%12 gelir.'));
   TT(3, 'land', 900, N('Land Registry', 'Tapu Reformu'), N('New territories cost 20% less.', 'Yeni araziler %20 daha ucuz.'));

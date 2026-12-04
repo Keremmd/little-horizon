@@ -49,9 +49,14 @@
     st.catCounts[d.cat] = (st.catCounts[d.cat] || 0) + sgn;
     if (sgn > 0 && !d.tool) st.album.add(b.id);
   }
+  // a bench and a street lamp may share one tile: the second one is a "sub" (st.subAt), the tile grid keeps the first
+  const PAIR = new Set(['bench', 'lamp', 'glasslamp']);
+  G.pairable = (a, b) => PAIR.has(a) && PAIR.has(b) && (a === 'bench') !== (b === 'bench');
+  G.subAt = (x, y) => (st && st.subAt ? st.subAt.get(x + ',' + y) : null) || null;
   function register(b) {
     const s = LH.DEFS[b.id].size;
-    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) st.grid.set(b.x + i + ',' + (b.y + j), b);
+    if (b.sub) (st.subAt || (st.subAt = new Map())).set(b.x + ',' + b.y, b);
+    else for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) st.grid.set(b.x + i + ',' + (b.y + j), b);
     st.blist.push(b); st.byUid.set(b.uid, b);
     st.own[b.id] = (st.own[b.id] || 0) + 1;
     if (live(b)) countAdd(b, 1);
@@ -59,6 +64,9 @@
   function unregister(b) {
     const s = LH.DEFS[b.id].size;
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = b.x + i + ',' + (b.y + j); if (st.grid.get(k) === b) st.grid.delete(k); }
+    const sk = b.x + ',' + b.y, sb = st.subAt && st.subAt.get(sk);
+    if (b.sub) { if (sb === b) st.subAt.delete(sk); delete b.sub; }
+    else if (sb && sb !== b) { st.subAt.delete(sk); delete sb.sub; st.grid.set(sk, sb); } // the partner takes the tile
     const i = st.blist.indexOf(b); if (i >= 0) st.blist.splice(i, 1);
     st.byUid.delete(b.uid);
     st.own[b.id] = Math.max(0, (st.own[b.id] || 0) - 1);
@@ -149,7 +157,7 @@
   function serialize() {
     return JSON.stringify({
       v: 2, seed: st.seed, gold: st.gold, pop: st.pop, happy: st.happy, time: st.time, day: st.day, speed: st.speed, stage: st.stage,
-      plots: [...st.plots], cleared: [...st.cleared], b: st.blist.map((b) => (b.paint ? [b.id, b.x, b.y, b.lv || 0, b.uid, Math.ceil(b.bt || 0), b.btT || 0, b.paid || 0, b.paint] : [b.id, b.x, b.y, b.lv || 0, b.uid, Math.ceil(b.bt || 0), b.btT || 0, b.paid || 0])), nextUid: st.nextUid,
+      plots: [...st.plots], cleared: [...st.cleared], sub: st.blist.filter((b) => b.sub).map((b) => b.uid), b: st.blist.map((b) => (b.paint ? [b.id, b.x, b.y, b.lv || 0, b.uid, Math.ceil(b.bt || 0), b.btT || 0, b.paid || 0, b.paint] : [b.id, b.x, b.y, b.lv || 0, b.uid, Math.ceil(b.bt || 0), b.btT || 0, b.paid || 0])), nextUid: st.nextUid,
       missions: st.missions, ach: st.ach, unlocks: [...st.unlocks], stats: Object.assign({}, st.stats, { biomes: [...st.stats.biomes], seasons: [...st.stats.seasons] }),
       tax: st.tax, simT: st.simT, nextEvent: st.nextEvent, events: st.events, hist: st.hist, net: st.econ.net || 0, lastSave: Date.now(),
       tutorial: st.tutorial, settings: st.settings, scenario: st.scenario, world: st.world, rivers: st.rivers || undefined, terra: [...st.terra], requests: st.requests, reqNext: st.reqNext,
@@ -212,7 +220,8 @@
     st.stats.biomes = new Set(ss.biomes || ['meadow']);
     st.stats.seasons = new Set(ss.seasons || ['spring']);
     st.album = new Set(d.album || []);
-    for (const [id, x, y, lv, uid, bt, btT, paid, paint] of d.b || []) { if (!LH.DEFS[id]) continue; const nb = { id, x, y, lv, uid: uid || st.nextUid++, bt: bt || 0, btT: btT || 0, paid: paid || 0 }; if (paint && typeof paint === 'object') nb.paint = { w: paint.w, r: paint.r }; register(nb); }
+    const subs = new Set(d.sub || []);
+    for (const [id, x, y, lv, uid, bt, btT, paid, paint] of d.b || []) { if (!LH.DEFS[id]) continue; const nb = { id, x, y, lv, uid: uid || st.nextUid++, bt: bt || 0, btT: btT || 0, paid: paid || 0 }; if (paint && typeof paint === 'object') nb.paint = { w: paint.w, r: paint.r }; if (uid && subs.has(uid)) nb.sub = 1; register(nb); }
     st.season = seasonOf(st.day);
     markDirty();
     step(true);
@@ -220,7 +229,8 @@
     const founder = !!(LH.iap && LH.iap.isFounder()); // Founder Pack: 8 h window, +50%
     const away = Math.min((founder ? 8 : 3) * 3600, Math.max(0, (Date.now() - (d.lastSave || Date.now())) / 1000));
     if (away > 90 && d.net > 0) {
-      const gain = Math.round((d.net * away) / 60 * (G.hasTech('offline') ? 0.6 : 0.35) * (founder ? 1.5 : 1));
+      const eff = Math.min(away, 3600) + Math.max(0, away - 3600) * 0.3; // after the first hour the town earns slower
+      const gain = Math.round((d.net * eff) / 60 * (G.hasTech('offline') ? 0.25 : 0.15) * (founder ? 1.5 : 1));
       if (gain > 0) st.pending = { away, gain };
     }
     hooks.load.forEach((f) => f(st, false));
@@ -329,12 +339,15 @@
       return { ok: true, cost, clear: 0, to };
     }
     if (def.unique && !ignore && st.blist.some((b) => b.id === id)) return { ok: false, reason: 'unique' };
-    let clear = 0;
+    let clear = 0, pair = null;
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
       const tx = x + i, ty = y + j;
       if (!W.unlockedAt(tx, ty)) return { ok: false, reason: 'locked' };
       const o = G.at(tx, ty);
-      if (o && o !== ignore) return { ok: false, reason: 'occupied' };
+      if (o && o !== ignore) {
+        if (s === 1 && G.pairable(o.id, id) && !(o.bt > 0) && !G.subAt(tx, ty)) pair = o; // a bench next to a lamp on the same tile
+        else return { ok: false, reason: 'occupied' };
+      }
       const t = W.typeAt(tx, ty);
       if (def.onWater) { if (!W.bridgeable(t)) return { ok: false, reason: 'onlyWater' }; }
       else if (def.onSand) { if (t !== W.T.SAND) return { ok: false, reason: 'onlySand' }; }
@@ -357,7 +370,7 @@
     }
     const cost = ignore ? clear : G.costOf(def) + clear;
     if (st.gold < cost) return { ok: false, reason: 'tooPoor', cost, clear };
-    return { ok: true, cost, clear };
+    return pair ? { ok: true, cost, clear, pair } : { ok: true, cost, clear };
   };
   // every copy of the same building makes the next one a little dearer (small things and landmarks excepted)
   G.costGrowth = function (def) {
@@ -396,6 +409,7 @@
     const s = def.size;
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) if (LH.world.tile(x + i, y + j).nat) st.cleared.add(x + i + ',' + (y + j));
     const b = { id, x, y, lv: 0, uid: st.nextUid++, born: opt.quiet ? 0 : performance.now() };
+    if (chk.pair) b.sub = 1;
     if (!opt.free) { b.paid = chk.cost - (chk.clear || 0); G.addXP(def.road ? 0 : def.quick ? 1 : Math.round(3 + def.cost / 50)); }
     const bt = opt.quiet ? 0 : G.buildTime(def);
     if (bt) { b.bt = bt; b.btT = bt; }
@@ -498,6 +512,7 @@
     const s = LH.DEFS[b.id].size;
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) if (LH.world.tile(x + i, y + j).nat) st.cleared.add(x + i + ',' + (y + j));
     b.x = x; b.y = y; b.born = performance.now();
+    if (chk.pair) b.sub = 1;
     register(b);
     markDirty();
     LH.render.puff(x, y, s);
@@ -691,9 +706,8 @@
     svc = Math.min(32, svc);
     const need = HOME_NEEDS(st.stage);
     let miss = 0;
-    if (need.school && !svcMax.school) miss += 4;
-    if (need.health && !svcMax.health) miss += 5;
-    if (need.safety && !svcMax.police && !svcMax.fire) miss += 3;
+    const mSch = need.school && !svcMax.school ? 4 : 0, mHea = need.health && !svcMax.health ? 5 : 0, mSaf = need.safety && !svcMax.police && !svcMax.fire ? 3 : 0;
+    miss = mSch + mHea + mSaf;
     const shopV = shop ? 5 : need.shops ? -3 : 0;
     let bio = { forest: 5, lake: 4, coast: 3, ocean: 4, hills: 1, meadow: 0 }[biomeAt(h)] || 0;
     if (h.reqUntil && h.reqUntil > st.simT) bio += 6;
@@ -701,7 +715,7 @@
     if (ctx.setHap) for (const z of ctx.setHap) if (Math.hypot(h.x + hs / 2 - z.x, h.y + hs / 2 - z.y) <= z.r) set += z.v;
     set = Math.min(8, set);
     const v = 48 + nat + svc - pol + shopV - miss + bio + set + ctx.globalAdj;
-    return [Math.max(0, Math.min(100, v)), { nat, svc, pol, shopV, miss, bio, set }];
+    return [Math.max(0, Math.min(100, v)), { nat, svc, pol, shopV, miss, bio, set, mSch, mHea, mSaf, noShop: !shop && need.shops ? 1 : 0 }];
   }
   // spatial buckets for happiness sources: each source is listed in every cell its reach (hap, pollution or shop radius) can touch
   const SRC_CELL = 8, NONE = [];
@@ -799,7 +813,7 @@
     const globalAdj = taxAdj + shortAdj - unemp * 16 + fx.happy + (hall ? 5 : 0) + seasonAdj + xHap.reduce((a, r) => a + r.v, 0);
     const ctx = { sources, svcOnly, globalAdj, lineHomes, setHap, grid: sourceGrid(sources) };
     let cap = 0, hsum = 0, wsum = 0;
-    const agg = { nat: 0, svc: 0, pol: 0, shopV: 0, miss: 0, bio: 0, set: 0 };
+    const agg = { nat: 0, svc: 0, pol: 0, shopV: 0, miss: 0, bio: 0, set: 0, mSch: 0, mHea: 0, mSaf: 0, noShop: 0 };
     for (const h of homes) {
       const def = LH.DEFS[h.id], L = def.lv[h.lv || 0];
       if (!h.road) { h.warn = 'road'; h.happy = 0; continue; }
@@ -976,6 +990,17 @@
       return;
     }
   }
+  // volunteers put a fire out by hand (when no fire station is in reach)
+  G.douseCost = () => 40 + 20 * st.stage;
+  G.douseFire = function (f) {
+    if (!f || f.saved || st.fires.indexOf(f) < 0) return { ok: false };
+    const c = G.douseCost();
+    if (st.gold < c) return { ok: false, reason: 'tooPoor' };
+    st.gold -= c; f.saved = true; f.byHand = true; f.until = Math.min(f.until, st.simT + 5);
+    G.addXP(4);
+    return { ok: true, cost: c };
+  };
+  G.fireStationNear = (x, y) => st.blist.find((b) => b.id === 'fire' && live(b) && b.road && Math.hypot(b.x - x, b.y - y) <= 11) || null;
   function updateFires() {
     for (let i = st.fires.length - 1; i >= 0; i--) {
       const f = st.fires[i];
