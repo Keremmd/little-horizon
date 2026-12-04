@@ -713,7 +713,9 @@
       return;
     }
     // idle
-    const b = G().at(x, y);
+    let b = G().at(x, y);
+    const pb = b && G().subAt && G().subAt(x, y); // a lamp and a bench on one tile: take the one under the finger
+    if (pb && R().pickPair) b = R().pickPair(b, pb, sx, sy);
     if (b) { sfx('select'); haptic('light'); R().selected = b; openSheet('info', b); return; }
     if (!LH.world.plotUnlocked(px, py)) {
       if (LH.world.plotBuyable(px, py)) openLand(px, py);

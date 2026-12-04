@@ -925,3 +925,7 @@ details.paint .pprev img { height: 136px; width: auto; image-rendering: auto; }
 details.paint .pprev.pop img { animation: ppop .28s cubic-bezier(.2,.8,.2,1); }
 @keyframes ppop { from { transform: scale(.94); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { details.paint .pprev.pop img { animation: none; } }
+
+/* a lamp and a bench on one tile: open the other one */
+.pair-row img { width: 40px; height: 40px; object-fit: contain; flex: none; }
+.pair-row small { order: -1; margin: 0 0 1px; }

@@ -1231,6 +1231,7 @@
     ctx.restore();
   }
 
+  let LIFT = 0;
   function drawCar(u, v, dir, color, parked) {
     // dir: 0 along +u, 1 along +v, 2 along -u, 3 along -v
     const along = dir % 2 === 0;
@@ -1241,7 +1242,7 @@
     drawBox({ u: u - w2 / 2, v: v - d2 / 2, w: w2, d: d2, h: 2.6, z: 4, c: '#dfe6ea', roof: { t: 'flat', c: color } });
     if (!parked && env.night > 0.35) {
       const fx = [L / 2, 0, -L / 2, 0][dir], fy = [0, L / 2, 0, -L / 2][dir];
-      const [x, y] = P(u + fx, v + fy, 2);
+      const [x, y] = P(u + fx, v + fy, 2 + LIFT); // LIFT: the car is on a bridge deck
       lights.push([x, y, 14, '255,240,200', 0.45 * env.night]);
     }
   }
@@ -1275,6 +1276,10 @@
     if (b.sub) return 0.2;
     return G.subAt(b.x, b.y) ? -0.2 : 0;
   }
+  R.pickPair = function (a, c, sx, sy) {
+    const side = kerbSide(a.x, a.y), d = (b) => { const [du, dv] = kerbOff(side, pairShift(b)); const [x, y] = R.tileToScreen(a.x + 0.5 + du, a.y + 0.5 + dv, 6); return Math.hypot(x - sx, y - sy); };
+    return d(c) < d(a) ? c : a;
+  };
   function kerbParts(key, parts, side, sh) {
     const k = key + side + (sh || '');
     let out = kerbCache.get(k);
@@ -2490,7 +2495,7 @@
     updateBoats(dt);
     for (const bt of boats) objs.push({ d: bt.u + bt.v, k: 8, bt });
     if (R.extraBoats && !R.menuMode) for (const bt of R.extraBoats()) objs.push({ d: bt.u + bt.v, k: 8, bt });
-    for (const f of st.fires || []) objs.push({ d: f.x + f.y + 1.2, k: 10, f });
+    for (const f of st.fires || []) { objs.push({ d: f.x + f.y + 1.2, k: 10, f }); const tk = truckPos(f); if (tk) objs.push({ d: tk.u + tk.v + 0.1, k: 17, f }); }
     updateLineBuses(dt);
     for (const lb of lineBuses) if (lb.u != null) { const [d, lift] = onDeck(lb.u, lb.v, lb.u + lb.v + 0.02); objs.push({ d, k: 11, u: lb.u, v: lb.v, c: lb.c, bd: lb.dir, lift }); }
     const G = R.ghost;
@@ -2519,7 +2524,9 @@
       } else if (o.k === 6) {
         OX = 0; OY = 0; ZS = 1;
         if (o.lift) { ctx.save(); ctx.translate(0, -o.lift); }
+        LIFT = o.lift || 0;
         if (o.c.tour) drawBusAt(o.u, o.v, carDir(o.c), o.c.c, '#f6f2ea'); else drawCar(o.u, o.v, carDir(o.c), o.c.c);
+        LIFT = 0;
         if (o.lift) ctx.restore();
       } else if (o.k === 11) {
         OX = 0; OY = 0; ZS = 1;
@@ -2528,6 +2535,8 @@
         if (o.lift) ctx.restore();
       } else if (o.k === 10) {
         drawFire(o.f);
+      } else if (o.k === 17) {
+        drawTruck(o.f);
       } else if (o.k === 7) {
         const [x, y] = P(o.u, o.v, o.lift || 0);
         if (o.w === R.follow) {
@@ -2997,6 +3006,26 @@
     }
   }
   // wildfire
+  // the fire truck: leaves its station, drives straight to the fire and parks a tile short of it
+  function truckPos(f) {
+    if (!f.saved || f.sx == null) return null;
+    const st = LH.state, su = f.sx + 0.5, sv = f.sy + 0.5, fu = f.x + 0.5, fv = f.y + 0.5;
+    const dist = Math.hypot(fu - su, fv - sv), stop = Math.max(0, dist - 0.95), tt = Math.max(1.2, stop * 0.42);
+    const k = Math.min(1, Math.max(0, (st.simT - f.t0) / tt)), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    const ux = (fu - su) / (dist || 1), vx = (fv - sv) / (dist || 1);
+    return { u: su + ux * stop * e, v: sv + vx * stop * e, dir: Math.abs(ux) >= Math.abs(vx) ? (ux >= 0 ? 0 : 2) : vx >= 0 ? 1 : 3, here: k >= 1 };
+  }
+  function drawTruck(f) {
+    const tk = truckPos(f); if (!tk) return;
+    OX = 0; OY = 0; ZS = 1;
+    const along = tk.dir % 2 === 0, L = 0.42, Wt = 0.17, w = along ? L : Wt, d = along ? Wt : L;
+    drawBox({ u: tk.u - w / 2, v: tk.v - d / 2, w, d, h: 6, c: '#d9473b', roof: { t: 'flat', c: '#c63d33' }, nosnow: 1 });
+    const lw = along ? L * 0.7 : 0.05, ld = along ? 0.05 : L * 0.7; // the ladder on the roof
+    drawBox({ u: tk.u - lw / 2, v: tk.v - ld / 2, w: lw, d: ld, h: 1, z: 6, c: '#e9e4d8', roof: { t: 'flat', c: '#e9e4d8' }, nosnow: 1 });
+    const [x, y] = P(tk.u, tk.v, 8), on = Math.floor(T * 6) % 2;
+    ctx.fillStyle = on ? '#5aa0ff' : '#ff5a4f'; ctx.beginPath(); ctx.arc(x, y, 1.4, 0, 7); ctx.fill();
+    if (env.night > 0.3) lights.push([x, y, 12, on ? '90,160,255' : '255,90,80', 0.5]);
+  }
   function drawFire(f) {
     const [x, y] = P(f.x + 0.5, f.y + 0.5, 0);
     const st = LH.state, k = Math.max(0, Math.min(1, (f.until - st.simT) / 8));
@@ -3013,11 +3042,11 @@
       ctx.fillStyle = 'rgba(150,205,240,0.9)';
       for (let i = 0; i < 7; i++) { const ph = (T * 1.6 + i / 7) % 1, a = -1 + (i % 2) * 2; ctx.beginPath(); ctx.arc(x + a * (16 - ph * 14), y - 10 - Math.sin(ph * Math.PI) * 14, 1.4, 0, 7); ctx.fill(); }
     }
-    if (f.saved && f.sx != null) {
-      // fire truck hose arc
-      const [sx, sy] = P(f.sx + 0.5, f.sy + 0.5, 0);
-      ctx.strokeStyle = 'rgba(140,200,240,0.85)'; ctx.lineWidth = 1.6; ctx.setLineDash([2, 3]); ctx.lineDashOffset = -T * 30;
-      ctx.beginPath(); ctx.moveTo(sx, sy - 10); ctx.quadraticCurveTo((sx + x) / 2, Math.min(sy, y) - 60, x, y - 6); ctx.stroke(); ctx.setLineDash([]);
+    const tk = truckPos(f);
+    if (tk && tk.here) { // a short hose from the parked truck
+      const [sx, sy] = P(tk.u, tk.v, 7);
+      ctx.strokeStyle = 'rgba(140,200,240,0.9)'; ctx.lineWidth = 1.6; ctx.setLineDash([2, 3]); ctx.lineDashOffset = -T * 30;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + x) / 2, Math.min(sy, y) - 16, x, y - 6); ctx.stroke(); ctx.setLineDash([]);
     }
   }
   // citizen request bubbles
