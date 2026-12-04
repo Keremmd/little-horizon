@@ -63,7 +63,7 @@
   R.paintParts = function (b, parts) {
     const pt = b.paint;
     if (!pt || (!pt.w && !pt.r)) return parts;
-    const key = b.id + ':' + (b.lv || 0) + ':' + (pt.w || '') + ':' + (pt.r || '');
+    const key = b.id + ':' + (b.lv || 0) + ':' + (pt.w || '') + ':' + (pt.r || '') + ':' + (parts.__k || ''); // __k: turned to face the road (render.js)
     let out = paintCache.get(key);
     if (out) return out;
     out = parts.map((q) => {

@@ -52,7 +52,8 @@
     mixCache.set(key, r);
     return r;
   }
-  let SNOW = 0, WX = null, greyS = 0;
+  let SNOW = 0, WX = null, greyS = 0, WET = 0; // WET: roads still wet after rain (0..1)
+  R.setWet = (v) => { WET = v; };
   const SEASON_GROUND = [null, ['#cdd08a', 0.28], ['#d6b878', 0.38], ['#cfd5c6', 0.5]];
   function groundCol(t, col) {
     const land = t === 0 || t === 1 || t === 5;
@@ -163,86 +164,90 @@
   }
 
   function winColor(lit) { return lit && env.night > 0.25 ? (env.night > 0.6 ? '#ffd98a' : '#f6d79a') : C('#9fb6c4', -0.05); }
+  // Decorations sit on the front face that looks down +v (the v1 face) unless the part has fu: then they go on
+  // the u1 face, so a door, awning or sign can face the road. a = position along the face, o = outward offset.
   function decorateBox(p, u0, v0, u1, v1, z0, z1) {
-    const hgt = z1 - z0;
+    const hgt = z1 - z0, FU = !!p.fu;
+    const fp = FU ? (a, o, z) => [u1 + o, a, z] : (a, o, z) => [a, v1 + o, z];
+    const op = FU ? (a, o, z) => [a, v1 + o, z] : (a, o, z) => [u1 + o, a, z];
+    const A0 = FU ? v0 : u0, A1 = FU ? v1 : u1, B0 = FU ? u0 : v0, B1 = FU ? u1 : v1;
+    const quad = (f, a, b, za, zb, o, col) => poly([f(a, o, za), f(b, o, za), f(b, o, zb), f(a, o, zb)], col);
+    const dimV = (lit) => (lit && env.night > 0.25 ? '#f2c978' : C('#8ea6b5', -0.08)); // windows on the shaded u1 face
+    const winMain = FU ? dimV : winColor, winOther = FU ? winColor : dimV;
     if (p.stripe) {
       const a = z1 - Math.min(5, hgt * 0.25) * 1;
       poly([[u0, v1, a], [u1, v1, a], [u1, v1, z1], [u0, v1, z1]], C(p.stripe));
       poly([[u1, v0, a], [u1, v1, a], [u1, v1, z1], [u1, v0, z1]], C(p.stripe, -0.15));
     }
     const w = p.win;
+    const door = p.door && !p.nodoor;
     if (w) {
       const lf = litFrac();
       const rows = w.r || 0;
       const tight = w.tight;
       const fh = hgt / Math.max(1, rows);
       const wh = tight ? fh * 0.55 : Math.min(7, fh * 0.45);
-      // left face windows (along u)
-      const n = w.n || 0, m = w.m == null ? n : w.m;
+      // the face with the door gets n windows, the other front face m
+      const n = FU ? (w.m == null ? w.n || 0 : w.m) : w.n || 0, m = FU ? w.n || 0 : w.m == null ? n : w.m;
       for (let r = 0; r < rows; r++) {
-        const zb = z0 + fh * r + (fh - wh) * (r === 0 && p.door && !tight ? 0.65 : 0.5);
+        const zb = z0 + fh * r + (fh - wh) * (r === 0 && door && !tight ? 0.65 : 0.5);
         for (let i = 0; i < n; i++) {
-          const cw = (u1 - u0) / n, ww = cw * (tight ? 0.7 : 0.42);
-          const ua = u0 + cw * i + (cw - ww) / 2;
-          if (p.door && r === 0 && n % 2 === 1 && i === (n - 1) / 2) continue;
+          const cw = (A1 - A0) / n, ww = cw * (tight ? 0.7 : 0.42);
+          const aa = A0 + cw * i + (cw - ww) / 2;
+          if (door && r === 0 && n % 2 === 1 && i === (n - 1) / 2) continue;
           const lit = hash(BID * 7 + r * 13 + i, 1 + r) < lf;
-          poly([[ua, v1 + 0.002, zb], [ua + ww, v1 + 0.002, zb], [ua + ww, v1 + 0.002, zb + wh], [ua, v1 + 0.002, zb + wh]], winColor(lit));
+          quad(fp, aa, aa + ww, zb, zb + wh, 0.002, winMain(lit));
         }
         for (let i = 0; i < m; i++) {
-          const cw = (v1 - v0) / m, ww = cw * (tight ? 0.7 : 0.42);
-          const va = v0 + cw * i + (cw - ww) / 2;
+          const cw = (B1 - B0) / m, ww = cw * (tight ? 0.7 : 0.42);
+          const aa = B0 + cw * i + (cw - ww) / 2;
           const lit = hash(BID * 7 + r * 17 + i + 50, 3 + r) < lf;
-          poly([[u1 + 0.002, va, zb], [u1 + 0.002, va + ww, zb], [u1 + 0.002, va + ww, zb + wh], [u1 + 0.002, va, zb + wh]], winColor(lit) === '#ffd98a' ? '#f2c978' : C('#8ea6b5', -0.08));
+          quad(op, aa, aa + ww, zb, zb + wh, 0.002, winOther(lit));
         }
       }
     }
     if (p.band) {
       const rows = (p.win && p.win.r) || 4;
-      for (let r = 1; r < rows; r++) {
-        const z = z0 + (hgt / rows) * r - 0.8;
-        poly([[u0, v1 + 0.003, z], [u1, v1 + 0.003, z], [u1, v1 + 0.003, z + 1.4], [u0, v1 + 0.003, z + 1.4]], C('#e6eef1'));
-      }
+      for (let r = 1; r < rows; r++) { const z = z0 + (hgt / rows) * r - 0.8; quad(fp, A0, A1, z, z + 1.4, 0.003, C('#e6eef1')); }
     }
     if (p.balc) {
       const rows = (p.win && p.win.r) || 3;
       for (let r = 1; r < rows; r++) {
         const z = z0 + (hgt / rows) * r;
-        poly([[u0 + 0.05, v1, z], [u1 - 0.05, v1, z], [u1 - 0.05, v1 + 0.07, z], [u0 + 0.05, v1 + 0.07, z]], C('#f3f1ea', 0.1));
-        poly([[u0 + 0.05, v1 + 0.07, z], [u1 - 0.05, v1 + 0.07, z], [u1 - 0.05, v1 + 0.07, z + 2.2], [u0 + 0.05, v1 + 0.07, z + 2.2]], C('#e9e4d8', -0.05));
+        poly([fp(A0 + 0.05, 0, z), fp(A1 - 0.05, 0, z), fp(A1 - 0.05, 0.07, z), fp(A0 + 0.05, 0.07, z)], C('#f3f1ea', 0.1));
+        quad(fp, A0 + 0.05, A1 - 0.05, z, z + 2.2, 0.07, C('#e9e4d8', -0.05));
       }
     }
-    if (p.door) {
-      const um = (u0 + u1) / 2, dw = Math.min(0.09, (u1 - u0) * 0.15), dh = Math.min(8, hgt * 0.62);
-      poly([[um - dw, v1 + 0.003, z0], [um + dw, v1 + 0.003, z0], [um + dw, v1 + 0.003, z0 + dh], [um - dw, v1 + 0.003, z0 + dh]], C('#7a5b45'));
-      if (env.night > 0.4) lights.push([...P(um + OXu(), v1 + OYv(), z0 + dh * 0.6), 7, '255,214,140', 0.25 * env.night]);
+    if (door) {
+      const am = (A0 + A1) / 2, dw = Math.min(0.09, (A1 - A0) * 0.15), dh = Math.min(8, hgt * 0.62);
+      quad(fp, am - dw, am + dw, z0, z0 + dh, 0.003, C(FU ? '#6a4f3c' : '#7a5b45'));
+      if (env.night > 0.4) { const q = fp(am, 0, z0 + dh * 0.6); lights.push([...P(q[0] + OXu(), q[1] + OYv(), q[2]), 7, '255,214,140', 0.25 * env.night]); }
     }
-    if (p.garage) {
-      poly([[u0 + 0.05, v1 + 0.003, z0], [u1 - 0.05, v1 + 0.003, z0], [u1 - 0.05, v1 + 0.003, z0 + hgt * 0.7], [u0 + 0.05, v1 + 0.003, z0 + hgt * 0.7]], C('#cfc6b6', -0.1));
+    if (p.garage && !p.nodoor) quad(fp, A0 + 0.05, A1 - 0.05, z0, z0 + hgt * 0.7, 0.003, C('#cfc6b6', -0.1));
+    if (p.rollers && !p.nodoor) {
+      const n = p.rollers, cw = (A1 - A0) / (n + 1);
+      for (let i = 0; i < n; i++) { const a = A0 + cw * (i + 0.5) + cw * 0.2; quad(fp, a, a + cw * 0.8, z0, z0 + Math.min(12, hgt * 0.6), 0.003, C('#d9d4c8', -0.08)); }
     }
-    if (p.rollers) {
-      const n = p.rollers;
-      const cw = (u1 - u0) / (n + 1);
-      for (let i = 0; i < n; i++) {
-        const a = u0 + cw * (i + 0.5) + cw * 0.2, b = a + cw * 0.8;
-        poly([[a, v1 + 0.003, z0], [b, v1 + 0.003, z0], [b, v1 + 0.003, z0 + Math.min(12, hgt * 0.6)], [a, v1 + 0.003, z0 + Math.min(12, hgt * 0.6)]], C('#d9d4c8', -0.08));
-      }
-    }
-    if (p.awn) {
-      const za = z0 + Math.min(10, hgt * 0.72), ua = u0 + 0.04, ub = u1 - 0.04, out = 0.13;
-      const n = 6, st = (ub - ua) / n;
-      for (let i = 0; i < n; i++) {
-        poly([[ua + st * i, v1, za], [ua + st * (i + 1), v1, za], [ua + st * (i + 1), v1 + out, za - 3.5], [ua + st * i, v1 + out, za - 3.5]], i % 2 ? C('#f6f2ea') : C(p.awn));
-      }
-    }
-    if (p.sign) {
-      poly([[u0 + 0.2, v1, z1], [u1 - 0.2, v1, z1], [u1 - 0.2, v1, z1 + 5], [u0 + 0.2, v1, z1 + 5]], C(p.sign));
+    const awning = (f, a0, a1, col) => {
+      const za = z0 + Math.min(10, hgt * 0.72), aa = a0 + 0.04, ab = a1 - 0.04, out = 0.13, n = 6, st = (ab - aa) / n;
+      for (let i = 0; i < n; i++) poly([f(aa + st * i, 0, za), f(aa + st * (i + 1), 0, za), f(aa + st * (i + 1), out, za - 3.5), f(aa + st * i, out, za - 3.5)], i % 2 ? C('#f6f2ea') : C(col));
+    };
+    if (p.awn) awning(fp, A0, A1, AWN || p.awn);
+    if (p.corner) { awning(fp, A0, A1, p.corner); awning(op, B0, B1, p.corner); } // a corner shop on the ground floor
+    if (p.sign) quad(fp, A0 + 0.2, A1 - 0.2, z1, z1 + 5, 0, C(p.sign));
+    if (NEON && (p.sign || p.awn || door) && hgt > 9) {
+      // a neon strip under the roof line: dull by day, glowing at night
+      const za = z1 - 4.2, on = env.night > 0.3;
+      quad(fp, A0 + 0.18, A1 - 0.18, za, za + 2.2, 0.004, on ? NEON : C(NEON, -0.25));
+      if (on) { const q = fp((A0 + A1) / 2, 0.05, za); lights.push([...P(q[0] + OXu(), q[1] + OYv(), q[2]), 16, NEON_RGB, 0.32 * env.night]); }
     }
     if (p.clock) {
-      const [x, y] = P(u0 + (u1 - u0) / 2, v1, z1 - 12);
+      const q = fp(A0 + (A1 - A0) / 2, 0, z1 - 12), [x, y] = P(q[0], q[1], q[2]);
       ctx.beginPath(); ctx.ellipse(OX + x, OY + y, 4.5, 5, 0, 0, Math.PI * 2); ctx.fillStyle = C('#f6f2e8'); ctx.fill();
       ctx.strokeStyle = C('#4b4b46'); ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(OX + x, OY + y); ctx.lineTo(OX + x, OY + y - 3.5); ctx.moveTo(OX + x, OY + y); ctx.lineTo(OX + x + 2.5, OY + y); ctx.stroke();
     }
   }
+  let AWN = null, NEON = null, NEON_RGB = ''; // per-building awning colour and neon strip (drawBuilding)
   // world offset helpers so lights can be stored in world coords
   let CUR_U = 0, CUR_V = 0;
   function OXu() { return CUR_U; }
@@ -1271,6 +1276,101 @@
     kerbCache.set(k, out);
     return out;
   }
+  // ---------- buildings that face their road, rows of houses that join up, corner shops ----------
+  const FACED = new Set(['homes', 'shops', 'services']);
+  const ROWS = new Set(['townhouse', 'apartment']);
+  const SIMPLE = new Set(['box', 'flat', 'tree', 'cyl', 'umb', 'crate', 'figure', 'disc', 'path']);
+  const CORNER_C = ['#c96a5b', '#5d7b5f', '#3f78b8', '#d59a3a', '#8a5a48'];
+  const AWN_C = ['#e58f7a', '#5d7b5f', '#3f78b8', '#d59a3a', '#c96a5b', '#7e6aa8', '#2f8f83'];
+  const NEON_IDS = new Set(['cinema', 'restaurant', 'mall', 'hotel', 'icecream', 'beachbar']);
+  const NEON_C = [['#ff6fa8', '255,111,168'], ['#5fe1e8', '95,225,232'], ['#c6f36a', '198,243,106'], ['#ffc85f', '255,200,95']];
+  const SKIN = ['#f0cfb0', '#e2b58f', '#c99a74', '#8d5f45'];
+  let FRN = 0;
+  function edgeRoad(x0, y0, dx, dy, n) { for (let i = 0; i < n; i++) if (roadAt(x0 + dx * i, y0 + dy * i)) return true; return false; }
+  // which front face looks at a road: 'v' (+v, the default), 'u' (+u) or 'n' (the road is behind)
+  function faceOnly(b, s) {
+    const x = b.x, y = b.y;
+    const vp = edgeRoad(x, y + s, 1, 0, s), up = edgeRoad(x + s, y, 0, 1, s);
+    return { vp, up, face: vp ? 'v' : up ? 'u' : edgeRoad(x, y - 1, 1, 0, s) || edgeRoad(x - 1, y, 0, 1, s) ? 'n' : 'v' };
+  }
+  function faceInfo(b, def) {
+    if (b._fi && FRN - b._fiT < 45) return b._fi;
+    const s = def.size || 1, f = faceOnly(b, s);
+    let row = 0;
+    if (ROWS.has(b.id) && f.face !== 'n') {
+      // join walls with a row neighbour that faces the same way, along the street
+      const same = (xx, yy) => { const o = LH.game.at(xx, yy); return !!(o && o !== b && ROWS.has(o.id) && o.x === xx && o.y === yy && !(o.bt > 0) && faceOnly(o, 1).face === f.face); };
+      if (f.face === 'v') { if (same(b.x + 1, b.y)) row |= 1; if (same(b.x - 1, b.y)) row |= 2; }
+      else { if (same(b.x, b.y + 1)) row |= 4; if (same(b.x, b.y - 1)) row |= 8; }
+    }
+    b._fi = { face: f.face, row, corner: ROWS.has(b.id) && f.vp && f.up ? 1 + Math.floor(hash(b.x * 7 + b.y, 31) * CORNER_C.length) : 0 };
+    b._fiT = FRN;
+    return b._fi;
+  }
+  const xfCache = new Map();
+  function xformParts(id, lv, parts, fi, s) {
+    const key = id + ':' + lv + ':' + fi.face + fi.row + ':' + fi.corner;
+    let out = xfCache.get(key);
+    if (out) return out;
+    out = parts;
+    if (fi.face === 'u') {
+      const simple = parts.every((q) => SIMPLE.has(q.k));
+      out = out.map((q) => {
+        if (!simple) return q.k === 'box' ? Object.assign({}, q, { fu: 1 }) : q;
+        const n = Object.assign({}, q);
+        if (q.k === 'box') {
+          n.u = q.v; n.v = q.u; n.w = q.d; n.d = q.w; n.fu = 1;
+          if (q.roof && (q.roof.t === 'gable' || q.roof.t === 'gablev')) n.roof = Object.assign({}, q.roof, { t: q.roof.t === 'gable' ? 'gablev' : 'gable' });
+        } else if (q.pts) n.pts = q.pts.map((pt) => [pt[1], pt[0]]);
+        else if (q.u != null) { n.u = q.v; n.v = q.u; }
+        return n;
+      });
+    } else if (fi.face === 'n') out = out.map((q) => (q.k === 'box' && (q.door || q.garage || q.rollers) ? Object.assign({}, q, { nodoor: 1 }) : q));
+    if (fi.row || fi.corner) {
+      const base = out.filter((q) => q.k === 'box' && !q.z && q.h > 8);
+      const minU = Math.min(...base.map((q) => q.u)), maxU = Math.max(...base.map((q) => q.u + q.w));
+      const minV = Math.min(...base.map((q) => q.v)), maxV = Math.max(...base.map((q) => q.v + q.d));
+      let big = null;
+      for (const q of base) if (!big || q.u + q.w + q.v + q.d > big.u + big.w + big.v + big.d + 0.01) big = q; // the one at the street corner
+      out = out.map((q) => {
+        if (!base.includes(q)) return q;
+        const n = Object.assign({}, q);
+        if (fi.row & 1 && q.u + q.w >= maxU - 0.01) n.w = s - q.u;
+        if (fi.row & 2 && q.u <= minU + 0.01) { n.w += n.u; n.u = 0; }
+        if (fi.row & 4 && q.v + q.d >= maxV - 0.01) n.d = s - q.v;
+        if (fi.row & 8 && q.v <= minV + 0.01) { n.d += n.v; n.v = 0; }
+        if (fi.corner && q === big) n.corner = CORNER_C[fi.corner - 1];
+        return n;
+      });
+    }
+    out.__k = key;
+    xfCache.set(key, out);
+    return out;
+  }
+  R.faceInfo = (b) => faceInfo(b, LH.DEFS[b.id]);
+  // people at the café tables in the day; shop crates are taken in at night
+  function sitter(u, v, c, sk) {
+    const [x, y] = P(u, v, 0);
+    ctx.fillStyle = C(c); ctx.beginPath(); ctx.ellipse(OX + x, OY + y - 3.4, 1.9, 2.9, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = C(sk); ctx.beginPath(); ctx.arc(OX + x, OY + y - 7.3, 1.7, 0, 7); ctx.fill();
+  }
+  function cafeLife(parts, def) {
+    const st = LH.state, hr = st ? (st.time / 60) % 24 : 12;
+    if (env.night > 0.55 || (st && st.fx && st.fx.rain) || hr < 7.5 || R.cam.z < 0.6) return;
+    const busy = (hr >= 12 && hr < 14.5) || (hr >= 18 && hr < 21.5);
+    let i = 0;
+    for (const q of parts) {
+      if (q.k !== 'umb' || q.z) continue;
+      i++;
+      const [x, y] = P(q.u, q.v, 0);
+      ctx.strokeStyle = C('#8a7a68'); ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(OX + x, OY + y); ctx.lineTo(OX + x, OY + y - 3.6); ctx.stroke();
+      ctx.fillStyle = C('#f6f2ea'); ctx.beginPath(); ctx.ellipse(OX + x, OY + y - 3.8, 3.4, 1.7, 0, 0, 7); ctx.fill();
+      const h = hash(BID * 3 + i, 17), n = busy ? (h < 0.3 ? 1 : 2) : h < 0.45 ? 0 : 1;
+      const cols = ['#c96a5b', '#3f78b8', '#e8c873', '#5d7b5f', '#7e6aa8', '#f3f1ea'];
+      if (n >= 1) sitter(q.u + 0.11, q.v - 0.02, cols[Math.floor(h * 6) % 6], SKIN[Math.floor(h * 13) % 4]);
+      if (n >= 2) sitter(q.u - 0.1, q.v + 0.03, cols[Math.floor(h * 17) % 6], SKIN[Math.floor(h * 29) % 4]);
+    }
+  }
   function drawBuilding(b, alpha) {
     const def = LH.DEFS[b.id];
     const [ox, oy] = P(b.x, b.y, 0);
@@ -1302,12 +1402,20 @@
     }
     let parts = artOf(b.id, b.lv || 0);
     if (kerb) parts = kerbParts(b.id + (b.lv || 0), parts, kerb);
+    const fi = !kerb && FACED.has(def.cat) && LH.game && LH.game.at ? faceInfo(b, def) : null;
+    if (fi && (fi.face !== 'v' || fi.row || fi.corner)) parts = xformParts(b.id, b.lv || 0, parts, fi, s);
     if (b.paint && R.paintParts) parts = R.paintParts(b, parts);
     if (building) {
       const s2 = def.size;
       poly([[0.04, 0.04, 0.3], [s2 - 0.04, 0.04, 0.3], [s2 - 0.04, s2 - 0.04, 0.3], [0.04, s2 - 0.04, 0.3]], C('#cfc6b4'));
     }
-    for (let i = 0; i < parts.length; i++) drawPart(parts[i], b);
+    const shop = def.cat === 'shops';
+    AWN = shop && hash(BID, 7) > 0.35 ? AWN_C[Math.floor(hash(BID, 8) * AWN_C.length)] : null;
+    if (NEON_IDS.has(b.id)) { const nc = NEON_C[Math.floor(hash(BID, 9) * NEON_C.length)]; NEON = nc[0]; NEON_RGB = nc[1]; } else NEON = null;
+    const closed = shop && env.night > 0.65;
+    for (let i = 0; i < parts.length; i++) { if (closed && parts[i].k === 'crate') continue; drawPart(parts[i], b); }
+    AWN = null; NEON = null;
+    if (shop && !building && ZS > 0.9) cafeLife(parts, def);
     // badge flags, seasonal dressing (life.js)
     if (!building && R.extraParts && ZS > 0.7 && LH.state && LH.state.byUid.get(b.uid) === b) { const ex = R.extraParts(b, def); if (ex) for (let i = 0; i < ex.length; i++) drawPart(ex[i], b); }
     if (building) drawScaffold(b, def.size, zs);
@@ -1814,7 +1922,7 @@
   function newRoadPaths() {
     const o = {};
     ['side', 'asphalt', 'dash', 'gravel', 'plaza', 'plazaIn', 'deck', 'deckSide', 'cobble', 'cobbleDot', 'parkSide', 'median', 'ballast', 'sleeper', 'steel'].forEach((k) => (o[k] = new Path2D()));
-    o.parked = []; o.islands = [];
+    o.parked = []; o.islands = []; o.puddles = []; o.leaves = [];
     return o;
   }
   function fillRoadPaths(paths, raw) {
@@ -1823,6 +1931,7 @@
     ctx.fillStyle = f('#c9c2b0', -0.05); ctx.fill(paths.parkSide);
     ctx.fillStyle = raw ? '#b4936c' : C('#cbbf9f', -0.25); ctx.fill(paths.deckSide);
     ctx.fillStyle = f('#7d7f80'); ctx.fill(paths.asphalt);
+    if (!raw && WET > 0.02) { ctx.fillStyle = `rgba(36,50,64,${(0.22 * WET).toFixed(3)})`; ctx.fill(paths.asphalt); ctx.fill(paths.cobble); } // wet after rain
     ctx.fillStyle = f('#b79b74'); ctx.fill(paths.deck);
     ctx.fillStyle = f('#e2d4b2'); ctx.fill(paths.gravel);
     ctx.fillStyle = f('#ddd6c6'); ctx.fill(paths.plaza);
@@ -1840,6 +1949,28 @@
       ctx.beginPath(); ctx.ellipse(cx, cy, 0.21 * RX, 0.21 * RY, 0, 0, 7); ctx.fillStyle = f('#ebe6da'); ctx.fill();
       ctx.beginPath(); ctx.ellipse(cx, cy, 0.17 * RX, 0.17 * RY, 0, 0, 7); ctx.fillStyle = raw ? '#9cc27c' : C(SNOW > 0 ? mixHex('#9cc27c', '#eef2f3', 0.6 * SNOW) : '#9cc27c'); ctx.fill();
       if (cam.z > 0.5 && SNOW < 0.4) for (let i = 0; i < 6; i++) { const a = i * 1.05; ctx.fillStyle = ['#e9b7c4', '#f3f1ea', '#e8c873'][i % 3]; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 4.5, cy + Math.sin(a) * 2.2, 0.9, 0, 7); ctx.fill(); }
+    }
+    if (!raw && WET > 0.05 && SNOW < 0.3) { // puddles that mirror the sky, or the lamps at night
+      const nt = env.night > 0.45;
+      for (const [x, y, a, c2] of paths.puddles) {
+        const [cx, cy] = P(x + 0.28 + a * 0.44, y + 0.28 + c2 * 0.44, 0);
+        const r = 0.1 + a * 0.07;
+        ctx.fillStyle = nt ? `rgba(60,74,100,${(0.75 * WET).toFixed(3)})` : `rgba(178,204,222,${(0.7 * WET).toFixed(3)})`;
+        ctx.beginPath(); ctx.ellipse(cx, cy, r * RX, r * RY, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = nt ? `rgba(255,214,150,${(0.35 * WET).toFixed(3)})` : `rgba(255,255,255,${(0.45 * WET).toFixed(3)})`;
+        ctx.beginPath(); ctx.ellipse(cx - r * RX * 0.25, cy - r * RY * 0.2, r * RX * 0.35, r * RY * 0.22, 0, 0, 7); ctx.fill();
+      }
+    }
+    if (!raw && paths.leaves.length) { // autumn leaves blown against the kerb
+      const LC = ['#d9893d', '#c9622f', '#e2b04a', '#a8572e'];
+      for (const [x, y, side, h] of paths.leaves) {
+        for (let i = 0; i < 5; i++) {
+          const k = Wd().hash(x * 5 + i, y, 17), t2 = 0.15 + k * 0.7, e = 0.07 + Wd().hash(x, y * 3 + i, 19) * 0.06;
+          const u = side === 'u' ? x + t2 : side === 'v' ? x + e : x + 0.1 + e, v = side === 'u' ? y + e : side === 'v' ? y + t2 : y + 0.1 + e;
+          const [lx, ly] = P(u, v, 0.3);
+          ctx.fillStyle = LC[(i + Math.floor(h * 8)) % 4]; ctx.beginPath(); ctx.ellipse(lx, ly, 1.6, 0.9, k * 3, 0, 7); ctx.fill();
+        }
+      }
     }
     const so = OX, sy = OY, sz = ZS;
     for (const [x, y, u, v, c] of paths.parked) { const o = P(x, y, 0); OX = o[0]; OY = o[1]; ZS = 1; drawCar(u, v, 1, c, true); }
@@ -1963,6 +2094,11 @@
       const m = kind === 'path' || kind === 'plaza' ? conn(b.x, b.y, isWalkT) : kind === 'rail' ? conn(b.x, b.y, isRailT) : conn(b.x, b.y, isRoadT);
       drawRoadTile(kind, b.x, b.y, m, paths);
       if ((kind === 'road' || kind === 'cobble') && LH.state.stage >= 1 && Wd().hash(b.x, b.y, 5) < 0.2) lamps.push(b);
+      if (kind === 'road' || kind === 'cobble' || kind === 'avenue') {
+        const h = Wd().hash(b.x, b.y, 11);
+        if (WET > 0.05 && h < 0.3) paths.puddles.push([b.x, b.y, Wd().hash(b.x, b.y, 12), Wd().hash(b.x, b.y, 14)]);
+        if (SEAS === 2 && SNOW < 0.2 && cam.z > 0.5 && h > 0.55) paths.leaves.push([b.x, b.y, m[0] && m[2] ? 'u' : m[1] && m[3] ? 'v' : 'c', h]);
+      }
     }
     fillRoadPaths(paths);
     return lamps;
@@ -2204,6 +2340,8 @@
     const hour = (st.time / 60) % 24;
     if ((st.season || 0) !== SEAS) { SEAS = st.season || 0; colCache.clear(); }
     SNOW = Math.round((st.snow || 0) * 10) / 10;
+    FRN++;
+    { const rain = !R.menuMode && st.fx && st.fx.rain; WET = Math.max(0, Math.min(1, WET + (rain ? dt * 0.35 : -dt * 0.02 * (st.paused ? 0 : st.speed || 1)))); }
     WX = R.menuMode || !LH.WEATHER ? null : LH.WEATHER[(st.weather || {}).k];
     greyS += (((WX && WX.grey) || (st.fx && st.fx.rain ? 1 : 0)) - greyS) * Math.min(1, dt * 0.4);
     setEnv(hour, !R.menuMode && st.fx && st.fx.rain);

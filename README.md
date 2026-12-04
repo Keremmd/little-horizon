@@ -73,6 +73,12 @@ There are no timers to chase and no ads, and the game never needs the internet.
 - Beautiful streets: a straight road with lamps, a bench and greenery on its sides gets a name, more happiness and tourists.
 - A new continent: at the last stage, sail on and found a new city. Every voyage adds +5% income in every city and +1,000 starting gold (up to 5), and unlocks the Founder's Monument.
 - Guide extras: discovery rewards, a card for every building, and city records.
+- Mission Go buttons: tap Go next to a mission and the Build menu opens on the right building.
+- Build menu search (Turkish or English names), favourites with a star, and the last 8 buildings you placed.
+- Buildings that face the street: doors turn to the nearest road, side-by-side townhouses and apartments join into rows, and a row on a corner gets a corner shop.
+- Shops with their own awning colours, neon strips at night, and café tables with people on fine days.
+- Wet asphalt and puddles after rain, autumn leaves at the kerb.
+- Waterfront buildings: the Yalı, Fisher's Hut, Seaside Café and Small Shipyard (one more ship for voyages).
 
 **Stories and surprises**
 - 5 characters with a story in 18 chapters.
@@ -157,12 +163,13 @@ The full-size App Store sets are in [`appstore/screenshots/en-US`](appstore/scre
 | `web/js/places.js` | v8 places (loaded after roads.js): gardens, fields and small decor, quarry (`onStone`), marble works, dairy, creamery, apiary (`goods.fn`, honey `sell`), bank and stock exchange (income through `G.hooks.inc`), golf course (Golf Club set), animal shelter (`st.x.cats`), Tree of Life landmark |
 | `web/js/news.js` | Loaded after places.js: the weather forecast sheet (`G.forecast()`, weather queue `st.wq` in game.js), Ufuk Gazetesi (`st.x.news`, built in the day hook from the journal and stat deltas in `st.x.snap`), following a citizen (`R.follow`, `R.walkerAt`, `#followCard`), and Guide extras (discovery milestones `st.x.albMs`, building cards, newspaper archive and records `st.x.rec` as `UI.albumTabs`) |
 | `web/js/trade.js` | Loaded after news.js: orders from neighbour cities (`st.x.ord`, shown through `UI.prodExtra` in Economy → Production), beautiful streets (straight road runs of 5+ tiles with lamps, a bench and greenery; `R.streetLabels`, `G.hooks.hap` / `fx`), and the new continent (`meta.legacy`, `meta.pendName`, `UI.heroFinal`), plus the Friendship Gate and Founder's Monument decorations |
+| `web/js/coast.js` | Loaded after trade.js: waterfront buildings in the Waterfront tab (`needWater`): Yalı, Fisher's Hut (fish), Small Shipyard (wraps `LH.life.fleet` for one more ship) and Seaside Café |
 | `web/js/life.js` | v6 town life (loaded after ui.js): two-way events with a price on every choice, voyages from a pier to three islands (real time, souvenir decorations), a changing story line in the info panel of homes and workplaces, 12 city badges flown as flags at the city hall, seasonal dressing (snowmen and lit firs, window flowers, parasols, pumpkins, drifting petals and leaves), three maps (Snowy Fjord, Archipelago, Desert Oasis), the weekly challenge (same seed for everyone, a day limit, a cup decoration for all cities) and the Coast / Winter Tale / Supporter one-time purchases. State is `st.x` in the save; extension points are `G.hooks`, `UI.infoHooks`, `UI.storeExtra`, `R.extraParts`, `R.extraBoats` |
 | `web/js/store.js` | In-app purchases (`LH.iap`): 4 gold packs `lh.gold.*` and the non-consumable `lh.founder`. Credits only shell-verified transactions, de-duplicates by transaction id in the meta file, keeps gold in `meta.iap.bank` until a city is open. `?iapdemo` fakes a store in the browser. The native side is `IAPStore` (StoreKit 2) in GameView.swift; `ios/LittleHorizon.storekit` is the local test config used by the shared scheme |
 | `web/js/i18n.js` | Turkish / English strings (auto-detected, switchable in Settings and on the menu) |
 | `web/js/world.js` | Endless procedural terrain: 12×12 territories; sea to the east, hills west, forest north, lakes south |
 | `web/js/art.js` | Procedural building art per level (every upgrade changes the look) |
-| `web/js/render.js` | Isometric renderer: day/night tint, lit windows, street lamps, cars, walkers, boats, birds, clouds, rain, fireworks, smoke; card thumbnails |
+| `web/js/render.js` | Isometric renderer: day/night tint, lit windows, street lamps, cars, walkers, boats, birds, clouds, rain, fireworks, smoke; card thumbnails. Street facing: `faceInfo` finds the road side of a home or shop and `xformParts` mirrors simple art so the door faces it, joins townhouse/apartment rows and adds corner shops; also shop awning colours and neon (`AWN`, `NEON`), café sitters (`cafeLife`), and wet roads, puddles and autumn leaves (`WET`) |
 | `web/js/game.js` | Simulation: power/water, jobs, per-home happiness, taxes, events, missions, saving, offline earnings |
 | `web/js/ui.js` | HUD, Build sheet, placement bar, info panel, missions/achievements, economy, land, views, settings |
 | `web/js/audio.js` | Synthesized music, ambience (birds, crickets, rain) and effects via WebAudio |

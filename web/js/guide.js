@@ -139,7 +139,19 @@
           N('Discovery rewards: gold at 10, 25, 50, 100 and 150 buildings discovered.', 'Keşif ödülleri: 10, 25, 50, 100 ve 150 yapı keşfedince altın.'),
           N('Tap a discovered building for its card, levels and a Show on map button.', 'Keşfettiğin bir yapıya dokun; kartını, seviyelerini ve Haritada göster düğmesini gör.'),
           N('Records keeps your best population, gold, income and happiness, and the day you reached them.', 'Rekorlar en yüksek nüfusu, altını, geliri ve mutluluğu, ulaştığın günle birlikte tutar.'),
-        ])),
+        ])) +
+        box(h(N('Faster building', 'Daha hızlı inşa')) + ul([
+          N('<b>Go buttons:</b> tap Go next to a mission and the Build menu opens on the right building (a farm, a road, a windmill…).', '<b>Git düğmeleri:</b> bir görevin yanındaki Git\'e dokun; İnşa menüsü doğru yapıda açılır (çiftlik, yol, rüzgâr gülü…).'),
+          N('<b>Search:</b> type a name at the top of the Build menu, in Turkish or English.', '<b>Arama:</b> İnşa menüsünün üstüne bir ad yaz, Türkçe ya da İngilizce.'),
+          N('<b>Favourites:</b> tap the star on a card. The ★ tab keeps your favourites and the last 8 buildings you placed.', '<b>Favoriler:</b> bir karttaki yıldıza dokun. ★ sekmesi favorilerini ve son yerleştirdiğin 8 yapıyı tutar.'),
+        ])) +
+        box(h(N('A living street', 'Yaşayan sokak')) + ul([
+          N('Doors and shop windows turn to face the nearest road.', 'Kapılar ve vitrinler en yakın yola döner.'),
+          N('Townhouses and apartments side by side along a street join into one row; on a corner the ground floor becomes a corner shop.', 'Bir sokak boyunca yan yana sıra evler ve apartmanlar tek bir sıra olur; köşede zemin kat köşe dükkânına dönüşür.'),
+          N('Every shop has its own awning colour; cinemas, restaurants and hotels light a neon strip at night. Café tables fill with people on fine days.', 'Her dükkânın kendi tente rengi var; sinema, restoran ve oteller gece neon ışık yakar. Güzel havada kafe masaları dolar.'),
+          N('After rain the asphalt stays dark and puddles shine for a while; in autumn leaves gather at the kerbs.', 'Yağmurdan sonra asfalt bir süre koyu kalır, su birikintileri parlar; sonbaharda yaprak kaldırım kenarına toplanır.'),
+        ])) +
+        box(h(N('Waterfront', 'Kıyı yapıları')) + p(N('In the Waterfront tab, built on land that touches water: the Yalı (homes), the Fisher\'s Hut (fish for the chains), the Seaside Café and the Small Shipyard (one more ship for voyages).', 'Kıyı & Deniz sekmesinde, suya bitişik karada kurulur: Yalı (konut), Balıkçı Barınağı (zincirler için balık), Sahil Kahvesi ve Küçük Tersane (seferlere bir gemi daha).'))),
     },
     {
       id: 'manage', e: '🏛️', title: N('Running the town', 'Şehri yönetmek'), sub: N('Land, sets, policies, neighbourhoods, paint', 'Arazi, setler, kararlar, mahalleler, boya'),
