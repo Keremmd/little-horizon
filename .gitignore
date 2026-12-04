@@ -7,3 +7,4 @@ build/
 *.ipa
 *.xcarchive
 .impeccable/hook.cache.json
+appstore/screenshots/ingame/raw/

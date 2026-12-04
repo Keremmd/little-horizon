@@ -91,7 +91,7 @@ There are no timers to chase and no ads, and the game never needs the internet.
 | <img src=".github/media/04-winter.jpg" width="260" alt="Winter"> | <img src=".github/media/05-economy.jpg" width="260" alt="Economy"> | <img src=".github/media/06-coast.jpg" width="260" alt="Coast"> |
 | <img src=".github/media/07-surprises.jpg" width="260" alt="Surprises"> | <img src=".github/media/08-widgets.jpg" width="260" alt="Widgets"> | <img src=".github/media/09-offline.jpg" width="260" alt="Offline"> |
 
-The full-size App Store sets are in [`appstore/screenshots/en-US`](appstore/screenshots/en-US) and [`appstore/screenshots/tr`](appstore/screenshots/tr).
+The full-size App Store sets are in [`appstore/screenshots/en-US`](appstore/screenshots/en-US) and [`appstore/screenshots/tr`](appstore/screenshots/tr). A second, full-bleed "in-game" set (no phone frame, ten scenes) is in [`appstore/screenshots/ingame`](appstore/screenshots/ingame).
 
 ## How it is built
 
@@ -184,6 +184,7 @@ Headless playwright scripts live outside the repo (session scratchpad). In tests
 - `appstore/APP_STORE_CONNECT.md`: the step-by-step release guide (Turkish). It covers every App Store Connect field, the age-rating and privacy answers, review notes and the TestFlight checklist.
 - `appstore/metadata/<tr|en-US>/`: name, subtitle, keywords, description, promotional text, release notes and URLs (all checked against Apple's length limits).
 - `appstore/screenshots/<tr|en-US>/`: nine 6.9" screenshots (1320×2868) taken from the real game. Regenerate them with `cd appstore/tools && npm i && npm run capture`, then `./make-widget-shots.sh` (renders the real widget views in a simulator), then `npm run compose`. Optional Gemini backgrounds go in `appstore/art/bg-NN.png`.
+- `appstore/screenshots/ingame/<tr|en-US>/`: ten full-bleed 1320×2868 screenshots, the game edge to edge with a Fraunces caption on top (city, build, building levels, night, economy, city life, coast, winter, widgets, offline). Regenerate with `node appstore/tools/ingame.js` (`capture` or `compose` alone, an optional scene list like `03,05`). The world comes from a fixed seed (`SEED`, default 2026) so the framing stays the same; widgets come from the `make-widget-shots.sh` renders. The raw captures (`ingame/raw/`) are not committed.
 - `appstore/GEMINI_PROMPTS.md`: prompts for screenshot backgrounds, In-App Event cards and promo/social images.
 - `docs/`: support and privacy pages for GitHub Pages (`/docs` folder).
 - `ios/scripts/configure.sh <TEAM_ID> [bundle.id]` sets the signing team and, if given, a new bundle id, widget id and App Group everywhere. `ios/scripts/archive.sh [upload] [--bump]` archives and either exports or uploads the build.

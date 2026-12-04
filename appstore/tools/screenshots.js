@@ -290,8 +290,12 @@ async function compose() {
   await browser.close();
 }
 
-(async () => {
-  const mode = process.argv[2] || 'all';
-  if (mode === 'capture' || mode === 'all') await capture();
-  if (mode === 'compose' || mode === 'all') await compose();
-})().catch((e) => { console.error(e); process.exit(1); });
+module.exports = { pageBuildCity, pageReset, chromePath, dataUri, ROOT, GAME, OUT, W, H, DPR, LANGS };
+
+if (require.main === module) {
+  (async () => {
+    const mode = process.argv[2] || 'all';
+    if (mode === 'capture' || mode === 'all') await capture();
+    if (mode === 'compose' || mode === 'all') await compose();
+  })().catch((e) => { console.error(e); process.exit(1); });
+}
