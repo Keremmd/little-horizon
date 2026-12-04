@@ -53,7 +53,8 @@ canvas#game { position: fixed; inset: 0; display: block; touch-action: none; }
 .ring .bg { stroke: rgba(74, 111, 83, .15); }
 .ring .fg { stroke: var(--green); stroke-linecap: round; stroke-dasharray: 94.2; stroke-dashoffset: 94.2; transition: stroke-dashoffset .6s var(--ease); }
 /* goal card: city level in an XP ring, the stage, and the current goal with its bar; opens the goals hub */
-#goalCard { height: 46px; border-radius: 15px; gap: 9px; padding: 0 8px 0 6px; }
+#goalCard { height: 46px; border-radius: 15px; gap: 8px; padding: 0 10px 0 6px; }
+#goalCard .gring .badge { position: absolute; top: -5px; right: -7px; min-width: 18px; height: 18px; font-size: 11px; padding: 0 4px; box-shadow: 0 0 0 2px var(--paper); }
 #goalCard .gring { position: relative; width: 34px; height: 34px; flex: none; }
 #goalCard .gring .ring { width: 34px; height: 34px; }
 #goalCard .gring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: var(--green); }
@@ -73,11 +74,21 @@ canvas#game { position: fixed; inset: 0; display: block; touch-action: none; }
 .mbar span { display: block; height: 100%; width: 0; background: var(--amber); border-radius: 2px; transition: width .5s var(--ease); }
 #goalCard.done { box-shadow: var(--shadow), inset 0 0 0 1.5px rgba(74,111,83,.5); }
 .badge { background: var(--red); color: #fff; font-size: 10.5px; font-weight: 800; min-width: 18px; height: 18px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; }
-#clockChip .spd { font-size: 11px; font-weight: 800; background: var(--chip); border-radius: 7px; padding: 2px 5px; margin-left: 1px; }
+/* weather + clock (and the newspaper when a new issue is out), next to the goal card */
+#timeBox { height: 46px; border-radius: 15px; display: flex; align-items: stretch; flex: none; overflow: hidden; }
+#timeBox > button { display: flex; align-items: center; justify-content: center; position: relative; }
+#timeBox > button + button { box-shadow: inset 1px 0 0 var(--line); }
+#timeBox > button:active { background: rgba(43,45,42,.06); }
+#timeBox > button[hidden] { display: none; }
+#wxChip { width: 38px; font-size: 19px; line-height: 1; }
+#newsBtn { width: 46px; height: 46px; border-radius: 15px; font-size: 22px; display: flex; align-items: center; justify-content: center; position: relative; }
+#newsBtn[hidden] { display: none; }
+#clockChip { flex-direction: column; gap: 3px; padding: 0 8px 0 7px; min-width: 56px; }
+#clockChip b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -.2px; }
+#clockChip small { display: flex; align-items: center; gap: 4px; line-height: 1; }
+#clockChip .sea { font-size: 11px; }
+#clockChip .spd { font-size: 11px; font-weight: 800; background: var(--chip); border-radius: 6px; padding: 1px 5px; }
 #clockChip .spd.paused { background: var(--ink); color: #fff; }
-#clockChip .sun { color: #e3b14f; }
-#clockChip .sun.moon { color: #8a9cc8; }
-#clockChip span:not(.spd) { font-variant-numeric: tabular-nums; }
 
 #toasts { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 8px; pointer-events: none; }
 .toast { pointer-events: none; background: rgba(43, 45, 42, 0.92); color: #fff; font-size: 13px; font-weight: 600; padding: 9px 14px; border-radius: 14px; max-width: 92%; display: flex; gap: 8px; align-items: center;
@@ -97,8 +108,6 @@ canvas#game { position: fixed; inset: 0; display: block; touch-action: none; }
 
 /* ---------- zoom ---------- */
 #side { position: fixed; right: 12px; bottom: calc(var(--sb) + 100px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 9; transition: opacity .3s, transform .3s var(--ease); }
-#side .side-row { display: flex; gap: 6px; align-items: center; }
-#wxChip, #newsBtn { font-size: 16px; position: relative; }
 #newsBtn .dot { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px var(--paper); }
 #newsBtn.pop { animation: newsPop .6s var(--ease); }
 @keyframes newsPop { 0% { transform: scale(.4); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
@@ -347,7 +356,6 @@ body:not(.menu) #menu { opacity: 0; pointer-events: none; }
 .menu-title h1 .wordmark { display: block; width: min(330px, 84vw); height: auto; margin: 0 auto; }
 body.menu.sheet-open #scrim { z-index: 34; }
 body.menu.sheet-open #sheet { z-index: 35; }
-#clockChip .sea { font-size: 13px; margin-right: -2px; }
 .seg.four button { font-size: 12.5px; padding: 0 2px; white-space: nowrap; }
 .seg .badge { min-width: 16px; height: 16px; font-size: 9.5px; margin-left: 2px; vertical-align: 1px; }
 .btn.sm { height: 34px; padding: 0 12px; font-size: 13px; border-radius: 11px; flex: none; }
@@ -834,3 +842,27 @@ body.following #side { opacity: 0; pointer-events: none; }
 .hero-next.sail p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; opacity: .92; }
 .sail-art { font-size: 54px; text-align: center; padding: 14px 0 6px; background: linear-gradient(180deg, #dcecf2, #f8f6f0); border-radius: 22px; margin-bottom: 12px; }
 .sail-art span { font-size: 30px; margin-left: 10px; vertical-align: 14px; }
+
+/* ---------- goals that lead somewhere ---------- */
+.mrow .go, .story-card .go { height: 32px; padding: 0 8px 0 12px; border-radius: 11px; background: var(--chip); color: var(--ink); font-weight: 750; font-size: 13px; display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.mrow .go .ic, .story-card .go .ic { width: 14px; height: 14px; }
+.story-card .go.wide { margin-top: 10px; height: 36px; padding: 0 12px 0 16px; background: rgba(255,255,255,.85); box-shadow: 0 1px 3px rgba(52,58,48,.12); }
+
+/* ---------- Build menu: search, favourites, a card to look at ---------- */
+.bsearch { display: flex; align-items: center; gap: 8px; height: 42px; border-radius: 14px; background: var(--chip); padding: 0 6px 0 12px; margin: 0 0 12px; }
+.bsearch > .ic { width: 17px; height: 17px; color: var(--muted); flex: none; }
+.bsearch input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: inherit; font-size: 16px; font-weight: 600; color: var(--ink); -webkit-user-select: text; user-select: text; -webkit-appearance: none; appearance: none; }
+.bsearch input::-webkit-search-cancel-button { display: none; }
+.bsearch input::placeholder { color: var(--muted); font-weight: 600; }
+.bclear { width: 30px; height: 30px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.bclear .ic { width: 15px; height: 15px; }
+#sheetBody.searching .chips, .searching .chips { opacity: .45; }
+.chips button.fav .ic { width: 15px; height: 15px; color: var(--gold); }
+.chips button.fav.on .ic { color: #f3d77c; }
+.card .fstar { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.75); color: rgba(43,45,42,.25); }
+.card .fstar .ic { width: 16px; height: 16px; }
+.card .fstar.on { color: var(--gold); background: #fff; }
+.card.flash { animation: cardFlash 1.6s var(--ease) 2; box-shadow: 0 0 0 3px var(--gold), 0 6px 18px rgba(216,172,82,.35); }
+@keyframes cardFlash { 0%, 100% { transform: none; } 30% { transform: translateY(-6px); } }
+.cards-empty { margin: 8px 0 18px; padding: 18px 16px; border-radius: 18px; background: var(--card); color: var(--ink2); font-size: 13.5px; line-height: 1.4; text-align: center; width: 100%; }
+.card .sz { top: 88px; }

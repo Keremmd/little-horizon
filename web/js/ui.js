@@ -29,6 +29,7 @@
     sun: '<circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/>',
     moon: '<path d="M20 14.8A8.3 8.3 0 1 1 9.2 4a6.6 6.6 0 0 0 10.8 10.8z" fill="currentColor" stroke="none"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     home: '<path d="M4 11l8-6.5 8 6.5M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     move: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
@@ -327,7 +328,7 @@
     bar('pwBar', e.pwU || 0, e.pwS || 0);
     bar('waBar', e.waU || 0, e.waS || 0);
     // goal card: city level (number in an XP ring), stage, current goal
-    set('stage', L(LH.STAGES[s.stage].name));
+    let stageTxt = L(LH.STAGES[s.stage].name);
     set('lvl', String(s.lvl || 1));
     const req = G().stageReq();
     const xpFrac = Math.min(1, (s.xp || 0) / Math.max(1, G().levelNeed(s.lvl || 1)));
@@ -338,9 +339,11 @@
     if (req && req.ready) { set('mtitle', t('promote', { s: L(req.next.name) })); k('mbar').forEach((el) => (el.style.width = '100%')); }
     else if (m) {
       const [a, b] = G().progress(m);
-      set('mtitle', `${L(m.title)} · ${LH.short(Math.min(a, b))}/${LH.short(b)}`);
+      set('mtitle', L(m.title)); // the count sits on the stage line so the title has room
+      stageTxt += ` · ${LH.short(Math.min(a, b))}/${LH.short(b)}`;
       k('mbar').forEach((el) => (el.style.width = Math.min(100, (a / b) * 100) + '%'));
     } else { set('mtitle', t('allDone')); k('mbar').forEach((el) => (el.style.width = '100%')); }
+    set('stage', stageTxt);
     set('badge', String(un));
     k('badge').forEach((el) => (el.hidden = !un));
     $('#goalCard').classList.toggle('done', un > 0);
@@ -422,42 +425,82 @@
   UI.statLine = statLine;
   RENDERERS.build = function (body) {
     const s = S();
+    UI.bq = '';
     body.innerHTML = `
       <div class="sh-head"><h2>${t('build')}</h2><span class="money">${coin}<span data-live="gold">${fmt(s.gold)}</span></span><button class="xbtn" data-x>${ic('close')}</button></div>
-      <div class="chips">${LH.CATS.map((c) => `<button data-cat="${c.id}" class="${UI.cat === c.id ? 'on' : ''}"><span class="d" style="background:${c.dot}"></span>${L(c.name)}</button>`).join('')}
+      <label class="bsearch">${ic('search')}<input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${t('searchBuild')}" aria-label="${t('searchBuild')}"><button class="bclear" data-clear hidden aria-label="${t('close')}">${ic('close')}</button></label>
+      <div class="chips"><button data-cat="fav" class="fav ${UI.cat === 'fav' ? 'on' : ''}">${ic('star')}${t('favRecent')}</button>${LH.CATS.map((c) => `<button data-cat="${c.id}" class="${UI.cat === c.id ? 'on' : ''}"><span class="d" style="background:${c.dot}"></span>${L(c.name)}</button>`).join('')}
         <button class="tool" data-tool="bulldoze">${ic('trash')}${t('bulldoze')}</button></div>
       <div class="cards"></div>`;
     renderCards(body);
     body.querySelector('[data-x]').onclick = () => closeSheet();
+    const inp = body.querySelector('.bsearch input'), clr = body.querySelector('[data-clear]');
+    inp.oninput = () => { UI.bq = inp.value; clr.hidden = !inp.value; body.classList.toggle('searching', !!inp.value.trim()); renderCards(body); };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
+    clr.onclick = (e) => { e.preventDefault(); inp.value = ''; inp.oninput(); };
     body.querySelector('.chips').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.tool) { closeSheet(true); setMode('bulldoze'); return; }
       UI.cat = b.dataset.cat; sfx('tap');
+      if (inp.value) { inp.value = ''; UI.bq = ''; clr.hidden = true; body.classList.remove('searching'); }
       $$('.chips button', body).forEach((x) => x.classList.toggle('on', x === b));
       renderCards(body);
     });
+    const on = body.querySelector('.chips .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
     UI.sheetLive = () => {
       const el = body.querySelector('[data-live="gold"]'); if (el) el.textContent = fmt(S().gold);
       $$('.card[data-id]', body).forEach((c) => { const d = LH.DEFS[c.dataset.id]; const cs = c.querySelector('.cost'); if (cs) cs.classList.toggle('poor', S().gold < G().costOf(d)); });
     };
   };
+  // search, favourites (meta.fav, every city) and recently placed (meta.recent)
+  const norm = (x) => String(x).toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const favs = () => G().meta().fav || [];
+  function noteRecent(id) { const m = G().meta(); m.recent = [id].concat((m.recent || []).filter((x) => x !== id)).slice(0, 8); G().saveMeta(); }
+  function cardList() {
+    const q = norm((UI.bq || '').trim());
+    if (q) {
+      const hit = LH.DEF_LIST.filter((d) => !(d.unlockHidden && !G().unlocked(d)) && norm(`${d.name.tr} ${d.name.en}`).includes(q));
+      return hit.sort((a, b) => (G().unlocked(b) - G().unlocked(a)) || (norm(L(a.name)).indexOf(q) - norm(L(b.name)).indexOf(q)) || (a.cost - b.cost));
+    }
+    if (UI.cat === 'fav') {
+      const f = favs(), r = (G().meta().recent || []).filter((i) => !f.includes(i));
+      return f.concat(r).map((i) => LH.DEFS[i]).filter(Boolean);
+    }
+    const defs = LH.DEF_LIST.filter((d) => (d.tab || d.cat) === UI.cat);
+    return defs.sort((a, b) => (G().unlocked(b) - G().unlocked(a)) || (a.stage - b.stage) || (a.cost - b.cost));
+  }
   function renderCards(body) {
     const s = S();
     const wrap = body.querySelector('.cards');
-    const defs = LH.DEF_LIST.filter((d) => (d.tab || d.cat) === UI.cat);
-    defs.sort((a, b) => (G().unlocked(b) - G().unlocked(a)) || (a.stage - b.stage) || (a.cost - b.cost));
+    const defs = cardList(), fv = favs();
+    if (!defs.length) { wrap.innerHTML = `<p class="cards-empty">${UI.bq && UI.bq.trim() ? t('searchNone') : t('favEmpty')}</p>`; wrap.onclick = null; return; }
     wrap.innerHTML = defs.map((d) => {
       const un = G().unlocked(d);
       const lockTxt = d.lockLabel ? `${ic(d.iap ? 'star' : 'lock')} ${L(d.lockLabel)}` : d.iap ? `${ic('star')} ${t('founderShort')}` : G().banned(d) ? t('banned') : d.unlock ? t('missionReward') : t('unlocksAt', { s: L(LH.STAGES[d.stage].name) });
       const isNew = un && d.stage === s.stage && s.stage > 0 && !d.unlock;
       return `<button class="card ${un ? '' : 'locked'}" data-id="${d.id}">
-        <div class="th"><img alt="" src="${R().thumb(d.id, 0)}"></div>
+        <div class="th"><img alt="" src="${R().thumb(d.id, 0)}"></div><span class="fstar ${fv.includes(d.id) ? 'on' : ''}" data-fav="${d.id}" role="button" aria-label="${t('favAdd')}">${ic('star')}</span>
         ${d.size > 1 ? `<span class="sz">${d.size}×${d.size}</span>` : ''}${isNew ? `<span class="new">${LH.lang === 'tr' ? 'YENİ' : 'NEW'}</span>` : ''}
         <div class="bd"><b>${L(d.name)}</b><p>${L(d.desc)}</p><span class="stat">${statLine(d, 0)}</span>
         ${un ? (d.unique && s.blist.some((b) => b.id === d.id) ? `<span class="lock built">${ic('check')} ${t('completed')}</span>` : `<span class="cost ${s.gold < G().costOf(d) ? 'poor' : ''}">${coin}${fmt(G().costOf(d))}${G().costOf(d) > d.cost ? '<i class="infl">↑</i>' : ''}</span>`) : `<span class="lock">${lockTxt}</span>`}</div></button>`;
     }).join('');
     wrap.scrollLeft = 0;
+    if (UI.flashId) {
+      const c = wrap.querySelector(`[data-id="${UI.flashId}"]`);
+      UI.flashId = null;
+      if (c) requestAnimationFrame(() => { wrap.scrollLeft = Math.max(0, c.offsetLeft - 20); c.classList.add('flash'); });
+    }
     wrap.onclick = (e) => {
+      const fs = e.target.closest('[data-fav]');
+      if (fs) {
+        const m = G().meta(), id = fs.dataset.fav, f = m.fav || [];
+        m.fav = f.includes(id) ? f.filter((x) => x !== id) : [id].concat(f);
+        G().saveMeta(); sfx('tap'); haptic('selection');
+        fs.classList.toggle('on', m.fav.includes(id));
+        if (m.fav.includes(id)) toast(`${ic('star')} ${t('favAdded', { b: L(LH.DEFS[id].name) })}`, 'good', 1500);
+        if (UI.cat === 'fav' && !(UI.bq || '').trim()) renderCards(body);
+        return;
+      }
       const c = e.target.closest('.card'); if (!c) return;
       const d = LH.DEFS[c.dataset.id];
       if (d.iap && !G().unlocked(d)) { sfx('tap'); openSheet('store'); return; }
@@ -465,6 +508,7 @@
       if (!G().unlocked(d)) { sfx('error'); haptic('light'); toast(G().banned(d) ? t('banned') : d.unlock ? t('missionReward') : t('needsStage', { s: L(LH.STAGES[d.stage].name) })); return; }
       sfx('select'); haptic('light');
       closeSheet(true);
+      noteRecent(d.id);
       startPlacing(d);
     };
   }
@@ -827,6 +871,44 @@
 
   // ---------- missions & achievements ---------------------------------------------------------
   UI.mTab = 'missions'; UI.mStage = null; UI.gTab = 'col';
+  // where a goal can be worked on: a building in the Build menu, a Build tab, Land mode or an Economy tab
+  function goalTarget(g) {
+    if (!g) return null;
+    const first = (ids) => ids.find((i) => LH.DEFS[i] && G().unlocked(LH.DEFS[i])) || ids.find((i) => LH.DEFS[i]);
+    switch (g.t) {
+      case 'count': case 'level': { const id = g.of || g.id; return LH.DEFS[id] ? 'def:' + id : null; }
+      case 'countAny': { const id = first(g.ids); return id ? 'def:' + id : null; }
+      case 'countAll': { const c = S().counts; const id = first(g.ids.filter((i) => !(c[i] > 0))); return id ? 'def:' + id : null; }
+      case 'roads': case 'roadsBuilt': return 'def:road';
+      case 'nature': case 'planted': return 'def:tree';
+      case 'tab': return g.tab === 'landmark' ? 'cat:decor' : 'cat:' + g.tab;
+      case 'power': return 'def:' + first(['solar', 'windmill']);
+      case 'pop': case 'built': return 'def:' + first(['apartment', 'townhouse', 'house']);
+      case 'lines': return 'def:busstop';
+      case 'tourists': return 'def:' + first(['hotel', 'pension']);
+      case 'happy': return 'def:' + first(['bigpark', 'park', 'flowers']);
+      case 'plots': case 'biome': case 'biomesAll': return 'land';
+      case 'research': return 'econ:research';
+      case 'income': case 'earned': case 'exports': return 'econ:overview';
+      default: return null;
+    }
+  }
+  UI.goalTarget = goalTarget;
+  const goBtn = (tg) => (tg ? `<button class="go" data-go="${tg}" aria-label="${t('goThere')}">${t('goThere')}${ic('chev')}</button>` : '');
+  function goTo(tg) {
+    const [k, v] = tg.split(':');
+    sfx('select'); haptic('light');
+    if (k === 'def' || k === 'cat') {
+      const d = k === 'def' ? LH.DEFS[v] : null;
+      UI.cat = d ? d.tab || d.cat : v;
+      if (!LH.CATS.some((c) => c.id === UI.cat)) UI.cat = 'homes';
+      UI.flashId = d ? d.id : null;
+      closeSheet(true); openSheet('build');
+      if (d && !G().unlocked(d)) toast(G().banned(d) ? t('banned') : d.unlock ? t('missionReward') : t('needsStage', { s: L(LH.STAGES[d.stage].name) }), '', 2600);
+    } else if (k === 'land') { closeSheet(true); $('#nav [data-nav="land"]').click(); }
+    else if (k === 'econ') { closeSheet(true); UI.eTab = v; openSheet('economy'); }
+  }
+  UI.goTo = goTo;
   function mrow(g, kind, locked) {
     const s = S();
     const store = kind === 'ach' ? s.ach : s.missions;
@@ -838,7 +920,7 @@
     return `<div class="mrow ${state ? 'done' : ''} ${locked ? 'locked' : ''}"><div class="st">${ic(state && kind === 'ach' ? 'check' : icn)}</div>
       <div class="mid"><b>${L(g.title)}${g.req ? `<span class="keyb">${t('key')}</span>` : ''}</b>
       ${state ? `<div class="prog">${rw}</div>` : `<div class="prog"><span class="meter amber"><span style="width:${locked ? 0 : pc}%"></span></span><span>${locked ? '—' : `${LH.short(Math.min(a, b))}/${LH.short(b)}`}</span></div><div class="prog">${rw}</div>`}</div>
-      ${state === 1 ? `<button class="claim" data-claim="${kind}:${g.id}">${t('claim')}</button>` : ''}</div>`;
+      ${state === 1 ? `<button class="claim" data-claim="${kind}:${g.id}">${t('claim')}</button>` : !state && !locked && a < b ? goBtn(goalTarget(g)) : ''}</div>`;
   }
   function storyCard() {
     const s = S(), ch = G().storyChapter();
@@ -852,7 +934,7 @@
     return `<div class="story-card ${ready ? 'ready' : ''}" style="--sbg:${c.bg}">${avatar(ch.who, 52)}<div class="sc-mid"><small>${t('story')} · ${t('chapter', { n: s.story.i + 1 })} · ${L(c.name)}</small>
       <p>“${L(ch.text)}”</p><b>${L(ch.title)}</b>
       <div class="prog"><span class="meter"><span style="width:${Math.min(100, (a / b) * 100)}%"></span></span><span>${LH.short(Math.min(a, b))}/${LH.short(b)}</span><span class="rw">${coin}${LH.short(ch.reward.gold || 0)}</span></div>
-      ${ready ? `<button class="claim" data-story>${t('claim')}</button>` : ''}</div></div>`;
+      ${ready ? `<button class="claim" data-story>${t('claim')}</button>` : goBtn(goalTarget(ch.g)).replace('class="go"', 'class="go wide"')}</div></div>`;
   }
   function requestsBlock() {
     const s = S();
@@ -873,7 +955,7 @@
       return `<div class="mrow ${tk.done ? 'done' : ''}"><div class="st">${ic(tk.done ? 'check' : w ? 'star' : 'target')}</div><div class="mid"><b>${ttl}</b>
         ${tk.done ? '' : `<div class="prog"><span class="meter amber"><span style="width:${Math.min(100, (a / b) * 100)}%"></span></span><span>${LH.short(Math.min(a, b))}/${LH.short(b)}</span></div>`}
         <div class="prog"><span class="rw">${coin}${fmt(tk.gold)}</span></div></div>
-        ${!tk.done && a >= b ? `<button class="claim" data-task="${w ? 1 : 0}:${i}">${t('claim')}</button>` : ''}</div>`;
+        ${!tk.done && a >= b ? `<button class="claim" data-task="${w ? 1 : 0}:${i}">${t('claim')}</button>` : !tk.done ? goBtn(goalTarget(tk)) : ''}</div>`;
     };
     const days = Array.from({ length: 7 }, (_, i) => `<i class="${i < Math.min(7, d.streak) ? 'on' : ''}">${i + 1}</i>`).join('');
     return `<div class="streak-card"><div class="fl">🔥</div><div class="mid"><b>${t('streak', { n: d.streak })}</b><div class="days">${days}</div></div>
@@ -978,6 +1060,8 @@
       if (gt) { UI.gTab = gt.dataset.gtab; sfx('tap'); rerender(); return; }
       const st = e.target.closest('[data-st]');
       if (st) { UI.mStage = +st.dataset.st; sfx('tap'); rerender(); return; }
+      const go = e.target.closest('[data-go]');
+      if (go) { goTo(go.dataset.go); return; }
       if (e.target.closest('[data-story]')) { const r = G().storyClaim(); if (r) got(r.gold || 0); return; }
       if (e.target.closest('[data-login]')) { const g = G().claimLogin(); if (g) got(g); return; }
       const tk = e.target.closest('[data-task]');

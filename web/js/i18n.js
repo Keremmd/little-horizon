@@ -99,6 +99,9 @@
     if (a >= 1e5) return Math.round(n / 1e3).toLocaleString(loc) + 'K';
     return Math.round(n).toLocaleString(loc);
   };
+  // goals that lead somewhere, and the Build menu's search and favourites
+  LH.addStrings('en', { goThere: 'Go', searchBuild: 'Search buildings', searchNone: 'Nothing matches that name.', favRecent: 'Favourites', favEmpty: 'Tap the star on a building to keep it here. The ones you place appear here too.', favAdd: 'Favourite', favAdded: '{b} added to favourites' });
+  LH.addStrings('tr', { goThere: 'Git', searchBuild: 'Yapı ara', searchNone: 'Bu adla bir yapı yok.', favRecent: 'Favoriler', favEmpty: 'Bir yapının yıldızına dokun, burada dursun. Son kurduğun yapılar da burada görünür.', favAdd: 'Favori', favAdded: '{b} favorilere eklendi' });
   const nav = (navigator.language || 'en').toLowerCase();
   LH.setLang(nav.startsWith('tr') ? 'tr' : 'en');
 })();
