@@ -1375,7 +1375,13 @@
         return;
       }
       case 'car': return drawCar(p.u + 0, p.v + 0, p.dir || 0, p.c, true);
-      case 'bus': {
+      case 'bus': { // al: parked along v instead of along u
+        if (p.al) {
+          drawBox({ u: p.u, v: p.v, w: 0.16, d: 0.62, h: 7, c: '#e8c35c', roof: { t: 'flat', c: '#f1efe6' } });
+          const [x, y] = P(p.u + 0.16, p.v + 0.31, 4);
+          ctx.fillStyle = C('#5c6b78'); ctx.save(); ctx.translate(OX + x, OY + y); ctx.transform(1, -0.5, 0, 1, 0, 0); ctx.fillRect(-8, -1, 16, 2); ctx.restore();
+          return;
+        }
         drawBox({ u: p.u, v: p.v, w: 0.62, d: 0.16, h: 7, c: '#e8c35c', roof: { t: 'flat', c: '#f1efe6' } });
         const [x, y] = P(p.u + 0.31, p.v + 0.16, 4);
         ctx.fillStyle = C('#5c6b78'); ctx.fillRect(OX + x - 8, OY + y - 1, 16, 2);
@@ -2271,6 +2277,35 @@
   const SKIN = ['#f0cfb0', '#e2b58f', '#c99a74', '#8d5f45'];
   let FRN = 0;
   function edgeRoad(x0, y0, dx, dy, n) { for (let i = 0; i < n; i++) if (roadAt(x0 + dx * i, y0 + dy * i)) return true; return false; }
+  // a bus stop turns its pavement, shelter and sign to whichever side the road is on: +v (as drawn), +u, -v or -u
+  const facingCache = new Map();
+  function stopFacing(b, parts) {
+    const x = b.x, y = b.y;
+    const side = roadAt(x, y + 1) ? 'v' : roadAt(x + 1, y) ? 'u' : roadAt(x, y - 1) ? 'mv' : roadAt(x - 1, y) ? 'mu' : 'v';
+    if (side === 'v') return parts;
+    const key = side + ':' + (b.lv || 0);
+    let out = facingCache.get(key); if (out && out.src === parts) return out.parts;
+    const sw = side === 'u' || side === 'mu';
+    // a point (u, v) and a box (u, v, w, d) in the unit plot, moved to the new side
+    const pt = (u, v) => side === 'u' ? [v, u] : side === 'mv' ? [u, 1 - v] : [1 - v, u];
+    const bx = (q) => { const [u0, v0] = pt(q.u, q.v), [u1, v1] = pt(q.u + q.w, q.v + q.d); return { u: Math.min(u0, u1), v: Math.min(v0, v1), w: Math.abs(u1 - u0), d: Math.abs(v1 - v0) }; };
+    const res = parts.map((q) => {
+      const n = Object.assign({}, q);
+      if (q.k === 'box') { Object.assign(n, bx(q)); if (sw) n.fu = 1; }
+      else if (q.k === 'bus') { const L = q.al ? [0.16, 0.62] : [0.62, 0.16]; Object.assign(n, bx({ u: q.u, v: q.v, w: L[0], d: L[1] })); n.al = sw ? !q.al : q.al; delete n.w; delete n.d; }
+      else if (q.pts) n.pts = q.pts.map((p) => pt(p[0], p[1]));
+      else if (q.u != null && q.v != null) [n.u, n.v] = pt(q.u, q.v);
+      return n;
+    });
+    let fin = res;
+    if (side === 'mv' || side === 'mu') { // the road is behind: draw far things first (ground, then by depth), raised roofs last
+      const cen = (q) => (q.u || 0) + (q.v || 0) + (q.w || (q.k === 'bus' ? (q.al ? 0.16 : 0.62) : 0)) / 2 + (q.d || (q.k === 'bus' ? (q.al ? 0.62 : 0.16) : 0)) / 2;
+      const flat = res.filter((q) => q.pts), up = res.filter((q) => !q.pts);
+      fin = [...flat, ...up.filter((q) => !q.z).sort((a, b) => cen(a) - cen(b)), ...up.filter((q) => q.z).sort((a, b) => cen(a) - cen(b))];
+    }
+    facingCache.set(key, { src: parts, parts: fin });
+    return fin;
+  }
   // which front face looks at a road: 'v' (+v, the default), 'u' (+u) or 'n' (the road is behind)
   function faceOnly(b, s) {
     const x = b.x, y = b.y;
@@ -2390,7 +2425,8 @@
     }
     let parts = rstop ? roadStopParts(stopSide(b.x, b.y)) : artOf(b.id, b.lv || 0);
     if (!rstop && (kerb || psh)) parts = kerbParts(b.id + (b.lv || 0), parts, kerb, psh);
-    const fi = !kerb && !rstop && FACED.has(def.cat) && LH.game && LH.game.at ? faceInfo(b, def) : null;
+    if (!rstop && b.id === 'busstop' && LH.game && LH.game.at) parts = stopFacing(b, parts);
+    const fi = !kerb && !rstop && b.id !== 'busstop' && FACED.has(def.cat) && LH.game && LH.game.at ? faceInfo(b, def) : null;
     if (fi && (fi.face !== 'v' || fi.row || fi.corner)) parts = xformParts(b.id, b.lv || 0, parts, fi, s);
     if (b.paint && R.paintParts) parts = R.paintParts(b, parts);
     if (building) {
@@ -3882,7 +3918,7 @@
           ctx.fillStyle = C(o.w.c, -0.1); ctx.fillRect(x - 0.9, y - 6.2, 1.8, 3.8);
           ctx.fillStyle = C('#e9c9a8'); ctx.beginPath(); ctx.arc(x + ax * 0.15, y - 7.3, 1.2, 0, 7); ctx.fill();
         } else {
-          const ph = Math.sin(T * 9 + o.w.p * 20) * 0.9, hk = Wd().hash(Math.round(o.w.p * 1000), 3, 61);
+          const ph = Math.sin(T * 9 + o.w.p * 20) * 0.9, hk = o.w.hk != null ? o.w.hk : (o.w.hk = Math.random()); // hk: picked once, so hair, umbrella and dog stay the same while they walk
           ctx.fillStyle = 'rgba(40,50,35,0.18)'; ctx.beginPath(); ctx.ellipse(x + 0.6, y, 1.8, 0.7, 0, 0, 7); ctx.fill();
           ctx.strokeStyle = C(hk < 0.5 ? '#4b5563' : '#6b5a48'); ctx.lineWidth = 0.8; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(x - 0.45, y - 2.4); ctx.lineTo(x - 0.45 + ph, y); ctx.moveTo(x + 0.45, y - 2.4); ctx.lineTo(x + 0.45 - ph, y); ctx.stroke();
