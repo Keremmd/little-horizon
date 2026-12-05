@@ -36,7 +36,7 @@
   if (document.body.classList.contains('menu')) decorateMenu();
 
   // net income: a small green pill with an arrow and "/min" so it reads as a rate, not a second balance
-  // clock: the day number next to the season
+  // clock: the day number next to the season, the speed control moved out to its own button
   // goal card: a softer card with a progress edge
   const tick = () => {
     const s = LH.state; if (!s) return;
@@ -44,6 +44,7 @@
     if (net && !net.classList.contains('n34')) { net.classList.add('n34'); net.parentElement.classList.add('g34'); }
     const ck = $('#clockChip');
     if (ck && ck.querySelector('small')) {
+      const sp = ck.querySelector('small .spd'); if (sp) { ck.appendChild(sp); ck.classList.add('ck5'); }
       let dl = ck.querySelector('.day5'); if (!dl) { ck.querySelector('small').insertAdjacentHTML('afterbegin', '<span class="day5"></span>'); dl = ck.querySelector('.day5'); }
       const dt = (tr() ? 'Gün ' : 'Day ') + (s.day || 1); if (dl.textContent !== dt) dl.textContent = dt;
     }
