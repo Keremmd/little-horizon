@@ -23,9 +23,9 @@
         const last = G.meta().last || 'main', s = G.peek(last) || {}, shot = LH.render.snapshot ? LH.render.snapshot(160, 160, 1.2) : null;
         c.classList.add('mc5w');
         const cal = '<i class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10.5h16M9 3.5v4M15 3.5v4"/></svg></i>';
-        const play = '<svg viewBox="0 0 24 24"><path d="M8.5 5.8v12.4c0 .8.9 1.3 1.6.8l9.4-6.2a1 1 0 0 0 0-1.6L10.1 5c-.7-.5-1.6 0-1.6.8z" fill="currentColor"/></svg>';
+        const go = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'; // an arrow: symmetric, so it sits dead centre
         c.innerHTML = `<span class="mc5">${shot ? `<img alt="" src="${shot}">` : ''}</span><span class="mc5-t"><small>${tr() ? 'Kaldığın yerden devam et' : 'Pick up where you left off'}</small><b>${esc(G.slotName(last))}</b>
-          <span class="mc5-k"><span>${ic('person')}${LH.short(Math.floor(s.pop || 0))}</span><span><i class="coin"></i>${LH.short(s.gold || 0)}</span><span>${cal}${tr() ? 'Gün' : 'Day'} ${s.day || 1}</span></span></span><span class="mc5-go" aria-hidden="true">${play}</span>`;
+          <span class="mc5-k"><span>${ic('person')}${LH.short(Math.floor(s.pop || 0))}</span><span><i class="coin"></i>${LH.short(s.gold || 0)}</span><span>${cal}${tr() ? 'Gün' : 'Day'} ${s.day || 1}</span></span></span><span class="mc5-go" aria-hidden="true">${go}</span>`;
       }
       const sub = { mSaves: tr() ? 'Şehirlerin' : 'Your towns', mAch: tr() ? 'Madalyaların' : 'Your medals', mSet: tr() ? 'Ses ve dil' : 'Sound, language' };
       for (const id in sub) { const b = document.getElementById(id); if (b && !b.querySelector('.t5')) b.insertAdjacentHTML('beforeend', `<small class="t5">${sub[id]}</small>`); }
