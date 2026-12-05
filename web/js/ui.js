@@ -11,6 +11,15 @@
   const S = () => LH.state;
 
   const ICONS = {
+    // icons for the council decisions
+    bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7M14 6h3"/>',
+    lantern: '<path d="M12 3v2M8 7h8l-1 11H9z"/><path d="M9.5 18v2.5h5V18M8 11h8"/>',
+    recycle: '<path d="M7 19H4.5l3.5-6M17 19h2.5L16 13M12 4l-2.5 4.5M12 4l2.5 4.5M7.5 13l-2-3.5M16.5 13l2-3.5"/><path d="M9.5 19h5"/>',
+    bus: '<rect x="5" y="4" width="14" height="13" rx="2.5"/><path d="M5 11h14M8 17v2.5M16 17v2.5"/><circle cx="8.5" cy="14" r=".6"/><circle cx="15.5" cy="14" r=".6"/>',
+    camera: '<rect x="3.5" y="7" width="17" height="12" rx="2.5"/><circle cx="12" cy="13" r="3.2"/><path d="M9 7l1.5-2.5h3L15 7"/>',
+    baby: '<circle cx="12" cy="9" r="5"/><path d="M10 9h.01M14 9h.01M10.5 11.2c.8.6 2.2.6 3 0M7 20c.8-3 2.6-4.5 5-4.5s4.2 1.5 5 4.5"/>',
+    bulb: '<path d="M9 17h6M10 20h4M12 3a6 6 0 0 0-3.5 10.9c.4.3.5.8.5 1.3V17h6v-1.8c0-.5.2-1 .5-1.3A6 6 0 0 0 12 3z"/>',
+    bank: '<path d="M3.5 9.5L12 4l8.5 5.5M5 20h14M6.5 10.5v7M10 10.5v7M14 10.5v7M17.5 10.5v7"/>',
     boat: '<path d="M12 3v12" stroke-width="2"/><path d="M12 4l6.5 10H12z" fill="currentColor" stroke-width="1.4"/><path d="M11 6.5L6 14h5z" fill="currentColor" opacity=".6" stroke-width="1.2"/><path d="M3.5 17h17l-2.6 3.4H6.1z" fill="currentColor" stroke-width="1.4"/>',
     ribbon: '<circle cx="12" cy="9" r="5.6" fill="currentColor" stroke-width="1.6"/><path d="M8.6 13.4L7 21l5-2.6 5 2.6-1.6-7.6" stroke-width="1.8"/>',
     hand: '<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
@@ -213,7 +222,14 @@
     $('#mContinue').hidden = !G().hasSave();
     $('#mAch').hidden = !G().hasSave(); // achievements belong to a city: none saved, nothing to show
     const last = G().meta().last || 'main';
-    if (G().hasSave()) $('#mContinue').textContent = `${t('cont')} · ${G().slotName(last)}`;
+    // continue shows the city it opens; with no city yet, New game is the main button
+    if (G().hasSave()) {
+      const d = G().peek(last) || {};
+      const info = [L(LH.STAGES[d.stage || 0].name), d.pop != null ? `${fmt(Math.floor(d.pop))} ${t('residents')}` : ''].filter(Boolean).join(' · ');
+      $('#mContinue').innerHTML = `<span class="mc-play">${icon('play')}</span><span class="mc-t"><b>${t('cont')}</b><small>${esc(G().slotName(last))}${info ? ' · ' + info : ''}</small></span>`;
+      $('#mContinue').classList.add('mc2');
+    }
+    $('#mNew').classList.toggle('primary', !G().hasSave());
   }
   UI.applyText = applyText;
 
@@ -943,7 +959,10 @@
     const pc = Math.min(100, (a / b) * 100);
     const rw = `${g.reward.gold ? `<span class="rw">${coin}${LH.short(g.reward.gold)}</span>` : ''}${g.reward.unlock ? `<span class="rw">${ic('star')}${L(LH.DEFS[g.reward.unlock].name)}</span>` : ''}`;
     const icn = kind === 'ach' ? g.icon : state ? 'check' : g.req ? 'key' : 'flag';
-    return `<div class="mrow ${state ? 'done' : ''} ${locked ? 'locked' : ''}"><div class="st">${ic(state && kind === 'ach' ? 'check' : icn)}</div>
+    // achievements as medals: bronze, silver or gold by the reward, a ring that fills with progress
+    const tier = (g.reward.gold || 0) >= 2000 ? 'gold' : (g.reward.gold || 0) >= 500 ? 'silver' : 'bronze';
+    const stEl = kind === 'ach' ? `<div class="st medal ${tier} ${state ? 'got' : ''}" style="--p:${state ? 100 : pc}%"><span>${ic(g.icon)}</span></div>` : `<div class="st">${ic(icn)}</div>`;
+    return `<div class="mrow ${state ? 'done' : ''} ${locked ? 'locked' : ''}">${stEl}
       <div class="mid"><b>${L(g.title)}${g.req ? `<span class="keyb">${t('key')}</span>` : ''}</b>
       ${state ? `<div class="prog">${rw}</div>` : `<div class="prog"><span class="meter amber"><span style="width:${locked ? 0 : pc}%"></span></span><span>${locked ? '—' : `${LH.short(Math.min(a, b))}/${LH.short(b)}`}</span></div><div class="prog">${rw}</div>`}</div>
       ${state === 1 ? `<button class="claim" data-claim="${kind}:${g.id}">${t('claim')}</button>` : !state && !locked && a < b ? goBtn(goalTarget(g)) : ''}</div>`;
@@ -982,6 +1001,8 @@
     const rs = G().dailyReset();
     document.querySelectorAll('#sheetBody [data-rst]').forEach((e) => (e.textContent = t('resetIn', { t: dur(rs[e.dataset.rst]) })));
   };
+  // each kind of task has its own picture and tint
+  const TASK_IC = { built: 'cube', earned: 'coin', planted: 'leaf', upgrades: 'up', requests: 'mail', roadsBuilt: 'road', claims: 'trophy', finds: 'search', wishes: 'star' };
   function dailyTab() {
     const s = S(), d = s.daily;
     if (!d) return `<div class="empty">…</div>`;
@@ -989,7 +1010,7 @@
       const [a, b] = G().taskProgress(tk);
       const tp = LH.DAILY.find((x) => x.t === tk.t);
       const ttl = tp ? L(tp.title).replace('{n}', fmt(tk.n)) : tk.t;
-      return `<div class="mrow ${tk.done ? 'done' : ''}"><div class="st">${ic(tk.done ? 'check' : w ? 'star' : 'target')}</div><div class="mid"><b>${ttl}</b>
+      return `<div class="mrow ${tk.done ? 'done' : ''}"><div class="st tk ${tk.done ? 'ok' : ''}" data-t="${tk.t}">${ic(tk.done ? 'check' : TASK_IC[tk.t] || 'target')}</div><div class="mid"><b>${ttl}</b>
         ${tk.done ? '' : `<div class="prog"><span class="meter amber"><span style="width:${Math.min(100, (a / b) * 100)}%"></span></span><span>${LH.short(Math.min(a, b))}/${LH.short(b)}</span></div>`}
         <div class="prog"><span class="rw">${coin}${fmt(tk.gold)}</span></div></div>
         ${!tk.done && a >= b ? `<button class="claim" data-task="${w ? 1 : 0}:${i}">${t('claim')}</button>` : !tk.done ? goBtn(goalTarget(tk)) : ''}</div>`;
@@ -1079,7 +1100,7 @@
     } else {
       const list = LH.ACHIEVEMENTS.slice().sort((a, b) => ((s.ach[b.id] === 1) - (s.ach[a.id] === 1)) || (!!s.ach[a.id] - !!s.ach[b.id]));
       const done = Object.keys(s.ach).length;
-      html += `<div class="kpi"><div><small>${t('done')}</small><b>${done}/${LH.ACHIEVEMENTS.length}</b><span class="meter"><span style="width:${(done / LH.ACHIEVEMENTS.length) * 100}%"></span></span></div><div><small>${t('day')}</small><b>${s.day}</b><span class="meter blue"><span style="width:${Math.min(100, s.day / 30 * 100)}%"></span></span></div></div>`;
+      html += `<div class="kpi"><div><small>${t('done')}</small><b>${done}/${LH.ACHIEVEMENTS.length}</b><span class="meter"><span style="width:${(done / LH.ACHIEVEMENTS.length) * 100}%"></span></span></div><div><small>${LH.lang === 'tr' ? 'Madalyalar' : 'Medals'}</small><b class="tally">${['gold', 'silver', 'bronze'].map((k) => `<i class="md ${k}"></i>${LH.ACHIEVEMENTS.filter((a) => s.ach[a.id] && ((a.reward.gold || 0) >= 2000 ? 'gold' : (a.reward.gold || 0) >= 500 ? 'silver' : 'bronze') === k).length}`).join(' ')}</b></div></div>`;
       html += doneFold(list, (a) => s.ach[a.id] === 2, (a) => mrow(a, 'ach'));
     }
     body.innerHTML = html;
@@ -1243,7 +1264,7 @@
       ${econHead()}
       ${festCard()}
       <div class="group" style="padding-top:12px;padding-bottom:10px"><small style="color:var(--muted);font-weight:700;font-size:12px">${t('netIncome')}</small>
-        <div class="big-net" data-e="net">${sign(e.net || 0)}<small>${t('goldMin')}</small></div><canvas class="spark" width="600" height="128"></canvas></div>
+        <div class="big-net" data-e="net">${sign(e.net || 0)}<small>${t('goldMin')}</small></div>${splitBar(e)}<canvas class="spark" width="600" height="150"></canvas></div>
       <div class="group"><h3>${t('balance')}</h3>
         ${row(t('taxes'), '+' + fmt(e.taxInc || 0), 'pos')}${row(t('commerce'), '+' + fmt(e.shopInc || 0), 'pos')}${row(t('industryInc'), '+' + fmt(e.indInc || 0), 'pos')}${e.tourInc ? row(t('tourIncome'), '+' + fmt(e.tourInc), 'pos') : ''}${(e.xInc || []).map((r) => row(r.k, (r.v >= 0 ? '+' : '−') + fmt(Math.abs(Math.round(r.v))), r.v >= 0 ? 'pos' : 'neg')).join('')}${row(t('services'), '−' + fmt(e.upk || 0), 'neg')}
         <div class="line"><span class="k">${t('taxRate')}</span><span class="v" data-e="tax">${Math.round(s.tax * 10)}%</span></div>
@@ -1273,6 +1294,13 @@
     let n = 0;
     UI.sheetLive = () => { if (++n % 5 === 0 && document.activeElement !== rng) rerender(); };
   };
+  // money in against money out, as one bar under the big number
+  function splitBar(e) {
+    const inc = (e.taxInc || 0) + (e.shopInc || 0) + (e.indInc || 0) + (e.tourInc || 0), out = e.upk || 0, tot = Math.max(1, inc + out);
+    const tr = LH.lang === 'tr';
+    return `<div class="split"><span class="in" style="width:${(inc / tot) * 100}%"></span><span class="out" style="width:${(out / tot) * 100}%"></span></div>
+      <div class="split-l"><span><i class="in"></i>${tr ? 'Gelen' : 'In'} +${fmt(Math.round(inc))}</span><span><i class="out"></i>${tr ? 'Giden' : 'Out'} −${fmt(Math.round(out))}</span></div>`;
+  }
   function drawSpark(c, data) {
     const x = c.getContext('2d');
     const w = c.width, h = c.height;
@@ -1285,6 +1313,12 @@
     x.lineTo(w, h); x.lineTo(0, h); x.closePath();
     const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(91,130,100,.25)'); g.addColorStop(1, 'rgba(91,130,100,0)');
     x.fillStyle = g; x.fill();
+    // the highest and lowest point, and which end is now
+    x.font = '600 20px -apple-system, system-ui, sans-serif'; x.fillStyle = '#9a968b'; x.textAlign = 'right';
+    x.fillText(LH.short(Math.round(mx)), w - 4, 20); x.fillText(LH.short(Math.round(mn)), w - 4, h - 16);
+    x.textAlign = 'left'; x.fillText(LH.lang === 'tr' ? 'şimdi →' : 'now →', 4, 20);
+    const lx = w, ly = h - 10 - ((data[data.length - 1] - mn) / rg) * (h - 24);
+    x.fillStyle = '#5b8264'; x.beginPath(); x.arc(lx - 6, ly, 7, 0, 7); x.fill();
   }
 
   // ---------- views ------------------------------------------------------------------------------
@@ -1308,8 +1342,9 @@
     const I = LH.iap;
     I.load();
     const ready = I.status === 'ready', off = I.status === 'unavailable';
-    const price = (id) => (I.busy === id ? '<span class="spin"></span>' : I.prices[id] || (I.status === 'loading' ? '<span class="spin"></span>' : '—'));
-    const offNote = off ? `<div class="shop-off"><p>${t('shopOff')}</p><button class="btn sm" data-retry>${t('retry')}</button></div>` : '';
+    const price = (id) => (I.busy === id ? '<span class="spin"></span>' : I.prices[id] || (I.status === 'loading' ? '<span class="spin"></span>' : `<span class="poff">${ic('lock')}${LH.lang === 'tr' ? 'Fiyat bekleniyor' : 'Waiting for price'}</span>`));
+    // offline: one slim banner with the way out, buttons say what they wait for instead of a dash
+    const offNote = off ? `<div class="shop-off2"><span class="so-ic">${ic('info')}</span><p>${t('shopOff')}</p><button class="btn sm primary" data-retry>${t('retry')}</button></div>` : '';
     const dis = (id) => (ready && !I.busy ? '' : 'disabled');
     const own = I.isFounder();
     const bank = I.banked();
@@ -1605,7 +1640,12 @@
     if ($('#toasts .event.login')) return;
     const el = document.createElement('div');
     el.className = 'event login';
-    el.innerHTML = `<h4>🔥 ${t('streak', { n: d.streak })}</h4><p>${t('newDay')} · ${t('loginReward')}</p><div class="row"><button class="btn" data-a="later">${t('storyLater')}</button><button class="btn primary" data-a="get">${coin}+${fmt(d.login)}</button></div>`;
+    // a streak card: flame, the week as seven dots, the reward as the one big button
+    const days = Array.from({ length: 7 }, (_, i) => `<i class="${i < Math.min(7, d.streak) ? 'on' : ''} ${i === Math.min(7, d.streak) - 1 ? 'now' : ''}">${i + 1}</i>`).join('');
+    el.className = 'event login l2';
+    el.innerHTML = `<div class="l2top"><span class="l2fl">🔥</span><div><h4>${t('streak', { n: d.streak })}</h4><p>${t('newDay')}</p></div><button class="l2x" data-a="later" aria-label="${t('close')}">${icon('close')}</button></div>
+      <div class="l2days">${days}</div>
+      <button class="btn primary l2get" data-a="get">${t('loginReward')} · ${coin}+${fmt(d.login)}</button>`;
     $('#toasts').appendChild(el);
     const kill = () => { el.classList.add('out'); setTimeout(() => el.remove(), 320); };
     el.addEventListener('click', (e) => {

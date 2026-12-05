@@ -155,7 +155,7 @@
       <div class="group">${POL.map((p) => {
         const act = on.includes(p.id), lock = st.stage < p.stage, need = p.need && !st.counts[p.need];
         const dis = !act && (lock || need || on.length >= slots);
-        return `<div class="pol ${act ? 'on' : ''}"><span class="pe">${p.e}</span><div class="mid"><b>${L(p.name)}</b><small>${L(p.desc)}</small>
+        return `<div class="pol ${act ? 'on' : ''}"><span class="pe2 ${act ? 'on' : ''}">${UI.icon(({ carfree: 'bike', nightmarket: 'lantern', zerowaste: 'recycle', freebus: 'bus', tourism: 'camera', family: 'baby', lights: 'bulb', tax: 'bank' })[p.id] || 'flag')}</span><div class="mid"><b>${L(p.name)}</b><small>${L(p.desc)}</small>
           <small class="pc">${lock ? `${ic('lock')}${t('needsStage', { s: L(LH.STAGES[p.stage].name) })}` : p.cost ? `${coin}${fmt(polCost(p))}${t('perMinS')}` : t('free')}</small></div>
           <button class="toggle ${act ? 'on' : ''}" data-pol="${p.id}" ${dis ? 'disabled' : ''} role="switch" aria-checked="${act}" aria-label="${L(p.name)}"></button></div>`;
       }).join('')}</div>`;

@@ -191,12 +191,15 @@
   ];
   LH.GUIDE = CH;
 
+  // chapters as line icons in tinted squares, the number as a small corner tag
+  const GIC = { start: 'flag', people: 'person', money: 'coin', grow: 'trophy', chains: 'cube', transport: 'bus', tourism: 'camera', life: 'sun', daily: 'mail', manage: 'bank', modes: 'map', tips: 'bulb' };
+  const GCOL = ['#5f8b5b', '#c47a2c', '#b88a1e', '#5a7aa6', '#7b62b3', '#3d8a8f', '#b25d86'];
   UI.RENDERERS.guide = function (body, arg) {
     const ch = arg && arg.ch && CH.find((c) => c.id === arg.ch);
     if (!ch) {
       body.innerHTML = `<div class="sh-head"><h2>${t('howTo')}</h2><button class="xbtn" data-x>${ic('close')}</button></div>
         <p class="voy-intro">${t('howToIntro')}</p>
-        <div class="gd-list">${CH.map((c, i) => `<button class="gd-card" data-ch="${c.id}"><span class="gd-e">${c.e}</span><span class="gd-t"><b>${i + 1}. ${L(c.title)}</b><small>${L(c.sub)}</small></span><i class="chev">›</i></button>`).join('')}</div>`;
+        <div class="gd-list">${CH.map((c, i) => `<button class="gd-card" data-ch="${c.id}"><span class="gd-e2" style="--c:${GCOL[i % GCOL.length]}"><em>${i + 1}</em>${LH.ui.icon(GIC[c.id] || 'book')}</span><span class="gd-t"><b>${L(c.title)}</b><small>${L(c.sub)}</small></span><i class="chev">›</i></button>`).join('')}</div>`;
     } else {
       const i = CH.indexOf(ch), next = CH[i + 1];
       body.innerHTML = `<div class="sh-head"><h2 class="gd-h"><button class="gd-back" data-back aria-label="${t('back')}">‹</button>${ch.e} ${L(ch.title)}</h2><button class="xbtn" data-x>${ic('close')}</button></div>

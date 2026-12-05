@@ -117,7 +117,14 @@
   };
   function issueHtml(i) {
     const x = X(), list = x.news || [], iss = list[i];
-    if (!iss) return `<p class="empty">${t('newsNone')}</p>`;
+    if (!iss) { // an empty first page that shows what is coming
+      const st = LH.state, city = (st && st.name) || '';
+      return `<article class="paper np-wait"><div class="np-top"><span>${t('npIssue', { n: 1 })}</span><span>${tr() ? 'Yakında' : 'Soon'}</span></div>
+        <h1 class="np-mast">${t('npName')}</h1><div class="np-sub">${esc(city)} · ${t('npMotto')}</div>
+        <div class="np-ghost"><i style="width:86%"></i><i style="width:64%"></i><div class="np-cols"><span><i></i><i></i><i style="width:70%"></i></span><span><i></i><i></i><i style="width:55%"></i></span></div></div>
+        <div class="np-stamp">${tr() ? 'Matbaada' : 'At the press'}</div>
+        <p class="np-wait-t">${t('newsNone')}</p></article>`;
+    }
     const ld = lead(iss), lg = tr() ? 'tr' : 'en';
     const q = QUOTES[lg][iss.hap >= 75 ? 'hi' : iss.hap >= 50 ? 'mid' : 'lo'];
     const bites = ld.rest.map((j) => `<li><span>${j.e}</span>${jText(j)}</li>`);

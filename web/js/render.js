@@ -2841,19 +2841,22 @@
     if (env.dusk > 0) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgba(255,170,120,${0.12 * env.dusk})`); g.addColorStop(1, 'rgba(255,170,120,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
   };
 
-  function drawWarn(b) {
+  function drawWarn(b) { // a small coloured map pin per problem kind, pointing at the building
     const s = LH.DEFS[b.id].size;
-    const [x, y] = P(b.x + s / 2, b.y + s / 2, 0);
-    const bob = Math.sin(T * 3 + b.uid) * 2;
-    const yy = y - 46 - bob;
-    const sc = 1 / Math.max(0.7, cam.z);
+    const [x, y] = P(b.x + s / 2, b.y + s / 2, R.tileH ? R.tileH(b.x, b.y) : 0);
+    const bob = Math.sin(T * 2 + b.uid) * 1.2;
+    const yy = y - 40 - bob;
+    const sc = 0.82 / Math.max(0.7, cam.z);
+    const col = b.warn === 'power' ? '#e0a03a' : b.warn === 'road' ? '#8b8f95' : '#4f8fc9';
     ctx.save(); ctx.translate(x, yy); ctx.scale(sc, sc);
-    ctx.fillStyle = 'rgba(255,253,248,0.96)'; ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#d9776a'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = '#c45c4f'; ctx.strokeStyle = '#c45c4f'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-    if (b.warn === 'road') { ctx.beginPath(); ctx.moveTo(-3.5, 5); ctx.lineTo(-1.5, -5); ctx.moveTo(3.5, 5); ctx.lineTo(1.5, -5); ctx.stroke(); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(0, -2); ctx.moveTo(0, 0.5); ctx.lineTo(0, 2.5); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(40,40,30,0.18)'; ctx.beginPath(); ctx.ellipse(0, 13, 3.5, 1.4, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, 12); ctx.bezierCurveTo(-3, 7, -8, 3, -8, -1.5); ctx.arc(0, -1.5, 8, Math.PI, 0); ctx.bezierCurveTo(8, 3, 3, 7, 0, 12); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    ctx.translate(0, -1.5); ctx.scale(0.8, 0.8);
+    if (b.warn === 'road') { ctx.beginPath(); ctx.moveTo(-3.5, 5); ctx.lineTo(-1.5, -5); ctx.moveTo(3.5, 5); ctx.lineTo(1.5, -5); ctx.stroke(); }
     else if (b.warn === 'power') { ctx.beginPath(); ctx.moveTo(1.5, -6); ctx.lineTo(-3, 1); ctx.lineTo(0.5, 1); ctx.lineTo(-1.5, 6); ctx.lineTo(3, -1); ctx.lineTo(-0.5, -1); ctx.closePath(); ctx.fill(); }
-    else { ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(5, 1, 0, 5); ctx.quadraticCurveTo(-5, 1, 0, -6); ctx.fillStyle = '#5a8fc4'; ctx.fill(); }
+    else { ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(5, 1, 0, 5); ctx.quadraticCurveTo(-5, 1, 0, -6); ctx.fill(); }
     ctx.restore();
   }
 
