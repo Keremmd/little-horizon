@@ -4521,14 +4521,46 @@
     }
   }
   // wildfire
-  // the fire truck: leaves its station, drives straight to the fire and parks a tile short of it
+  // the fire truck: leaves its station, follows the roads to the road tile nearest the fire and parks there;
+  // the hose reaches the flames from the kerb. With no road route it falls back to driving straight there.
+  const truckRoutes = new WeakMap();
+  function truckRoute(f) {
+    let r = truckRoutes.get(f); if (r) return r;
+    const st = LH.state, stn = st.blist.find((b) => b.id === 'fire' && b.x === f.sx && b.y === f.sy), S = stn ? LH.DEFS[stn.id].size || 1 : 1;
+    const key = (x, y) => x + ',' + y, starts = [];
+    for (let i = -1; i <= S; i++) for (const [x, y] of [[f.sx + i, f.sy - 1], [f.sx + i, f.sy + S], [f.sx - 1, f.sy + i], [f.sx + S, f.sy + i]]) if (roadAt(x, y)) starts.push([x, y]);
+    // the road tile closest to the fire, a few tiles at most
+    let goal = null, gd = 1e9;
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = f.x + dx, y = f.y + dy, dd = Math.hypot(dx, dy); if (dd < gd && roadAt(x, y)) { gd = dd; goal = [x, y]; } }
+    let path = null;
+    if (starts.length && goal) { // breadth-first over road tiles
+      const prev = new Map(), q = []; for (const s0 of starts) { prev.set(key(s0[0], s0[1]), null); q.push(s0); }
+      for (let qi = 0; qi < q.length && qi < 6000; qi++) {
+        const [x, y] = q[qi];
+        if (x === goal[0] && y === goal[1]) { path = []; for (let p = [x, y]; p; p = prev.get(key(p[0], p[1]))) path.unshift(p); break; }
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = key(nx, ny); if (!prev.has(k) && roadAt(nx, ny)) { prev.set(k, [x, y]); q.push([nx, ny]); } }
+      }
+    }
+    if (path) r = { pts: path.map(([x, y]) => [x + 0.5, y + 0.5]) };
+    else { // straight, stopping a tile short of the fire
+      const su = f.sx + 0.5, sv = f.sy + 0.5, fu = f.x + 0.5, fv = f.y + 0.5, dist = Math.hypot(fu - su, fv - sv), stop = Math.max(0, dist - 0.95);
+      r = { pts: [[su, sv], [su + (fu - su) / (dist || 1) * stop, sv + (fv - sv) / (dist || 1) * stop]] };
+    }
+    let len = 0; r.seg = [0]; for (let i = 1; i < r.pts.length; i++) { len += Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]); r.seg.push(len); }
+    r.len = len;
+    truckRoutes.set(f, r);
+    return r;
+  }
   function truckPos(f) {
-    if (!f.saved || f.sx == null) return null;
-    const st = LH.state, su = f.sx + 0.5, sv = f.sy + 0.5, fu = f.x + 0.5, fv = f.y + 0.5;
-    const dist = Math.hypot(fu - su, fv - sv), stop = Math.max(0, dist - 0.95), tt = Math.max(1.2, stop * 0.42);
-    const k = Math.min(1, Math.max(0, (st.simT - f.t0) / tt)), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-    const ux = (fu - su) / (dist || 1), vx = (fv - sv) / (dist || 1);
-    return { u: su + ux * stop * e, v: sv + vx * stop * e, dir: Math.abs(ux) >= Math.abs(vx) ? (ux >= 0 ? 0 : 2) : vx >= 0 ? 1 : 3, here: k >= 1 };
+    if (!f.saved || f.sx == null || f.byHand) return null;
+    const st = LH.state, r = truckRoute(f);
+    // arrive with a few seconds left to spray, whatever the distance
+    const tt = Math.max(1.5, Math.min(r.len / 1.8, (f.until - f.t0) - 4));
+    const k = Math.min(1, Math.max(0, (st.simT - f.t0) / tt)), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, at = e * r.len;
+    let i = 1; while (i < r.pts.length - 1 && r.seg[i] < at) i++;
+    const a = r.pts[i - 1] || r.pts[0], b = r.pts[i] || a, sl = (r.seg[i] - r.seg[i - 1]) || 1, t = Math.min(1, Math.max(0, (at - r.seg[i - 1]) / sl));
+    const ux = b[0] - a[0], vx = b[1] - a[1];
+    return { u: a[0] + ux * t, v: a[1] + vx * t, dir: Math.abs(ux) >= Math.abs(vx) ? (ux >= 0 ? 0 : 2) : vx >= 0 ? 1 : 3, here: k >= 1 };
   }
   function drawTruck(f) {
     const tk = truckPos(f); if (!tk) return;

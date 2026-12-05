@@ -993,7 +993,7 @@
       const t = LH.world.tile(x, y);
       if (!t.nat || t.nat === 4 || st.cleared.has(x + ',' + y) || !LH.world.unlockedAt(x, y) || G.at(x, y)) continue;
       const station = st.blist.find((b) => b.id === 'fire' && live(b) && b.road && Math.hypot(b.x - x, b.y - y) <= 11);
-      st.fires.push({ x, y, t0: st.simT, until: st.simT + (station ? 8 + Math.hypot(station.x - x, station.y - y) * 0.42 : 26), saved: !!station, sx: station ? station.x : null, sy: station ? station.y : null });
+      st.fires.push({ x, y, t0: st.simT, until: st.simT + (station ? 14 + Math.hypot(station.x - x, station.y - y) * 0.9 : 26), saved: !!station, sx: station ? station.x : null, sy: station ? station.y : null });
       emit('fire', st.fires[st.fires.length - 1]);
       return;
     }
