@@ -51,7 +51,9 @@
   }
   // a bench and a street lamp may share one tile: the second one is a "sub" (st.subAt), the tile grid keeps the first
   const PAIR = new Set(['bench', 'lamp', 'glasslamp']);
-  G.pairable = (a, b) => PAIR.has(a) && PAIR.has(b) && (a === 'bench') !== (b === 'bench');
+  // a: what is on the tile, b: what joins it. A bus stop can also stand on the kerb of a road tile.
+  G.pairable = (a, b) => (PAIR.has(a) && PAIR.has(b) && (a === 'bench') !== (b === 'bench')) || (a === 'road' && b === 'busstop');
+  G.roadStop = (b) => !!(b && b.id === 'busstop' && b.sub && G.at(b.x, b.y) && LH.DEFS[G.at(b.x, b.y).id].road);
   G.subAt = (x, y) => (st && st.subAt ? st.subAt.get(x + ',' + y) : null) || null;
   function register(b) {
     const s = LH.DEFS[b.id].size;
@@ -446,6 +448,7 @@
   };
   G.demolish = function (b) {
     const def = LH.DEFS[b.id];
+    if (def.road) { const sb = G.subAt(b.x, b.y); if (sb && sb.id === 'busstop') G.demolish(sb); } // no stop without its road
     let spent = b.paid || def.cost;
     for (let l = 1; l <= (b.lv || 0); l++) spent += def.lv[l].up || 0;
     const refund = Math.floor(spent * (b.bt > 0 ? 0.9 : 0.5));
@@ -459,6 +462,7 @@
     return refund;
   };
   G.hasRoadAt = function (x, y, s) {
+    if (s === 1 && G.at(x, y) && LH.DEFS[G.at(x, y).id].road) return true; // a kerb stop on the road itself
     for (let k = 0; k < s; k++) {
       for (const [tx, ty] of [[x + k, y - 1], [x + k, y + s], [x - 1, y + k], [x + s, y + k]]) { const o = G.at(tx, ty); if (o && LH.DEFS[o.id].road) return true; }
     }
@@ -547,6 +551,7 @@
 
   // ---------- bus lines -------------------------------------------------------------------
   function roadNeighbours(b) {
+    if (G.roadStop(b)) return [[b.x, b.y]]; // a kerb stop: the bus comes to its own tile
     const s = LH.DEFS[b.id].size, out = [];
     for (let k = 0; k < s; k++) for (const [x, y] of [[b.x + k, b.y - 1], [b.x + k, b.y + s], [b.x - 1, b.y + k], [b.x + s, b.y + k]]) { const o = G.at(x, y); if (o && LH.DEFS[o.id].road) out.push([x, y]); }
     return out;
@@ -601,6 +606,7 @@
 
   // ---------- simulation ---------------------------------------------------------
   function hasRoad(b) {
+    if (G.roadStop(b)) return true;
     const s = LH.DEFS[b.id].size;
     for (let k = 0; k < s; k++) {
       for (const [x, y] of [[b.x + k, b.y - 1], [b.x + k, b.y + s], [b.x - 1, b.y + k], [b.x + s, b.y + k]]) {
@@ -1090,12 +1096,16 @@
     const s = st.stats;
     return { built: s.built, earned: s.earned, planted: s.planted, upgrades: s.upgrades, requests: s.requests, roadsBuilt: s.roadsBuilt, claims: s.claims, finds: s.finds || 0, wishes: s.wishes || 0 }[t] || 0;
   }
-  function makeTasks(seedStr, n, mult) {
-    let h = 0; for (const c of seedStr) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    const pool = LH.DAILY.slice(), out = [];
+  // tasks for a day (or week): a proper 32-bit hash per pick (a plain LCG in doubles lost its low bits and gave
+  // nearly the same list every day), and yesterday's kinds are skipped while there are others to pick from
+  function makeTasks(seedStr, n, mult, avoid) {
+    let h = 2166136261;
+    for (const c of seedStr) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+    const rnd = () => { h = (h + 0x6d2b79f5) >>> 0; let x = Math.imul(h ^ (h >>> 15), 1 | h); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    const all = LH.DAILY.slice(), fresh = all.filter((tp) => !(avoid || []).includes(tp.t));
+    const pool = fresh.length >= n ? fresh : all, out = [];
     while (out.length < n && pool.length) {
-      h = (h * 1103515245 + 12345) >>> 0;
-      const tp = pool.splice(h % pool.length, 1)[0];
+      const tp = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
       const goal = Math.max(1, Math.round(tp.n(st.stage) * mult));
       out.push({ t: tp.t, n: goal, base: counter(tp.t), done: false, gold: Math.round((80 + 60 * st.stage) * mult * (tp.t === 'earned' ? 1.2 : 1) / 10) * 10 });
     }
@@ -1110,12 +1120,18 @@
       const y = new Date(now.getTime() - 864e5);
       d.streak = d.last === dkey(y) ? d.streak + 1 : 1;
       d.last = today; d.date = today;
-      d.tasks = makeTasks(today, 3, 1);
+      d.tasks = makeTasks(today, 3, 1, (d.tasks || []).map((x) => x.t));
       d.login = Math.round(100 * Math.min(7, d.streak) * (1 + st.stage * 0.6) / 10) * 10;
       emit('newDay', d);
     }
-    if (d.week !== wk) { d.week = wk; d.wtasks = makeTasks(wk + 'w', 2, 5); }
+    if (d.week !== wk) { d.week = wk; d.wtasks = makeTasks(wk + 'w', 2, 5, (d.wtasks || []).map((x) => x.t)); }
   }
+  // when the next day and the next week begin (real calendar, local midnight; weeks start on Monday)
+  G.dailyReset = function () {
+    const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const wd = (now.getDay() + 6) % 7, wkEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7 - wd);
+    return { day: mid - now, week: wkEnd - now };
+  };
   G.taskProgress = (task) => [Math.max(0, Math.floor(counter(task.t) - task.base)), task.n];
   G.claimTask = function (weekly, i) {
     const d = st.daily; if (!d) return 0;

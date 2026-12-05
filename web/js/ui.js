@@ -690,7 +690,8 @@
     }
     if (UI.mode === 'bulldoze') { UI.paint(x, y, true); return; }
     if (UI.mode === 'line') {
-      const b = G().at(x, y);
+      let b = G().at(x, y);
+      if (!(b && b.id === 'busstop')) b = G().subAt && G().subAt(x, y); // a stop on the kerb of a road
       if (b && b.id === 'busstop') {
         const i = UI.lineDraft.indexOf(b.uid);
         if (i >= 0) UI.lineDraft.splice(i, 1); else UI.lineDraft.push(b.uid);
@@ -716,7 +717,8 @@
     // idle
     let b = G().at(x, y);
     const pb = b && G().subAt && G().subAt(x, y); // a lamp and a bench on one tile: take the one under the finger
-    if (pb && R().pickPair) b = R().pickPair(b, pb, sx, sy);
+    if (pb && pb.id === 'busstop') b = pb; // a kerb stop on a road: the road itself has nothing to show
+    else if (pb && R().pickPair) b = R().pickPair(b, pb, sx, sy);
     if (b) { sfx('select'); haptic('light'); R().selected = b; openSheet('info', b); return; }
     if (!LH.world.plotUnlocked(px, py)) {
       if (LH.world.plotBuyable(px, py)) openLand(px, py);
@@ -969,6 +971,17 @@
     }).join('');
     return rows ? `<div class="group"><h3>${t('requests')}</h3>${rows}</div>` : '';
   }
+  // real time left until tasks refresh: "2 days 5 h", "5 h 12 min", "12 min"
+  function dur(ms) {
+    const m = Math.max(1, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+    return d ? t('durDH', { d, h }) : h ? t('durHM', { h, m: mm }) : t('durM', { m: mm });
+  }
+  UI.tickReset = function () { // keep the countdown honest while the tab stays open
+    const el = document.querySelector('#sheetBody [data-rst]');
+    if (!el || !G().dailyReset) return;
+    const rs = G().dailyReset();
+    document.querySelectorAll('#sheetBody [data-rst]').forEach((e) => (e.textContent = t('resetIn', { t: dur(rs[e.dataset.rst]) })));
+  };
   function dailyTab() {
     const s = S(), d = s.daily;
     if (!d) return `<div class="empty">…</div>`;
@@ -981,11 +994,13 @@
         <div class="prog"><span class="rw">${coin}${fmt(tk.gold)}</span></div></div>
         ${!tk.done && a >= b ? `<button class="claim" data-task="${w ? 1 : 0}:${i}">${t('claim')}</button>` : !tk.done ? goBtn(goalTarget(tk)) : ''}</div>`;
     };
+    const rs = G().dailyReset ? G().dailyReset() : { day: 0, week: 0 };
     const days = Array.from({ length: 7 }, (_, i) => `<i class="${i < Math.min(7, d.streak) ? 'on' : ''}">${i + 1}</i>`).join('');
     return `<div class="streak-card"><div class="fl">🔥</div><div class="mid"><b>${t('streak', { n: d.streak })}</b><div class="days">${days}</div></div>
         ${d.login ? `<button class="claim" data-login>${coin}+${fmt(d.login)}</button>` : `<span class="okc">${ic('check')}</span>`}</div>
-      <div class="group"><h3>${t('dailyTasks')}</h3>${d.tasks.map((x, i) => row(x, i, 0)).join('')}</div>
-      <div class="group"><h3>${t('weeklyTasks')}</h3>${d.wtasks.map((x, i) => row(x, i, 1)).join('')}</div>`;
+      <div class="group"><h3 class="rst-h">${t('dailyTasks')}<small class="rst" data-rst="day">${t('resetIn', { t: dur(rs.day) })}</small></h3>${d.tasks.map((x, i) => row(x, i, 0)).join('')}</div>
+      <div class="group"><h3 class="rst-h">${t('weeklyTasks')}<small class="rst" data-rst="week">${t('resetIn', { t: dur(rs.week) })}</small></h3>${d.wtasks.map((x, i) => row(x, i, 1)).join('')}</div>
+      <p class="rst-note">${t('resetNote')}</p>`;
   }
   function albumTab() {
     const s = S();
@@ -1766,6 +1781,7 @@
     G().on('festival', () => { sfx('stage'); haptic('heavy'); if (R().fireworkVolley) R().fireworkVolley(6); toast(`🎉 ${t('festivalOn')}`, 'good', 3200); refreshHUD(); });
     G().on('set', (sd, si) => { sfx('mission'); haptic('medium'); R().sparkle(Math.floor(si.x), Math.floor(si.y), 1); toast(`${sd.e} ${t('newSet', { s: L(sd.name) })} · ${L(sd.desc)}`, 'good', 4200); });
     G().on('day', (d, mk) => { if (mk && S().blist.some((b) => LH.DEFS[b.id].proc)) toast(`📈 ${t('marketToast', { g: goodName(mk.good), m: mk.mult })}`, '', 3200); });
-    G().on('newDay', () => setTimeout(loginCard, 1800));
+    G().on('newDay', () => { setTimeout(loginCard, 1800); if (UI.sheet && document.querySelector('#sheetBody [data-rst]')) rerender(); });
+    setInterval(() => UI.tickReset && UI.tickReset(), 20000);
   };
 })();

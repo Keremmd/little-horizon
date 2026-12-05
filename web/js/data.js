@@ -102,7 +102,7 @@
     lv: [{ jobs: 12, upk: 50, pw: 4, wa: 2 }] });
   B('library', 'services', { stage: 2, cost: 1100, svc: 'library', name: N('Library', 'Kütüphane'), desc: N('Quiet halls full of stories.', 'Hikâyelerle dolu sessiz salonlar.'),
     lv: [{ jobs: 4, upk: 30, pw: 2, wa: 1, hap: { r: 6, v: 6 } }, { jobs: 6, upk: 40, pw: 3, wa: 1, up: 1500, hap: { r: 7, v: 7 } }] });
-  B('busstop', 'services', { stage: 2, cost: 500, svc: 'transit', name: N('Bus Station', 'Otobüs Durağı'), desc: N('Public transport. Less traffic, happier commutes.', 'Toplu taşıma. Daha az trafik, mutlu yolculuk.'),
+  B('busstop', 'services', { stage: 2, cost: 500, svc: 'transit', name: N('Bus Station', 'Otobüs Durağı'), desc: N('Public transport. Put it beside a road, or right on a road for a small kerbside stop that buses pull in at.', 'Toplu taşıma. Yolun yanına koy ya da doğrudan yolun üstüne bırak: kenarda küçük bir durak olur, otobüsler orada durur.'),
     lv: [{ jobs: 3, upk: 15, pw: 1, hap: { r: 5, v: 4 } }] });
   B('sports', 'services', { stage: 3, size: 2, cost: 3500, svc: 'sports', name: N('Sports Center', 'Spor Merkezi'), desc: N('A pitch, a track and loud weekends.', 'Saha, pist ve hareketli hafta sonları.'),
     lv: [{ jobs: 10, upk: 70, pw: 5, wa: 4, hap: { r: 7, v: 9 } }] });

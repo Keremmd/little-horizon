@@ -51,6 +51,7 @@ There are no timers to chase and no ads, and the game never needs the internet.
 - Four seasons. Snow builds up and melts, and spring brings blossom.
 - A weather cycle: rain, storms with lightning, fog and blizzards. A rainbow appears after the rain.
 - Cars, buses on your own lines, walkers, cyclists, boats, birds and fireworks on festival nights.
+- Bus stops go beside a road or right on a road tile (a small kerbside shelter, `G.roadStop`, stored as the tile's sub). Line buses and yellow city buses pull in at every stop they pass.
 - Seasonal dressing: snowmen and lit firs in winter, window flowers and drifting petals in spring, parasols in summer, pumpkins and falling leaves in autumn.
 - Every home, shop and workplace has a short, changing story about the people inside.
 
@@ -93,7 +94,7 @@ There are no timers to chase and no ads, and the game never needs the internet.
 
 **Stories and surprises**
 - 5 characters with a story in 18 chapters.
-- Daily and weekly tasks.
+- Daily and weekly tasks on the real calendar (new daily tasks at local midnight, weekly on Monday, with a countdown). Yesterday's task kinds are skipped when there are others to pick from.
 - 9 neighbourhood sets that pay off when the right buildings stand together.
 - Bottle letters, treasure chests and shooting-star wishes.
 - A Memories journal that records your city's life.

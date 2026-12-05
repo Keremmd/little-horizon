@@ -1276,6 +1276,33 @@
     if (b.sub) return 0.2;
     return G.subAt(b.x, b.y) ? -0.2 : 0;
   }
+  // a bus stop on a road tile: a small shelter on the kerb that faces away from the road, the back edges first
+  function stopSide(x, y) {
+    for (const [sd, dx, dy] of [['v-', 0, -1], ['u-', -1, 0], ['v+', 0, 1], ['u+', 1, 0]]) if (!roadAt(x + dx, y + dy)) return sd;
+    return 'v-';
+  }
+  const stopCache = new Map();
+  function roadStopParts(side) {
+    let out = stopCache.get(side);
+    if (out) return out;
+    const K = LH.ART_KIT, alongU = side[0] === 'v', far = side[1] === '+';
+    // a: along the kerb, o: in from the tile edge; L along, D deep
+    const bx = (a, o, L, D, h, c, opt) => {
+      const oo = far ? 1 - o - D : o;
+      return alongU ? K.box(a, oo, L, D, h, c, opt) : K.box(oo, a, D, L, h, c, opt);
+    };
+    const panel = bx(0.24, 0.03, 0.46, 0.03, 10, '#b9d3df');
+    const seat = bx(0.3, 0.07, 0.32, 0.06, 2.4, '#b38b62', { roof: { t: 'flat', c: '#c49a6c' } });
+    const posts = [bx(0.24, 0.15, 0.03, 0.03, 10, '#4f6178'), bx(0.67, 0.15, 0.03, 0.03, 10, '#4f6178')];
+    const roof = bx(0.2, 0.01, 0.54, 0.2, 1.6, '#2f6fae', { z: 10, roof: { t: 'flat', c: '#3d82c4' } });
+    const pole = bx(0.8, 0.14, 0.025, 0.025, 17, '#4f6178');
+    const sign = bx(0.77, 0.13, 0.08, 0.045, 5, '#e8b84a', { z: 13, roof: { t: 'flat', c: '#f0cc6a' } });
+    const pad = alongU ? K.rect(0.18, far ? 0.76 : 0, 0.7, 0.24, '#cfc8ba') : K.rect(far ? 0.76 : 0, 0.18, 0.24, 0.7, '#cfc8ba');
+    out = far ? [pad, ...posts, seat, panel, roof, pole, sign] : [pad, panel, seat, ...posts, roof, pole, sign];
+    stopCache.set(side, out);
+    return out;
+  }
+  R.roadStopSide = stopSide;
   R.pickPair = function (a, c, sx, sy) {
     const side = kerbSide(a.x, a.y), d = (b) => { const [du, dv] = kerbOff(side, pairShift(b)); const [x, y] = R.tileToScreen(a.x + 0.5 + du, a.y + 0.5 + dv, 6); return Math.hypot(x - sx, y - sy); };
     return d(c) < d(a) ? c : a;
@@ -1407,8 +1434,10 @@
     if (alpha != null) ctx.globalAlpha = alpha;
     // soft contact shadow
     const s = def.size;
+    const rstop = b.id === 'busstop' && roadAt(b.x, b.y) && roadAt(b.x, b.y) !== b;
     const kerb = KERB.has(b.id) ? kerbSide(b.x, b.y) : null, psh = pairShift(b);
-    if (KERB.has(b.id)) { // a small shadow under the item itself, not a whole plot
+    if (rstop) { /* stands on the pavement of the road, no plot shadow */ }
+    else if (KERB.has(b.id)) { // a small shadow under the item itself, not a whole plot
       const [du, dv] = kerbOff(kerb, psh);
       const [sx, sy] = P(0.5 + du, 0.5 + dv);
       ctx.fillStyle = 'rgba(40,50,35,0.14)';
@@ -1419,9 +1448,9 @@
       const a = P(0.06, 0.06), bb = P(s + 0.2, 0.0), c2 = P(s + 0.16, s + 0.02), d = P(0.06, s);
       ctx.moveTo(OX + a[0], OY + a[1]); ctx.lineTo(OX + bb[0], OY + bb[1]); ctx.lineTo(OX + c2[0], OY + c2[1]); ctx.lineTo(OX + d[0], OY + d[1]); ctx.closePath(); ctx.fill();
     }
-    let parts = artOf(b.id, b.lv || 0);
-    if (kerb || psh) parts = kerbParts(b.id + (b.lv || 0), parts, kerb, psh);
-    const fi = !kerb && FACED.has(def.cat) && LH.game && LH.game.at ? faceInfo(b, def) : null;
+    let parts = rstop ? roadStopParts(stopSide(b.x, b.y)) : artOf(b.id, b.lv || 0);
+    if (!rstop && (kerb || psh)) parts = kerbParts(b.id + (b.lv || 0), parts, kerb, psh);
+    const fi = !kerb && !rstop && FACED.has(def.cat) && LH.game && LH.game.at ? faceInfo(b, def) : null;
     if (fi && (fi.face !== 'v' || fi.row || fi.corner)) parts = xformParts(b.id, b.lv || 0, parts, fi, s);
     if (b.paint && R.paintParts) parts = R.paintParts(b, parts);
     if (building) {
@@ -1534,6 +1563,19 @@
   function onScreen(u, v) { const x = (u - v) * HW, y = (u + v) * HH; return x > VR.wl - 60 && x < VR.wr + 60 && y > VR.wt - 60 && y < VR.wb + 60; }
   const CAR_COLS = ['#e58f7a', '#7ea6c9', '#f1efe6', '#e8c873', '#86b07a', '#5d6f86', '#c96a5b', '#b49ad0'];
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  // a bus stops on a road tile that has a kerb stop, or beside a bus station (not in the middle of a junction)
+  function stopOnRoad(x, y) {
+    const G = LH.game, sb = G.subAt && G.subAt(x, y);
+    if (sb && sb.id === 'busstop' && !(sb.bt > 0)) return true;
+    let n = 0, st = false;
+    for (const [dx, dy] of DIRS) { const o = G.at(x + dx, y + dy); if (!o) continue; if (LH.DEFS[o.id].road) n++; else if (o.id === 'busstop' && !(o.bt > 0)) st = true; }
+    return st && n <= 2;
+  }
+  let busN = 0, busT = -1;
+  function busStops() {
+    if (T - busT > 2 || busT < 0) { busT = T; busN = 0; for (const b of LH.state.blist) if (b.id === 'busstop' && !(b.bt > 0)) busN++; }
+    return busN;
+  }
   function roadAt(x, y) { const b = LH.game && LH.game.at(x, y); return b && LH.DEFS[b.id].road ? b : null; }
   function walkAt(x, y) { const b = LH.game && LH.game.at(x, y); if (!b) return false; const d = LH.DEFS[b.id]; return d.road || b.id === 'path' || b.id === 'plaza'; }
   function updateAgents(dt) {
@@ -1549,12 +1591,15 @@
       const opts = r ? DIRS.map((d, i) => i).filter((i) => roadAt(r.x + DIRS[i][0], r.y + DIRS[i][1])) : [];
       const tourWant = Math.min(4, Math.floor(((st.econ && st.econ.tourists) || 0) / 40));
       const tour = cars.filter((c) => c.tour).length < tourWant && Math.random() < 0.5;
+      // city buses: a few ride around once there are bus stops, and stop at each one they pass
+      const busWant = tour ? 0 : Math.min(4, Math.ceil(busStops() / 2));
+      const bus = !tour && cars.filter((c) => c.bus).length < busWant && Math.random() < 0.5;
       if (opts.length) {
         const d = opts[Math.floor(Math.random() * opts.length)];
         // it came in from a side that has a road (straight on when it can), never through a kerb
         const ins = [0, 1, 2, 3].filter((k) => k !== (d + 2) % 4 && roadAt(r.x - DIRS[k][0], r.y - DIRS[k][1]));
         const din = ins.includes(d) ? d : ins.length ? ins[0] : d;
-        const c = { x: r.x, y: r.y, d, din, p: seen ? 0.1 : Math.random(), sp: tour ? 0.4 : 0.55 + Math.random() * 0.4, c: tour ? '#8fc3d8' : CAR_COLS[Math.floor(Math.random() * CAR_COLS.length)], tour, a: seen ? 0 : 1, id: ++carSeq };
+        const c = { x: r.x, y: r.y, d, din, p: seen ? 0.1 : Math.random(), sp: tour || bus ? 0.4 : 0.55 + Math.random() * 0.4, c: tour ? '#8fc3d8' : bus ? '#e8b84a' : CAR_COLS[Math.floor(Math.random() * CAR_COLS.length)], tour, bus, a: seen ? 0 : 1, id: ++carSeq };
         const [u, v] = carPos(c);
         if (!cars.some((o) => { const [ou, ov] = carPos(o); return Math.hypot(ou - u, ov - v) < 0.42; })) cars.push(c);
       }
@@ -1605,7 +1650,8 @@
           // both in each other's way (two cars meeting at a junction): the older car goes first
           const bl = -(dx * b.hx + dy * b.hy), blat = Math.abs(dx * b.hy - dy * b.hx);
           if (bl > 0.02 && bl < 0.7 && blat <= LAT && (c.id || 0) < (o.id || 0)) continue;
-          if (along < best) best = along;
+          const room = along - (o.tour || o.bus ? 0.1 : 0) - (c.tour || c.bus ? 0.1 : 0); // a bus is longer than a car
+          if (room < best) best = room;
         }
       }
       return best;
@@ -1617,7 +1663,11 @@
       if (c.out) { c.a = (c.a == null ? 1 : c.a) - dt * 1.6; if (c.a <= 0) { cars.splice(i, 1); continue; } }
       const load = LH.traffic && !st.demo ? LH.traffic.loadAt(c.x, c.y) : 0;
       let np = c.p + c.sp * sp * (1 - 0.6 * load);
-      if (sp > 0) {
+      if (c.hold > 0) { c.hold -= sp; np = c.p; if (c.hold <= 0) c.hold = 0; } // a bus letting people on
+      else if (c.bus && sp > 0 && c.p < 0.5 && np >= 0.5 && c.stopK !== c.x + ',' + c.y && stopOnRoad(c.x, c.y)) {
+        np = 0.5; c.hold = 1.8; c.stopK = c.x + ',' + c.y; c.boarded = (c.boarded || 0) + 1;
+      }
+      if (sp > 0 && !(c.hold > 0)) {
         const gap = ahead(c);
         if (gap < GAP) np = c.p; // stopped behind someone
         else if (gap < GAP + 0.18) np = c.p + (np - c.p) * ((gap - GAP) / 0.18); // easing in behind them
@@ -1799,6 +1849,7 @@
     return [a * E[0] + b * Q[0] + c * X[0], a * E[1] + b * Q[1] + c * X[1]];
   }
   function roundT(x, y) { const b = LH.game && LH.game.at(x, y); return !!(b && b.id === 'roundabout'); }
+  R.busSnapshot = () => cars.filter((c) => c.bus).map((c) => ({ x: c.x, y: c.y, hold: +(c.hold || 0).toFixed(2), boarded: c.boarded || 0 })); // used by tests
   R.carSnapshot = (full) => cars.map((c) => (full ? [c.x, c.y, ...carPos(c), c.din, c.d, +c.p.toFixed(2), c.id, c.out ? 1 : 0, c.a == null ? 1 : +c.a.toFixed(2)] : [c.x, c.y, ...carPos(c)])); // used by tests
   const carDir = (c) => (c.p < 0.5 && c.din != null ? c.din : c.d);
   function carPos(c) { return laneAt(c.x, c.y, c.din != null ? c.din : c.d, c.d, Math.min(1, Math.max(0, c.p))); }
@@ -2585,7 +2636,7 @@
         if (o.lift) { ctx.save(); ctx.translate(0, -o.lift); }
         LIFT = o.lift || 0;
         const fa = o.c.a != null && o.c.a < 1 ? Math.max(0, o.c.a) : 1; if (fa < 1) ctx.globalAlpha = fa;
-        if (o.c.tour) drawBusAt(o.u, o.v, carDir(o.c), o.c.c, '#f6f2ea'); else drawCar(o.u, o.v, carDir(o.c), o.c.c);
+        if (o.c.tour || o.c.bus) drawBusAt(o.u, o.v, carDir(o.c), o.c.c, o.c.bus ? '#f3f1ea' : '#f6f2ea'); else drawCar(o.u, o.v, carDir(o.c), o.c.c);
         if (fa < 1) ctx.globalAlpha = 1;
         LIFT = 0;
         if (o.lift) ctx.restore();
@@ -2935,7 +2986,7 @@
         while (b.p >= 1) {
           b.p -= 1; b.i = (b.i + 1) % path.length;
           const [tx, ty] = path[b.i];
-          for (const u of l.stops) { const sb = st.byUid.get(u); if (sb && Math.abs(sb.x - tx) + Math.abs(sb.y - ty) === 1) { b.wait = 1.4; b.p = 0; break; } }
+          for (const u of l.stops) { const sb = st.byUid.get(u); if (sb && Math.abs(sb.x - tx) + Math.abs(sb.y - ty) === (G.roadStop(sb) ? 0 : 1)) { b.wait = 1.4; b.p = 0; break; } }
         }
       }
       const L = path.length, at = (k) => path[((k % L) + L) % L];

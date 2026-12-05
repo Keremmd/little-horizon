@@ -213,7 +213,7 @@
   LH.addStrings('en', {
     onlyHill: 'Must be placed on hills', noClear: 'Trees may not be cut here', banned: 'Not allowed in this scenario', unique: 'You can only build one',
     badTerrain: 'This tool does nothing here', building: 'Under construction', finishNow: 'Finish now', builtDone: '{b} is finished!',
-    story: 'Story', daily: 'Daily', album: 'Guide', requests: 'Citizen requests', show: 'Show', streak: '{n}-day streak', dailyTasks: 'Today', weeklyTasks: 'This week',
+    story: 'Story', daily: 'Daily', album: 'Guide', requests: 'Citizen requests', show: 'Show', streak: '{n}-day streak', dailyTasks: 'Today', weeklyTasks: 'This week', resetIn: 'new in {t}', resetNote: 'Tasks follow the real calendar: new daily tasks at midnight, new weekly tasks every Monday.', durDH: '{d} d {h} h', durHM: '{h} h {m} min', durM: '{m} min',
     loginReward: 'Daily reward', newDay: 'A new day in your city', albumProgress: '{n} of {m} discovered', production: 'Production', research: 'Research', overview: 'Overview',
     tourists: 'Tourists', beds: 'Beds', tourIncome: 'Tourism income', attraction: 'Attraction', chains: 'Production chains', raw: 'Raw', processed: 'Processed', exported: 'Exported',
     noPort: 'No trade port: goods sell locally at 50%.', withPort: 'Trade port: exports at full price.', rp: 'Research points', rpMin: 'RP/min', researching: 'Researching', pick: 'Pick',
@@ -226,7 +226,7 @@
   LH.addStrings('tr', {
     onlyHill: 'Tepeye yerleştirilmeli', noClear: 'Burada ağaç kesilemez', banned: 'Bu senaryoda yasak', unique: 'Bundan sadece bir tane yapılabilir',
     badTerrain: 'Bu araç burada işe yaramaz', building: 'İnşaat sürüyor', finishNow: 'Hemen bitir', builtDone: '{b} tamamlandı!',
-    story: 'Hikaye', daily: 'Günlük', album: 'Rehber', requests: 'Vatandaş istekleri', show: 'Göster', streak: '{n} gün seri', dailyTasks: 'Bugün', weeklyTasks: 'Bu hafta',
+    story: 'Hikaye', daily: 'Günlük', album: 'Rehber', requests: 'Vatandaş istekleri', show: 'Göster', streak: '{n} gün seri', dailyTasks: 'Bugün', weeklyTasks: 'Bu hafta', resetIn: '{t} sonra yenilenir', resetNote: 'Görevler gerçek takvime göre yenilenir: günlükler her gece 00:00’da, haftalıklar her pazartesi.', durDH: '{d} gün {h} sa', durHM: '{h} sa {m} dk', durM: '{m} dk',
     loginReward: 'Günlük ödül', newDay: 'Şehrinde yeni bir gün', albumProgress: '{m} yapıdan {n} tanesi keşfedildi', production: 'Üretim', research: 'Araştırma', overview: 'Genel',
     tourists: 'Turist', beds: 'Yatak', tourIncome: 'Turizm geliri', attraction: 'Çekicilik', chains: 'Üretim zincirleri', raw: 'Ham', processed: 'İşlenen', exported: 'İhracat',
     noPort: 'Ticaret limanı yok: mallar yerelde %50 fiyata satılıyor.', withPort: 'Ticaret limanı var: tam fiyata ihracat.', rp: 'Araştırma puanı', rpMin: 'AP/dk', researching: 'Araştırılıyor', pick: 'Seç',
