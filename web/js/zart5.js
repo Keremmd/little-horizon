@@ -24,7 +24,7 @@
       box(.78, .48, .44, .28, 7, '#a9c3d1', Object.assign(flatRoof('#c4dbe5'), { z: zb })), P('xglass', { u0: .78, v0: .48, u1: 1.22, v1: .76, z0: zb, z1: zb + 7, n: 4 }),
       box(1.22, .34, .56, .56, H2, '#e7e1d6', Object.assign(flatRoof('#d6cfc2'), { z: 9, win: { r: Math.round(H2 / 7), n: 4, m: 4 } })),
       tree(1.5, .62, .2, 'oak', { z: 9 + H2 }), tree(1.66, .78, .16, 'pine', { z: 9 + H2 }),
-      tree(.3, 1.72, .3), P('benchp', { u: .7, v: 1.66 }), tree(1.05, 1.76, .26), P('lamp', { u: 1.36, v: 1.62 }), tree(1.72, 1.72, .3)];
+      tree(.3, 1.72, .3), P('benchp', { u: .7, v: 1.66 }), tree(1.05, 1.76, .26), P('lamp', { u: 1.36, v: 1.62, h: 22 }), tree(1.72, 1.72, .3)];
   });
 
   // vertical forest: a wider tower with planted balconies every other floor and trees on the roof
@@ -42,7 +42,7 @@
 
   // sky needle: a slim shaft rising from a pond plaza to a glass observation pod and an antenna
   swap('skyneedle', () => [rect(.04, .04, 1.92, 1.92, C.pave), P('disc', { u: 1, v: 1, r: .62, c: '#86c0cf' }),
-    tree(.22, .22, .3), tree(1.78, .22, .3), tree(.22, 1.78, .3), P('benchp', { u: 1.5, v: 1.7 }), P('lamp', { u: .5, v: 1.6 }),
+    tree(.22, .22, .3), tree(1.78, .22, .3), tree(.22, 1.78, .3), P('benchp', { u: 1.5, v: 1.7 }), P('lamp', { u: .5, v: 1.6, h: 22 }),
     cyl(1, 1, .2, 6, '#d6d0c4'), cyl(1, 1, .075, 82, '#eceae4', { z: 6 }),
     cyl(1, 1, .26, 4, '#cfd6db', { z: 84 }), cyl(1, 1, .34, 7, '#9fc1d1', { z: 88, glow: 1 }), cyl(1, 1, .3, 3, '#e9e6df', { z: 95 }),
     cyl(1, 1, .14, 4, '#dedad3', { z: 98 }), cyl(1, 1, .02, 24, '#c9c5bc', { z: 102 }), P('xbeacon', { u: 1, v: 1, z: 127 }), tree(1.78, 1.78, .3)]);
@@ -57,7 +57,7 @@
 
   // carousel: striped canopy, horses going round on golden poles, lights at night
   swap('carousel', () => [rect(.04, .04, .92, .92, C.pave), ell(.5, .5, .44, .44, '#e6dccb'),
-    P('lamp', { u: .1, v: .12 }), P('xcarousel', { u: .5, v: .5, r: .36, h: 16, cols: ['#d9584a', '#f6efe0'] }), P('benchp', { u: .86, v: .2 }), tree(.12, .88, .2)]);
+    P('lamp', { u: .1, v: .12, h: 22 }), P('xcarousel', { u: .5, v: .5, r: .36, h: 16, cols: ['#d9584a', '#f6efe0'] }), P('benchp', { u: .86, v: .2 }), tree(.12, .88, .2)]);
 
   // gazebo: an eight-post pavilion on a round platform with a green cone roof and a lantern
   swap('gazebo', () => {
@@ -69,7 +69,7 @@
   });
 
   // pier: the old deck with lamps, a bench, people fishing and a rowing boat tied up
-  swap('pier', (lv, old) => [...old(lv), P('lamp', { u: .2, v: .18 }), P('lamp', { u: .82, v: .78 }),
+  swap('pier', (lv, old) => [...old(lv), P('lamp', { u: .2, v: .18, h: 22 }), P('lamp', { u: .82, v: .78, h: 22 }),
     P('benchp', { u: .5, v: .5 }), P('crate', { u: .74, v: .26, z: 6, c: '#b8735a' }), P('crate', { u: .84, v: .3, z: 6, c: '#d9a35c' }),
     cyl(.9, .5, .06, 1, '#d9584a', { z: 6, bands: '#f3f1ea' }), P('flag', { u: .12, v: .88, h: 16, c: '#4f86b8' })]);
 
@@ -169,7 +169,7 @@
     P('crate', { u: .2, v: .78, c: '#d9584a' }), P('crate', { u: .32, v: .78, c: '#5f97c9' }), P('car', { u: .62, v: .84, c: '#e8b84a', dir: 1 })]);
 
   // ferry quay: the deck and hut, plus a real little ferry moored alongside
-  swap('ferry', (lv, old) => [...old(lv).filter((p) => p.k !== 'boat'), P('xferry', { u: .14, v: .7 }), P('lamp', { u: .9, v: .1 })]);
+  swap('ferry', (lv, old) => [...old(lv).filter((p) => p.k !== 'boat'), P('xferry', { u: .14, v: .7 }), P('lamp', { u: .9, v: .1, h: 22 })]);
 
   // ice rink: boards round the ice, skaters gliding, a string of lights and a rental hut
   swap('icerink', () => [rect(.04, .04, .92, .92, C.pave),

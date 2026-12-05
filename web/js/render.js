@@ -1501,7 +1501,7 @@
       }
       case 'lamp': {
         const [x, y] = P(p.u, p.v, 0);
-        drawLampAt(OX + x, OY + y, p.h * ZS, x + CUR_UVx(), y + CUR_UVy(), undefined, true);
+        drawLampAt(OX + x, OY + y, (p.h || 22) * ZS, x + CUR_UVx(), y + CUR_UVy(), undefined, true);
         return;
       }
       case 'swing': {
@@ -4012,6 +4012,7 @@
     if (env.night > 0.05 && lights.length) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (const [x, y, r, c, a, type, h] of lights) {
+        if (!Number.isFinite(x + y + r + a + (h || 0))) continue; // a bad light must never stop the whole frame
         if (type === 1) { poolAt(x, y, r, c, a); continue; }
         if (type === 2) { // soft cone of light from the bulb down to the ground
           const g = ctx.createLinearGradient(x, y, x, y + h);
