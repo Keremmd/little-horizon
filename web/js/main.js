@@ -136,17 +136,18 @@
   // ---------- loop ------------------------------------------------------------------
   let last = performance.now(), frameN = 0;
   function loop(now) {
+    // asked for first, so an error anywhere below can never stop the map: it is logged and the next frame runs
+    requestAnimationFrame(loop);
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (!gesture && (Math.abs(vel.x) > 0.05 || Math.abs(vel.y) > 0.05)) { R.pan(vel.x, vel.y); vel.x *= 0.92; vel.y *= 0.92; }
     edgeScroll(dt);
-    G.update(dt);
+    try { G.update(dt); } catch (e) { console.error(e); }
     // a sheet over the map: draw the map less often so the sheet scrolls smoothly
     // (every 4th frame while the sheet is being scrolled, every 2nd while a tall sheet is open)
     const skip = !UI.sheet ? 1 : now - (UI.sheetScrollT || 0) < 300 ? 4 : UI.sheetTall ? 2 : 1;
-    if (++frameN % skip === 0) R.frame(now);
-    UI.frame(dt);
-    requestAnimationFrame(loop);
+    if (++frameN % skip === 0) { try { R.frame(now); } catch (e) { if (!loop.err || now - loop.err > 5000) { loop.err = now; console.error(e); } } }
+    try { UI.frame(dt); } catch (e) { console.error(e); }
   }
 
   // ---------- boot -------------------------------------------------------------------

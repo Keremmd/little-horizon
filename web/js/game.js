@@ -622,13 +622,13 @@
       if (e.until <= st.simT) continue;
       const x = e.fx || {};
       if (x.shop) f.shop *= x.shop; if (x.all) f.all *= x.all; if (x.happy) f.happy += x.happy;
-      if (x.power) f.power *= x.power; if (x.growth) f.growth *= x.growth; if (x.rain) f.rain = 1;
+      if (x.power) f.power *= x.power; if (x.growth) f.growth *= x.growth; // x.rain ignored: there is no rain in the game
       if (x.farm) f.farm *= x.farm; if (x.beach) f.beach *= x.beach; if (x.waterUse) f.waterUse *= x.waterUse; if (x.waterStop) f.waterStop = 1; if (x.tour) f.tour *= x.tour;
     }
     const w = !st.demo && LH.WEATHER[st.weather.k];
     if (w) {
       const x = w.fx;
-      if (x.rain) f.rain = 1; if (x.happy) f.happy += x.happy; if (x.farm) f.farm *= x.farm; if (x.beach) f.beach *= x.beach; if (x.tour) f.tour *= x.tour;
+      if (x.happy) f.happy += x.happy; if (x.farm) f.farm *= x.farm; if (x.beach) f.beach *= x.beach; if (x.tour) f.tour *= x.tour;
     }
     // policies, traffic (city2.js / roads.js): { key: multiplier } and happy as a sum
     for (const fn of G.hooks.fx) { const x = fn(st); if (!x) continue; for (const k in x) { if (k === 'happy') f.happy += x[k]; else if (k in f && k !== 'rain' && k !== 'waterStop') f[k] *= x[k]; } }
@@ -934,7 +934,7 @@
     if (st.simT < st.nextEvent || st.pending) return;
     st.nextEvent = st.simT + 170 + Math.random() * 200;
     const active = new Set(st.events.filter((e) => e.until > st.simT).map((e) => e.id));
-    const pool = LH.EVENTS.filter((e) => st.pop >= e.minPop && !active.has(e.id) && (e.id !== 'storm' || st.blist.some((b) => LH.DEFS[b.id].onWater)) && (e.id !== 'heatwave' || st.season === 1) && (!e.need || e.need(st)));
+    const pool = LH.EVENTS.filter((e) => e.id !== 'rain' && st.pop >= e.minPop && !active.has(e.id) && (e.id !== 'storm' || st.blist.some((b) => LH.DEFS[b.id].onWater)) && (e.id !== 'heatwave' || st.season === 1) && (!e.need || e.need(st)));
     if (!pool.length) return;
     const ev = pool[Math.floor(Math.random() * pool.length)];
     st.stats.events++;

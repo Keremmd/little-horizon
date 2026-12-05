@@ -116,7 +116,7 @@
       id: 'life', e: '🌦️', title: N('A living town', 'Yaşayan şehir'), sub: N('Seasons, weather, events and stories', 'Mevsimler, hava, olaylar ve hikâyeler'),
       body: () => box(ul([
         N('<b>Seasons</b> change every few days: snow in winter, blossom in spring, harvest in autumn. Fields and trees follow them.', '<b>Mevsimler</b> birkaç günde bir değişir: kışın kar, baharda çiçek, sonbaharda hasat. Tarlalar ve ağaçlar da onlara uyar.'),
-        N('<b>Weather:</b> rain, storms, fog and snowstorms come and go and change the mood and some incomes.', '<b>Hava:</b> yağmur, fırtına, sis ve kar fırtınası gelip gider; havayı ve bazı gelirleri değiştirir.'),
+        N('<b>Weather:</b> sun, clouds, fog, snow and snowstorms come and go and change the mood and some incomes.', '<b>Hava:</b> güneş, bulut, sis, kar ve tipi gelip gider; havayı ve bazı gelirleri değiştirir.'),
         N('<b>Events</b> sometimes ask you to choose. Every choice has a price or a gamble.', '<b>Olaylar</b> bazen bir seçim ister. Her seçeneğin bir bedeli ya da riski vardır.'),
         N('<b>Citizen requests</b>, <b>story chapters</b> with the town\'s characters, <b>festivals</b> and a short story for every building', '<b>Vatandaş istekleri</b>, kasabanın karakterleriyle <b>hikâye bölümleri</b>, <b>festivaller</b> ve her binanın kısa hikâyesi'),
         N('<b>City badges</b> fly as flags over the city hall. <b>Memories</b> keeps a diary of your town.', '<b>Şehir nişanları</b> belediyenin üstünde bayrak olarak dalgalanır. <b>Anılar</b> şehrinin günlüğünü tutar.'),
@@ -125,7 +125,7 @@
     {
       id: 'daily', e: '📰', title: N('News, streets and trade', 'Gazete, sokaklar ve ticaret'), sub: N('Forecast, newspaper, citizens, orders, beautiful streets, a new continent', 'Hava tahmini, gazete, vatandaşlar, siparişler, güzel sokaklar, yeni kıta'),
       body: () => box(h(N('Every day', 'Her gün')) + ul([
-        N('<b>Forecast:</b> tap the weather icon next to the clock to see today, tomorrow and the day after. Plan festivals and beaches around the rain.', '<b>Hava tahmini:</b> saatin yanındaki hava simgesine dokun; bugün, yarın ve öbür günü gör. Festivalleri ve plajları yağmura göre planla.'),
+        N('<b>Forecast:</b> tap the weather icon next to the clock to see today, tomorrow and the day after. Plan around fog and snowstorms.', '<b>Hava tahmini:</b> saatin yanındaki hava simgesine dokun; bugün, yarın ve öbür günü gör. Sise ve tipiye göre plan yap.'),
         N('<b>Ufuk Gazette:</b> every morning a newspaper about yesterday comes out. A 📰 button appears when a new issue is waiting; older issues are in Guide → Gazette.', '<b>Ufuk Gazetesi:</b> her sabah dünü anlatan bir gazete çıkar. Yeni sayı gelince 📰 düğmesi belirir; eski sayılar Rehber → Gazete\'de durur.'),
         N('<b>Follow a citizen:</b> zoom in and tap someone walking. A card shows their name, job and what they are doing. Drag the map or tap Let go to stop.', '<b>Vatandaş takibi:</b> yakınlaş ve yürüyen birine dokun. Kartta adı, mesleği ve ne yaptığı görünür. Bırakmak için haritayı kaydır ya da Bırak\'a dokun.'),
       ])) + box(h(N('Beautiful streets', 'Güzel sokaklar')) + p(N('A straight road of 5 tiles or more becomes a named street when its sides have:', 'En az 5 karelik düz bir yol, kenarlarında şunlar olunca adı olan bir sokağa dönüşür:')) + ul([
@@ -149,7 +149,7 @@
           N('Doors and shop windows turn to face the nearest road.', 'Kapılar ve vitrinler en yakın yola döner.'),
           N('Townhouses and apartments side by side along a street join into one row; on a corner the ground floor becomes a corner shop.', 'Bir sokak boyunca yan yana sıra evler ve apartmanlar tek bir sıra olur; köşede zemin kat köşe dükkânına dönüşür.'),
           N('Every shop has its own awning colour; cinemas, restaurants and hotels light a neon strip at night. Café tables fill with people on fine days.', 'Her dükkânın kendi tente rengi var; sinema, restoran ve oteller gece neon ışık yakar. Güzel havada kafe masaları dolar.'),
-          N('After rain the asphalt stays dark and puddles shine for a while; in autumn leaves gather at the kerbs.', 'Yağmurdan sonra asfalt bir süre koyu kalır, su birikintileri parlar; sonbaharda yaprak kaldırım kenarına toplanır.'),
+          N('When a cloudy spell clears up a rainbow may show; in autumn leaves gather at the kerbs.', 'Bulutlu hava açılınca bazen gökkuşağı çıkar; sonbaharda yapraklar kaldırım kenarına toplanır.'),
           N('A bench and a street lamp can share one tile: place one on top of the other and they stand side by side.', 'Bir bank ve bir sokak lambası aynı kareyi paylaşabilir: birini ötekinin üstüne koy, yan yana dururlar.'),
           N('Tap a wildfire to put it out with volunteers for a little gold. A fire station nearby does it for free.', 'Orman yangınına dokun; biraz altınla gönüllüler söndürsün. Yakındaki bir itfaiye bunu bedavaya yapar.'),
           N('In Economy, tap the (!) next to Missing services to see which ones are missing and build them with Go.', 'Ekonomi\'de Eksik hizmetler\'in yanındaki (!) işaretine dokun; hangilerinin eksik olduğunu gör ve Git ile kur.'),

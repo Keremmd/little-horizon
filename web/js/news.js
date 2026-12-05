@@ -411,7 +411,7 @@
   LH.addStrings('en', {
     durD: '{d} d', durDH: '{d} d {h} h', durHM: '{h} h {m} min', durH: '{h} h', durM: '{m} min',
     fcTitle: 'Forecast', fcToday: 'Today', fcTomorrow: 'Tomorrow', fcAfter: 'Day after', fcLeft: 'For about {d} more', fcSeason: '{s} arrives during the forecast. The sky changes with it.',
-    fcFine: 'The town\'s weather station is never wrong. Rain helps farms; storms keep people off the beach.',
+    fcFine: 'The town\'s weather station is never wrong. Snowstorms keep tourists away.',
     npName: 'Horizon Gazette', npShort: 'Gazette', npMotto: 'Daily, independent, one penny', npIssue: 'No. {n}', npPop: 'Residents', npEarned: 'Earned', npHappy: 'Happiness', npBuilt: 'New buildings',
     npBites: 'In brief', npWx: 'Weather', npTom: 'Tomorrow: {w}', npMarket: 'Market', npMk: 'In demand today, ×1.6 price', npAd: 'Classifieds', npPrev: 'Older', npNext: 'Newer', newsArchive: 'Archive',
     newsNone: 'The first issue comes out tomorrow morning.', npLede1: 'It was all anyone in {c} talked about yesterday, at the bakery queue and on the pier.', npLede2: 'Our reporter spent the day on the streets of {c}. Here is what happened.',
@@ -437,7 +437,7 @@
   LH.addStrings('tr', {
     durD: '{d} gün', durDH: '{d} gün {h} sa', durHM: '{h} sa {m} dk', durH: '{h} sa', durM: '{m} dk',
     fcTitle: 'Hava Tahmini', fcToday: 'Bugün', fcTomorrow: 'Yarın', fcAfter: 'Öbür gün', fcLeft: 'Yaklaşık {d} daha sürecek', fcSeason: 'Tahmin süresinde {s} geliyor, gökyüzü de onunla değişecek.',
-    fcFine: 'Kasabanın meteoroloji istasyonu hiç yanılmaz. Yağmur çiftliklere iyi gelir, fırtınada plajlar boşalır.',
+    fcFine: 'Kasabanın meteoroloji istasyonu hiç yanılmaz. Tipide turistler gelmez.',
     npName: 'Ufuk Gazetesi', npShort: 'Gazete', npMotto: 'Günlük, bağımsız, bir kuruş', npIssue: 'Sayı {n}', npPop: 'Nüfus', npEarned: 'Kazanç', npHappy: 'Mutluluk', npBuilt: 'Yeni yapı',
     npBites: 'Kısa kısa', npWx: 'Hava', npTom: 'Yarın: {w}', npMarket: 'Pazar', npMk: 'Bugün rağbette, ×1,6 fiyat', npAd: 'İlan', npPrev: 'Önceki', npNext: 'Sonraki', newsArchive: 'Arşiv',
     newsNone: 'İlk sayı yarın sabah çıkıyor.', npLede1: '{c} dün bütün gün bunu konuştu; fırın kuyruğunda da, iskelede de.', npLede2: 'Muhabirimiz günü {c} sokaklarında geçirdi. İşte olup bitenler.',

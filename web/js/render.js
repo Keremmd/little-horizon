@@ -4765,7 +4765,7 @@
     }
     if (wind) { ctx.fillStyle = 'rgba(235,242,248,0.16)'; ctx.fillRect(0, 0, W, H); }
   }
-  let wasRain = false, rainbowT = 0;
+  let wasCloud = false, rainbowT = 0;
   // a whole bow over the town, sweeping in from its left foot; the two feet glow where they meet the town
   let rb5 = null;
   function rainbowGeo5() { const r = Math.min(W * 0.47, H * 0.4), crown = Math.max(H * 0.2, 150); return { r, cx: W / 2, crown, cy: crown + r, band: r * 0.15 }; }
@@ -4820,8 +4820,9 @@
 
   function drawWeather(dt, hour) {
     const calm = !WX || (!WX.snow && !WX.fog && !WX.rain);
-    if (wasRain && !env.rain && env.night < 0.4 && calm) rainbowT = 26;
-    wasRain = !!env.rain;
+    const cloudy = !!(WX && WX.clouds); // a cloudy spell clearing up in daylight brings a rainbow half the time
+    if (wasCloud && !cloudy && env.night < 0.4 && calm && Math.random() < 0.5) rainbowT = 26;
+    wasCloud = cloudy;
     if (!calm || env.night > 0.4) rainbowT = Math.min(rainbowT, 0);
     if (rainbowT > 0) {
       rainbowT -= dt;
