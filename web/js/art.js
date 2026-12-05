@@ -160,7 +160,9 @@
   A.lamp = () => [P('lamp', { u: .5, v: .5, h: 22 })];
   A.gazebo = () => [rect(.18, .18, .64, .64, '#e6dccb'), box(.22, .22, .04, .04, 15, C.white), box(.74, .22, .04, .04, 15, C.white), box(.22, .74, .04, .04, 15, C.white), box(.74, .74, .04, .04, 15, C.white),
     box(.16, .16, .68, .68, 2, C.white, { z: 15, roof: { t: 'pyr', h: 11, c: '#8a6a55' } })];
-  A.playground = () => [rect(.08, .08, .84, .84, '#e8d7aa'), P('swing', { u: .3, v: .3 }), box(.55, .55, .2, .2, 12, '#e58f7a', { roof: { t: 'flat', c: '#e8c873' } }), P('slide', { u: .55, v: .75 })];
+  A.playground = () => [rect(.06, .06, .88, .88, '#ead9ad'), rect(.12, .62, .26, .26, '#f0e3bf'),
+    P('swing', { u: .28, v: .3 }), box(.5, .3, .24, .24, 9, '#e8c873', { roof: { t: 'pyr', h: 7, c: '#e58f7a' } }), box(.5, .3, .03, .03, 9, '#7e8c99'), box(.71, .51, .03, .03, 9, '#7e8c99'),
+    P('slide', { u: .58, v: .72 }), box(.2, .7, .1, .1, 2.5, '#7ea6c9', { roof: { t: 'flat', c: '#9cc0dc' } }), box(.76, .14, .14, .04, 3, '#86ad73', { roof: { t: 'flat', c: '#9cc28a' } }), tree(.9, .9, .45, 'bush')];
   A.statue = () => [rect(.2, .2, .6, .6, C.stone), box(.36, .36, .28, .28, 9, '#cfc8ba', { roof: { t: 'flat' } }), P('figure', { u: .5, v: .5, z: 9, c: '#8b7355' })];
   A.goldstatue = () => [rect(.1, .1, .8, .8, '#e8e1d0'), box(.32, .32, .36, .36, 12, '#d8d0bf', { roof: { t: 'flat' } }), P('figure', { u: .5, v: .5, z: 12, c: '#e0b34e', big: 1 })];
   A.lighthouse = () => [box(.25, .25, .5, .5, 6, C.stone, { roof: { t: 'flat' } }), cyl(.5, .5, .16, 48, C.white, { z: 6, bands: '#c96a5b' }),
