@@ -1314,7 +1314,10 @@ body:has(#coach:not([hidden])) #fab { animation: fab4 1.8s ease-out infinite; }
 #mSaves .ic { background: #ece6f6; color: #7b62b3; } #mAch .ic { background: #f8ecd2; color: #b88a1e; } #mSet .ic { background: #e4ece6; color: #4a6f53; }
 .menu-row .btn .t5 { font-size: 10.5px; font-weight: 650; color: var(--muted); }
 /* net income pill */
-#res small.n34 { background: #e3efe0; color: #3f7a4c; border-radius: 7px; padding: 2px 5px; margin-top: 7px; font-size: 10.5px; line-height: 1.1; }
+#res .r.gold.g34 { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 6px; row-gap: 2px; justify-content: center; align-content: center; }
+#res .r.gold.g34 .coin { grid-row: 1 / 3; align-self: center; }
+#res .r.gold.g34 b { line-height: 1.05; }
+#res small.n34 { background: #e3efe0; color: #3f7a4c; border-radius: 6px; padding: 1px 5px; margin: 0; align-self: auto; justify-self: start; font-size: 10px; line-height: 1.2; }
 #res small.n34::after { content: "/dk"; font-weight: 650; opacity: .7; margin-left: 1px; }
 html[lang=en] #res small.n34::after { content: "/min"; }
 /* goal card: stage line as a quiet label, the goal in bold, the reward count as a gift chip */

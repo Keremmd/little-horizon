@@ -41,7 +41,7 @@
   const tick = () => {
     const s = LH.state; if (!s) return;
     const net = document.querySelector('#res [data-k="net"]');
-    if (net) net.classList.add('n34');
+    if (net && !net.classList.contains('n34')) { net.classList.add('n34'); net.parentElement.classList.add('g34'); }
     const ck = $('#clockChip');
     if (ck && ck.querySelector('small')) {
       let d = ck.querySelector('.dial5');
