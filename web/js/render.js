@@ -3766,13 +3766,12 @@
   }
 
   R.frame = function (now) {
-    const iv = now - lastT, dt = Math.min(0.05, iv / 1000);
+    const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
-    adaptRes(iv, dt);
     T += dt;
     const st = LH.state;
     if (!st || !ctx) return;
-    if (cv.width !== Math.round(W * dpr)) R.resize();
+    if (cv === mainCv && (!W || !cv.width || cv.width !== Math.round(W * dpr) || W !== window.innerWidth || H !== window.innerHeight)) R.resize(); // also heals a canvas left at 0×0
     if (R.menuMode) menuOrbit(st, dt); else menuC = null;
     const hour = (st.time / 60) % 24;
     if ((st.season || 0) !== SEAS) { SEAS = st.season || 0; colCache.clear(); }
@@ -4843,20 +4842,15 @@
   }
 
   // ---------- camera & coords ---------------------------------------------------
-  // adaptive sharpness: if the map keeps dropping frames, draw at 2x instead of 2.5x. A drop caused by rain goes
-  // back to full sharpness once the weather is calm again; a drop on a dry day (or a second drop) stays for the session.
-  let dprCap = 2.5, slowT = 0, calmT = 0, dprDrops = 0, rainDrop = false;
-  function adaptRes(iv, dt) {
-    if (R.menuMode || (LH.ui && LH.ui.sheet) || document.hidden || iv > 250) { slowT = 0; return; }
-    slowT = iv > 26 ? slowT + iv / 1000 : Math.max(0, slowT - iv / 2000);
-    if (slowT > 2.5 && dprCap > 2 && (window.devicePixelRatio || 1) > 2) { dprCap = 2; slowT = 0; calmT = 0; dprDrops++; rainDrop = !!env.rain || WET > 0.05; R.resize(); return; }
-    if (dprCap < 2.5 && rainDrop && dprDrops < 2 && !env.rain && WET < 0.05) { calmT += dt; if (calmT > 8) { dprCap = 2.5; calmT = 0; R.resize(); } } else calmT = 0;
-  }
-  R.dpr = () => dpr;
-  R.init = function (canvas) { cv = canvas; ctx = cv.getContext('2d', { alpha: false }); R.resize(); };
+  let mainCv = null; // the on-screen canvas (snapshots draw into their own for a moment)
+  R.init = function (canvas) { cv = mainCv = canvas; ctx = cv.getContext('2d', { alpha: false }); R.resize(); };
   R.resize = function () {
-    dpr = Math.min(window.devicePixelRatio || 1, dprCap);
-    W = window.innerWidth; H = window.innerHeight;
+    if (cv !== mainCv) return;
+    // iOS can report a 0×0 window for a moment (coming back from the background): keep the last good size then
+    const iw = window.innerWidth, ih = window.innerHeight;
+    if (!(iw > 0 && ih > 0)) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    W = iw; H = ih;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
   };
