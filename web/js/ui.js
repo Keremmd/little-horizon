@@ -452,6 +452,7 @@
     if (def.beds && !Lv.pop) return `${Lv.beds || def.beds} ${t('beds').toLowerCase()} · +${Lv.inc} ${t('goldMin')}`;
     if (def.cat === 'homes') return `+${Lv.pop} ${t('residents')}`;
     if (def.cat === 'shops' || def.cat === 'industry') return `+${Lv.inc} ${t('goldMin')} · ${Lv.jobs} ${t('jobs')}`;
+    if (def.trash && def.cat === 'utilities') { const tn = def.trash[Math.min(def.trash.length - 1, lv || 0)]; return `${Lv.pwS ? `+${Lv.pwS} ${t('power').toLowerCase()} · ` : ''}${tn} ${LH.lang === 'tr' ? 't çöp/gün' : 't rubbish/day'}`; }
     if (def.cat === 'utilities') return Lv.pwS ? `+${Lv.pwS} ${t('power').toLowerCase()}` : `+${Lv.waS} ${t('water').toLowerCase()}`;
     if (def.cat === 'services') return `+${(Lv.hap && Lv.hap.v) || 5} ${t('happiness')} · ${t('radius')} ${(Lv.hap && Lv.hap.r) || '∞'}`;
     if (def.cat === 'roads') return def.road ? (LH.lang === 'tr' ? 'Binaları bağlar' : 'Connects buildings') : `+${(Lv.hap && Lv.hap.v) || 1} ${t('happiness')}`;
@@ -722,8 +723,11 @@
     if (UI.mode === 'bulldoze') { UI.paint(x, y, true); return; }
     if (UI.mode === 'line') {
       let b = G().at(x, y);
-      if (!(b && b.id === 'busstop')) b = G().subAt && G().subAt(x, y); // a stop on the kerb of a road
-      if (b && b.id === 'busstop') {
+      if (!(b && (b.id === 'busstop' || b.id === 'tramstop'))) b = G().subAt && G().subAt(x, y); // a stop on the kerb of a road
+      if (b && (b.id === 'busstop' || b.id === 'tramstop')) {
+        // a line is all bus stops or all tram stops
+        const f = UI.lineDraft.length && s.byUid.get(UI.lineDraft[0]);
+        if (f && f.id !== b.id) { sfx('error'); toast(LH.lang === 'tr' ? 'Bir hat ya otobüs ya da tramvay duraklarından oluşur.' : 'A line uses only bus stops or only tram stops.', '', 2000); return; }
         const i = UI.lineDraft.indexOf(b.uid);
         if (i >= 0) UI.lineDraft.splice(i, 1); else UI.lineDraft.push(b.uid);
         sfx('tap'); haptic('selection'); updateBar();
@@ -828,7 +832,7 @@
     if (!building) extra += setInfo(b);
     for (const f of UI.infoHooks) extra += f(b, def, building) || '';
     if (!building && ['cityhall', 'plaza', 'park', 'bigpark'].includes(b.id)) extra += festCard();
-    if (b.id === 'busstop' && !building) {
+    if ((b.id === 'busstop' || b.id === 'tramstop') && !building) {
       const mine = s.lines.filter((l) => l.stops.includes(b.uid));
       extra += `<div class="group"><h3>${t('lines')}</h3>${mine.map((l) => `<div class="line"><span class="ldot" style="background:${l.c}"></span><span class="k">${t('lineStops', { n: l.stops.length })}${G().linePath(l) ? '' : ` · <em class="neg">${t('noPath')}</em>`}</span><button class="btn sm danger" data-delline="${l.id}" aria-label="${t('delLine')}">${ic('trash')}</button></div>`).join('') || `<div class="line"><span class="k">${t('lineHint')}</span></div>`}
         <div style="padding:6px 0 12px"><button class="btn dark" style="width:100%" data-newline>${ic('plus')}${t('newLine')}</button></div></div>`;

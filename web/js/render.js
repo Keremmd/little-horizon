@@ -827,6 +827,51 @@
   const ZV = 30; // px of height per tile of arc radius (keeps round shapes round in the iso view)
   const sp = (u, v, z) => { const [x, y] = P(u, v, z); return [OX + x, OY + y]; };
   Object.assign(XP, {
+    // ---- round-7: wheel prizes and waste sites (civic.js, infra.js) ----
+    // blue evil-eye beads hanging on short strings around a point
+    xnazar(p) {
+      const n = p.n || 6, r = (p.r || 0.18), s = ZS;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + 0.4, sway = Math.sin(T * 1.6 + i + BID) * 0.8 * s;
+        const [X, Y] = sp(p.u + Math.cos(a) * r * (i % 2 ? 0.6 : 1), p.v + Math.sin(a) * r * (i % 2 ? 0.6 : 1), ((p.z || 18) - (i % 3) * 4) * ZS);
+        ctx.strokeStyle = 'rgba(80,60,40,0.5)'; ctx.lineWidth = 0.4 * s; ctx.beginPath(); ctx.moveTo(X, Y - 2.5 * s); ctx.lineTo(X + sway, Y); ctx.stroke();
+        const bx = X + sway, by = Y + 1.1 * s;
+        ctx.fillStyle = C('#1f5aa8'); ctx.beginPath(); ctx.arc(bx, by, 1.35 * s, 0, 7); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bx, by, 0.9 * s, 0, 7); ctx.fill();
+        ctx.fillStyle = C('#5fa6e0'); ctx.beginPath(); ctx.arc(bx, by, 0.55 * s, 0, 7); ctx.fill();
+        ctx.fillStyle = '#1b1e22'; ctx.beginPath(); ctx.arc(bx, by, 0.26 * s, 0, 7); ctx.fill();
+      }
+    },
+    // a garden pinwheel on a pole: four coloured blades turning in the wind
+    xpinwheel(p) {
+      const h = (p.h || 18) * ZS, [X, Y] = sp(p.u, p.v, 0), s = (p.s || 1) * ZS;
+      ctx.strokeStyle = C('#8a6a4c'); ctx.lineWidth = 1.2 * s; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X, Y - h); ctx.stroke();
+      const cols = p.cols || ['#e2685a', '#e8b84a', '#5f97c9', '#7db37a'], R0 = 6.5 * s, a0 = T * (p.sp || 2.4) + BID;
+      for (let i = 0; i < 4; i++) {
+        const a = a0 + (i * Math.PI) / 2;
+        ctx.fillStyle = C(cols[i % cols.length]); ctx.beginPath(); ctx.moveTo(X, Y - h);
+        ctx.lineTo(X + Math.cos(a) * R0, Y - h + Math.sin(a) * R0);
+        ctx.lineTo(X + Math.cos(a + 0.9) * R0 * 0.55, Y - h + Math.sin(a + 0.9) * R0 * 0.55); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = C('#f3f1ea'); ctx.beginPath(); ctx.arc(X, Y - h, 1.2 * s, 0, 7); ctx.fill();
+    },
+    // a landfill mound that grows with p.f (0..1): earth with bags and scraps on it, gulls when it is full
+    xheap(p) {
+      const f = Math.max(0.05, Math.min(1, p.f || 0)), [X, Y] = sp(p.u, p.v, 0), rx = (p.r || 0.6) * RX, ry = (p.r || 0.6) * RY, h = (4 + 18 * f) * ZS;
+      ctx.fillStyle = C('#8c7a5e'); ctx.beginPath(); ctx.ellipse(X, Y, rx * (0.55 + 0.45 * f), ry * (0.55 + 0.45 * f), 0, 0, 7); ctx.fill();
+      const g = ctx.createLinearGradient(X - rx, Y - h, X + rx, Y);
+      g.addColorStop(0, C('#a08c6a')); g.addColorStop(1, C('#7a6a50'));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(X - rx * (0.5 + 0.45 * f), Y);
+      ctx.quadraticCurveTo(X - rx * 0.4, Y - h * 1.1, X, Y - h); ctx.quadraticCurveTo(X + rx * 0.45, Y - h * 0.95, X + rx * (0.5 + 0.45 * f), Y); ctx.closePath(); ctx.fill();
+      const cols = ['#3f4448', '#4f9a6a', '#5f97c9', '#e8b84a', '#c96a5b', '#f1efe6', '#3f4448'];
+      const n = Math.round(10 + 26 * f);
+      for (let i = 0; i < n; i++) {
+        const hx = Wd().hash(i, BID, 7), hy = Wd().hash(BID, i, 9), t = hx * 2 - 1, top = 1 - Math.abs(t);
+        const x = X + t * rx * (0.42 + 0.4 * f), y = Y - top * h * (0.2 + 0.75 * hy) - 1;
+        ctx.fillStyle = C(cols[i % cols.length]); ctx.beginPath(); ctx.ellipse(x, y, 1.6 * ZS, 1.1 * ZS, 0, 0, 7); ctx.fill();
+      }
+      if (f > 0.85) for (let i = 0; i < 3; i++) { const a = T * 1.3 + i * 2.1, gx = X + Math.cos(a) * rx * 0.6, gy = Y - h - 10 * ZS + Math.sin(a * 1.7) * 3; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(gx - 3, gy); ctx.quadraticCurveTo(gx - 1.5, gy - 2, gx, gy); ctx.quadraticCurveTo(gx + 1.5, gy - 2, gx + 3, gy); ctx.stroke(); }
+    },
     // ---- round-6 new buildings ----
     // solid dome (hamam, biogas): shaded half-shell on its base ring; holes: little glass lights in rows
     xhemi(p) {
@@ -2785,12 +2830,15 @@
       // city buses: a few ride around once there are bus stops, and stop at each one they pass
       const busWant = tour ? 0 : Math.min(4, Math.ceil(busStops() / 2));
       const bus = !tour && cars.filter((c) => c.bus).length < busWant && Math.random() < 0.5;
+      // garbage trucks (infra.js): as many as the town's waste sites can run
+      const trashWant = !tour && !bus && R.trashTrucks ? R.trashTrucks() : 0;
+      const trash = trashWant > 0 && cars.filter((c) => c.trash).length < trashWant && Math.random() < 0.5;
       if (opts.length) {
         const d = opts[Math.floor(Math.random() * opts.length)];
         // it came in from a side that has a road (straight on when it can), never through a kerb
         const ins = [0, 1, 2, 3].filter((k) => k !== (d + 2) % 4 && roadAt(r.x - DIRS[k][0], r.y - DIRS[k][1]));
         const din = ins.includes(d) ? d : ins.length ? ins[0] : d;
-        const c = { x: r.x, y: r.y, d, din, p: seen ? 0.1 : Math.random(), sp: tour || bus ? 0.4 : 0.55 + Math.random() * 0.4, c: tour ? '#8fc3d8' : bus ? '#e8b84a' : CAR_COLS[Math.floor(Math.random() * CAR_COLS.length)], tour, bus, a: seen ? 0 : 1, id: ++carSeq };
+        const c = { x: r.x, y: r.y, d, din, p: seen ? 0.1 : Math.random(), sp: tour || bus ? 0.4 : 0.55 + Math.random() * 0.4, c: tour ? '#8fc3d8' : bus ? '#e8b84a' : trash ? '#5c8f62' : CAR_COLS[Math.floor(Math.random() * CAR_COLS.length)], tour, bus, trash, a: seen ? 0 : 1, id: ++carSeq };
         const [u, v] = carPos(c);
         if (!cars.some((o) => { const [ou, ov] = carPos(o); return Math.hypot(ou - u, ov - v) < 0.42; })) cars.push(c);
       }
@@ -4000,6 +4048,7 @@
     }
     updateBridges(lst);
     const lamps = drawRoads(roadList);
+    drawTramRails();
     drawLampPools(lamps);
     if (!R.menuMode || true) drawSeaLife(dt);
     if (R.showLines) drawLineOverlay();
@@ -4028,7 +4077,7 @@
     if (R.extraBoats && !R.menuMode) for (const bt of R.extraBoats()) objs.push({ d: bt.u + bt.v, k: 8, bt });
     for (const f of st.fires || []) { objs.push({ d: f.x + f.y + 1.2, k: 10, f }); const tk = truckPos(f); if (tk) objs.push({ d: tk.u + tk.v + 0.1, k: 17, f }); }
     updateLineBuses(dt);
-    for (const lb of lineBuses) if (lb.u != null) { const [d, lift] = onDeck(lb.u, lb.v, lb.u + lb.v + 0.02); objs.push({ d, k: 11, u: lb.u, v: lb.v, c: lb.c, bd: lb.dir, lift }); }
+    for (const lb of lineBuses) if (lb.u != null) { const [d, lift] = onDeck(lb.u, lb.v, lb.u + lb.v + 0.02); objs.push({ d, k: 11, u: lb.u, v: lb.v, c: lb.c, bd: lb.dir, lift, tram: lb.tram }); }
     const G = R.ghost;
     if (G && G.def && G.x != null) objs.push({ d: G.x + G.y + 2 * G.def.size - 0.9, k: 9 });
     objs.sort((a, b) => a.d - b.d);
@@ -4059,14 +4108,15 @@
         if (o.lift) { ctx.save(); ctx.translate(0, -o.lift); }
         LIFT = o.lift || 0;
         const fa = o.c.a != null && o.c.a < 1 ? Math.max(0, o.c.a) : 1; if (fa < 1) ctx.globalAlpha = fa;
-        if (o.c.tour || o.c.bus) drawBusAt(o.u, o.v, carDir(o.c), o.c.c, o.c.bus ? '#f3f1ea' : '#f6f2ea'); else drawCar(o.u, o.v, carDir(o.c), o.c.c);
+        if (o.c.trash) drawTrashTruck(o.u, o.v, carDir(o.c));
+        else if (o.c.tour || o.c.bus) drawBusAt(o.u, o.v, carDir(o.c), o.c.c, o.c.bus ? '#f3f1ea' : '#f6f2ea'); else drawCar(o.u, o.v, carDir(o.c), o.c.c);
         if (fa < 1) ctx.globalAlpha = 1;
         LIFT = 0;
         if (o.lift) ctx.restore();
       } else if (o.k === 11) {
         OX = 0; OY = 0; ZS = 1;
         if (o.lift) { ctx.save(); ctx.translate(0, -o.lift); }
-        drawBusAt(o.u, o.v, o.bd, o.c, '#f6f2ea');
+        if (o.tram) drawTramAt(o.u, o.v, o.bd, o.c); else drawBusAt(o.u, o.v, o.bd, o.c, '#f6f2ea');
         if (o.lift) ctx.restore();
       } else if (o.k === 10) {
         drawFire(o.f);
@@ -4524,6 +4574,65 @@
     ctx.fillStyle = '#2d3235';
     for (const t of [-L * 0.32, L * 0.3]) { const [wx, wy] = along ? P(u + t, v + Wb / 2, 1) : P(u + Wb / 2, v + t, 1); ctx.beginPath(); ctx.ellipse(OX + wx, OY + wy, 1.7, 1.5, 0, 0, 7); ctx.fill(); }
   }
+  // a tram: two cream cars in the line's colour with a pantograph; rails are laid along every tram line
+  function drawTramAt(u, v, dir, color) {
+    const along = dir % 2 === 0, L = 0.74, Wb = 0.16, gap = 0.03, half = (L - gap) / 2;
+    const glass = env.night > 0.4 ? '#ffe2a0' : C('#4f6474');
+    for (const k of [-1, 1]) {
+      const cu = along ? u + k * (half + gap) / 2 : u, cv = along ? v : v + k * (half + gap) / 2;
+      const w = along ? half : Wb, d = along ? Wb : half;
+      drawBox({ u: cu - w / 2, v: cv - d / 2, w, d, h: 6.4, c: '#f3efe4', roof: { t: 'flat', c: '#dcd7ca' }, nosnow: 1 });
+      const n = 3;
+      for (let i = 0; i < n; i++) {
+        const t0 = -half / 2 + 0.03 + (i * (half - 0.06)) / n, t1 = t0 + (half - 0.06) / n - 0.014;
+        if (along) poly([[cu + t0, cv + Wb / 2 + 0.001, 3.2], [cu + t1, cv + Wb / 2 + 0.001, 3.2], [cu + t1, cv + Wb / 2 + 0.001, 5.4], [cu + t0, cv + Wb / 2 + 0.001, 5.4]], glass);
+        else poly([[cu + Wb / 2 + 0.001, cv + t0, 3.2], [cu + Wb / 2 + 0.001, cv + t1, 3.2], [cu + Wb / 2 + 0.001, cv + t1, 5.4], [cu + Wb / 2 + 0.001, cv + t0, 5.4]], C(glass, -0.1));
+      }
+      if (along) poly([[cu - half / 2, cv + Wb / 2 + 0.002, 1.2], [cu + half / 2, cv + Wb / 2 + 0.002, 1.2], [cu + half / 2, cv + Wb / 2 + 0.002, 2.6], [cu - half / 2, cv + Wb / 2 + 0.002, 2.6]], C(color));
+      else poly([[cu + Wb / 2 + 0.002, cv - half / 2, 1.2], [cu + Wb / 2 + 0.002, cv + half / 2, 1.2], [cu + Wb / 2 + 0.002, cv + half / 2, 2.6], [cu + Wb / 2 + 0.002, cv - half / 2, 2.6]], C(color, -0.1));
+    }
+    // pantograph on the front car
+    const [px, py] = P(u, v, 6.4), [qx, qy] = P(u, v, 10.5);
+    ctx.strokeStyle = '#3b4046'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(px - 2, py); ctx.lineTo(qx, qy); ctx.lineTo(px + 2, py); ctx.moveTo(qx - 3, qy); ctx.lineTo(qx + 3, qy); ctx.stroke();
+    if (env.night > 0.4) { const [lx, ly] = P(u, v, 4); lights.push([lx, ly, 16, '255,225,160', 0.4]); }
+  }
+  function drawTramRails() {
+    const st = LH.state, G = LH.game;
+    if (!st || !st.lines || cam.z < 0.35) return;
+    ctx.lineCap = 'round';
+    for (const l of st.lines) {
+      if (l.kind !== 'tram') continue;
+      const path = G.linePath(l);
+      if (!path) continue;
+      for (const off of [-0.075, 0.075]) {
+        for (const [col, w, dz] of [['rgba(70,74,78,0.75)', 1.3, 0], ['rgba(225,228,230,0.7)', 0.5, 0.25]]) {
+          ctx.strokeStyle = col; ctx.lineWidth = w * Math.max(0.6, cam.z > 1 ? 1 : cam.z); ctx.beginPath();
+          for (let i = 0; i < path.length; i++) {
+            const a = path[i], n = path[(i + 1) % path.length];
+            if (Math.abs(n[0] - a[0]) + Math.abs(n[1] - a[1]) !== 1) continue;
+            const ou = n[1] !== a[1] ? off : 0, ov = n[0] !== a[0] ? off : 0;
+            const [x0, y0] = P(a[0] + 0.5 + ou, a[1] + 0.5 + ov, 0.2 + dz), [x1, y1] = P(n[0] + 0.5 + ou, n[1] + 0.5 + ov, 0.2 + dz);
+            ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+          }
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.lineCap = 'butt';
+  }
+  // garbage truck: green cab, a ribbed grey body and an amber light
+  function drawTrashTruck(u, v, dir) {
+    const along = dir % 2 === 0, L = 0.46, Wt = 0.17, w = along ? L : Wt, d = along ? Wt : L;
+    const fwd = [[1, 0], [0, 1], [-1, 0], [0, -1]][dir] || [1, 0];
+    const cabL = 0.13, bodyL = L - cabL - 0.02;
+    const cu = u + fwd[0] * (L / 2 - cabL / 2), cv = v + fwd[1] * (L / 2 - cabL / 2);
+    const bu = u - fwd[0] * (L / 2 - bodyL / 2), bv = v - fwd[1] * (L / 2 - bodyL / 2);
+    const cw = along ? cabL : Wt, cd = along ? Wt : cabL, bw = along ? bodyL : Wt, bd = along ? Wt : bodyL;
+    drawBox({ u: bu - bw / 2, v: bv - bd / 2, w: bw, d: bd, h: 7, c: '#8c969a', roof: { t: 'flat', c: '#a3acaf' }, nosnow: 1 });
+    drawBox({ u: cu - cw / 2, v: cv - cd / 2, w: cw, d: cd, h: 5.5, c: '#5c8f62', roof: { t: 'flat', c: '#6fa275' }, nosnow: 1 });
+    const [x, y] = P(cu, cv, 6.6);
+    ctx.fillStyle = Math.floor(T * 3) % 2 ? '#f0a030' : '#c98020'; ctx.beginPath(); ctx.arc(x, y, 1.1, 0, 7); ctx.fill();
+  }
   const lineBuses = [];
   function updateLineBuses(dt) {
     const st = LH.state, G = LH.game;
@@ -4534,12 +4643,12 @@
       const path = G.linePath(l);
       const want = path.length > 24 ? 2 : 1;
       const mine = lineBuses.filter((b) => b.lid === l.id);
-      for (let k = mine.length; k < want; k++) lineBuses.push({ lid: l.id, i: Math.floor((k / want) * path.length), p: 0, wait: 0, c: l.c });
+      for (let k = mine.length; k < want; k++) lineBuses.push({ lid: l.id, i: Math.floor((k / want) * path.length), p: 0, wait: 0, c: l.c, tram: l.kind === 'tram' });
     }
     const sp = (st.paused ? 0 : 1) * dt * (st.speed || 1) * 0.7;
     for (const b of lineBuses) {
       const l = valid.find((x) => x.id === b.lid), path = G.linePath(l);
-      b.c = l.c;
+      b.c = l.c; b.tram = l.kind === 'tram';
       if (b.wait > 0) b.wait -= dt;
       else {
         b.p += sp;
@@ -4591,12 +4700,18 @@
     const [x, y] = P(b.u, b.v, 0), nt = env.night > 0.4;
     const bob = Math.sin(T * 1.2 + b.u) * 0.6;
     const flip = b.d === 1 || b.d === 2 ? -1 : 1;
-    ctx.save(); ctx.translate(x, y + bob); ctx.scale(flip, 1);
+    const sc = b.sc || 1;
+    ctx.save(); ctx.translate(x, y + bob); ctx.scale(flip * sc, sc);
+    if (b.still) { // moored: rings of ripples along the hull instead of a wake
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1 / sc;
+      for (let i = 0; i < 2; i++) { const o = ((T * 4 + i * 4) % 8); ctx.beginPath(); ctx.ellipse(0, 5, 36 + o, 3 + o * 0.35, 0, 0, 7); ctx.stroke(); }
+    } else {
     // wake: a foam V spreading behind the stern and a bow wave
     ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.moveTo(-28, 4); ctx.lineTo(-70, 0); ctx.lineTo(-70, 12); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1; ctx.beginPath();
     for (let i = 0; i < 4; i++) { const o = ((T * 18 + i * 12) % 48); ctx.moveTo(-30 - o, 4 - o * 0.08); ctx.lineTo(-34 - o, 3 - o * 0.1); ctx.moveTo(-30 - o, 6 + o * 0.12); ctx.lineTo(-34 - o, 7 + o * 0.14); }
     ctx.stroke(); ctx.beginPath(); ctx.ellipse(31, 5, 4, 1.6, 0, 0, 7); ctx.stroke();
+    }
     const hull = (top, bot, len, col, keel) => {
       ctx.fillStyle = C(col); ctx.beginPath(); ctx.moveTo(-len, top); ctx.lineTo(len - 4, top); ctx.quadraticCurveTo(len + 4, top, len + 2, top + 2); ctx.lineTo(len - 6, bot); ctx.lineTo(-len + 3, bot); ctx.closePath(); ctx.fill();
       ctx.fillStyle = C(keel); ctx.beginPath(); ctx.moveTo(-len + 1.5, bot - 2); ctx.lineTo(len - 4.6, bot - 2); ctx.lineTo(len - 6, bot); ctx.lineTo(-len + 3, bot); ctx.closePath(); ctx.fill();

@@ -16,7 +16,7 @@
   const ads = { status: 'idle', need: NEED };
   const box = () => { const m = LH.game.meta(); m.ads = m.ads || { n: 0, total: 0, gold: 0 }; return m.ads; };
   const inCity = () => !!(LH.state && !LH.state.demo && !document.body.classList.contains('menu'));
-  const changed = () => { if (UI.sheet === 'store') UI.rerender(); };
+  const changed = () => { if (UI.sheet === 'store' || UI.sheet === 'wheel') UI.rerender(); };
 
   ads.count = () => { try { return box().n || 0; } catch (e) { return 0; } };
   // in the title menu the open state is the demo town: use the stage of the city that opens on Continue
@@ -39,13 +39,17 @@
     changed();
   };
 
-  ads.show = function () {
-    if (ads.status !== 'ready' || !inCity()) return;
+  // purpose: 'gold' (the 3-ad card) or a function(earned) for one-off rewards (piggy bank, extra wheel spin)
+  ads.show = function (purpose) {
+    if (ads.status !== 'ready' || !inCity()) return false;
+    ads.purpose = typeof purpose === 'function' ? purpose : null;
     ads.status = 'showing'; changed();
     try { LH.audio.suspend(); } catch (e) { /* no audio */ }
     if (demo) { setTimeout(() => ads.onDone(true), 600); return; }
     if (!post({ type: 'ads.show' })) ads.onDone(false);
+    return true;
   };
+  ads.ready = () => ads.status === 'ready' && inCity();
 
   // the ad was closed; `earned` only when it was watched to the end
   ads.onDone = function (earned) {
@@ -53,6 +57,8 @@
     ads.status = demo ? 'ready' : 'loading';
     if (!demo) { clearTimeout(ads.timer); ads.timer = setTimeout(() => { if (ads.status === 'loading') { ads.status = 'unavailable'; changed(); } }, 15000); }
     const k = UI.kit, s = box();
+    const fn = ads.purpose; ads.purpose = null;
+    if (fn) { try { fn(!!earned); } catch (e) { console.error(e); } if (!earned) UI.toast(`${k.ic('info')} ${tr() ? 'Reklam yarıda kaldı, ödül verilmedi.' : 'The ad was not finished, so there is no reward.'}`, '', 2600); changed(); return; }
     if (!earned) { changed(); UI.toast(`${k.ic('info')} ${tr() ? 'Reklam yarıda kaldı, sayılmadı.' : 'The ad was not finished, so it did not count.'}`, '', 2600); return; }
     s.n = (s.n || 0) + 1; s.total = (s.total || 0) + 1;
     if (s.n >= NEED && inCity()) {
@@ -102,7 +108,7 @@
     const anchor = body.querySelector('.fpack');
     if (anchor) anchor.insertAdjacentHTML('beforebegin', html); else body.querySelector('.sh-head').insertAdjacentHTML('afterend', html);
     const a = body.querySelector('[data-ad]');
-    if (a) a.onclick = (e) => { e.stopPropagation(); k.sfx('select'); k.haptic('light'); ads.show(); };
+    if (a) a.onclick = (e) => { e.stopPropagation(); k.sfx('select'); k.haptic('light'); ads.show('gold'); };
     const r = body.querySelector('[data-ad-retry]');
     if (r) r.onclick = (e) => { e.stopPropagation(); k.sfx('tap'); ads.load(true); changed(); };
   }

@@ -12,7 +12,7 @@
   const listeners = {};
   G.on = (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); };
   // extension points for later content files (life.js): sec = every sim second, day = new day, load = after new/load
-  const hooks = (G.hooks = { sec: [], day: [], load: [], fx: [], upk: [], hap: [], inc: [] });
+  const hooks = (G.hooks = { sec: [], day: [], load: [], fx: [], upk: [], hap: [], inc: [], earn: [] }); // earn: (earner) => income multiplier
   G.emit = (ev, a, b) => emit(ev, a, b);
   function emit(ev, a, b) { (listeners[ev] || []).forEach((f) => f(a, b)); }
   const keyOf = (s) => (s === 'main' ? BASE_KEY : BASE_KEY + '.' + s);
@@ -163,7 +163,7 @@
       missions: st.missions, ach: st.ach, unlocks: [...st.unlocks], stats: Object.assign({}, st.stats, { biomes: [...st.stats.biomes], seasons: [...st.stats.seasons] }),
       tax: st.tax, simT: st.simT, nextEvent: st.nextEvent, events: st.events, hist: st.hist, net: st.econ.net || 0, lastSave: Date.now(),
       tutorial: st.tutorial, settings: st.settings, scenario: st.scenario, world: st.world, rivers: st.rivers || undefined, terra: [...st.terra], requests: st.requests, reqNext: st.reqNext,
-      story: st.story, daily: st.daily, research: st.research, lines: st.lines.map((l) => ({ id: l.id, c: l.c, stops: l.stops })), nextLine: st.nextLine,
+      story: st.story, daily: st.daily, research: st.research, lines: st.lines.map((l) => ({ id: l.id, c: l.c, stops: l.stops, kind: l.kind || 'bus' })), nextLine: st.nextLine,
       album: [...st.album], won: st.won, name: st.name || '',
       finds: st.finds, findNext: st.findNext, festNext: st.festNext, journal: st.journal, popMs: st.popMs, setSeen: st.setSeen, xp: st.xp, lvl: st.lvl, weather: st.weather, wq: st.wq, snow: st.snow, x: st.x,
       widget: { pop: Math.floor(st.pop), gold: Math.floor(st.gold), happy: Math.round(st.happy), stage: st.stage, net: Math.round(st.econ.net || 0), season: st.season,
@@ -463,7 +463,7 @@
     const refund = Math.floor(spent * (b.bt > 0 ? 0.9 : 0.5));
     unregister(b);
     st.gold += refund;
-    if (b.id === 'busstop') { st.lines.forEach((l) => (l.stops = l.stops.filter((u) => u !== b.uid))); st.lines = st.lines.filter((l) => l.stops.length >= 2); }
+    if (b.id === 'busstop' || b.id === 'tramstop') { st.lines.forEach((l) => (l.stops = l.stops.filter((u) => u !== b.uid))); st.lines = st.lines.filter((l) => l.stops.length >= 2); }
     st.requests = st.requests.filter((r) => r.uid !== b.uid);
     markDirty();
     LH.render.puff(b.x, b.y, def.size);
@@ -603,7 +603,8 @@
   const LINE_COLS = ['#e2685a', '#5f97c9', '#e8b84a', '#7db37a', '#a283c9', '#e58fb0'];
   G.addLine = function (uids) {
     if (uids.length < 2 || !G.checkLine(uids)) return null;
-    const l = { id: st.nextLine++, c: LINE_COLS[(st.nextLine - 2) % LINE_COLS.length], stops: uids.slice() };
+    const first = st.byUid.get(uids[0]), kind = first && first.id === 'tramstop' ? 'tram' : 'bus';
+    const l = { id: st.nextLine++, c: LINE_COLS[(st.nextLine - 2) % LINE_COLS.length], stops: uids.slice(), kind };
     st.lines.push(l);
     if (st.lines.length === 1) G.log('🚌', 'jLine');
     markDirty();
@@ -717,7 +718,7 @@
     nat = Math.min(18, nat);
     pol = Math.max(-10, Math.min(35, pol));
     let svc = 0; for (const k in svcMax) svc += svcMax[k];
-    if (ctx.lineHomes && ctx.lineHomes.has(h.uid)) svc += 5;
+    if (ctx.lineHomes && ctx.lineHomes.has(h.uid)) svc += ctx.tramHomes && ctx.tramHomes.has(h.uid) ? 8 : 5;
     svc = Math.min(32, svc);
     const need = HOME_NEEDS(st.stage);
     let miss = 0;
@@ -746,6 +747,7 @@
   }
   function sourceOf(b, def, L) {
     let pol = L.pol;
+    if (def.polFn) pol = def.polFn(b, pol); // e.g. a landfill smells more as it fills
     if (pol && def.cat === 'industry' && G.hasTech('quiet')) pol = { r: pol.r, v: pol.v * 0.6 };
     return { b, size: def.size, hap: L.hap, pol, svc: def.svc, shop: def.cat === 'shops' };
   }
@@ -772,7 +774,7 @@
       if (b.road) { pwU += L.pw || 0; waU += L.wa || 0; }
       if (def.cat === 'homes') homes.push(b);
       if (b.road || !LH.needsRoad(def)) {
-        if (L.hap || L.pol || def.cat === 'shops') sources.push(sourceOf(b, def, L));
+        if (L.hap || L.pol || def.polFn || def.cat === 'shops') sources.push(sourceOf(b, def, L));
         if (def.svc && !L.hap) svcOnly.push({ b, size: def.size, svc: def.svc });
         if (def.svc === 'hall') hall = true;
         if (def.svc === 'uni') uni = true;
@@ -806,12 +808,17 @@
     const pr = pwU ? Math.min(1, pwS / pwU) : 1, wr = waU ? Math.min(1, waS / waU) : 1;
     const res = Math.min(pr, wr);
     // bus line coverage
-    const lineHomes = new Set();
+    // trams (tram stops) reach further and count for more than buses
+    const lineHomes = new Set(), tramHomes = new Set();
     const valid = st.lines.filter((l) => G.linePath(l));
     if (valid.length) {
       const rr = 4 + (G.hasTech('transit') ? 2 : 0);
-      const lineStops = new Set(); valid.forEach((l) => l.stops.forEach((u) => lineStops.add(u)));
-      for (const h of homes) for (const u of lineStops) { const sb = st.byUid.get(u); if (sb && dist(h, 1, sb, 1) <= rr) { lineHomes.add(h.uid); break; } }
+      const lineStops = new Set(), tramStops = new Set(); valid.forEach((l) => l.stops.forEach((u) => (l.kind === 'tram' ? tramStops : lineStops).add(u)));
+      for (const h of homes) {
+        for (const u of tramStops) { const sb = st.byUid.get(u); if (sb && dist(h, 1, sb, 1) <= rr + 2) { tramHomes.add(h.uid); lineHomes.add(h.uid); break; } }
+        if (lineHomes.has(h.uid)) continue;
+        for (const u of lineStops) { const sb = st.byUid.get(u); if (sb && dist(h, 1, sb, 1) <= rr) { lineHomes.add(h.uid); break; } }
+      }
     }
     // employment from last tick
     let jobs = 0;
@@ -827,7 +834,7 @@
     // policies, traffic (city2.js / roads.js): [{ k: label, v: points }]
     const xHap = []; for (const fn of hooks.hap) { const r = fn(st); if (r && r.v) xHap.push(r); }
     const globalAdj = taxAdj + shortAdj - unemp * 16 + fx.happy + (hall ? 5 : 0) + seasonAdj + xHap.reduce((a, r) => a + r.v, 0);
-    const ctx = { sources, svcOnly, globalAdj, lineHomes, setHap, grid: sourceGrid(sources) };
+    const ctx = { sources, svcOnly, globalAdj, lineHomes, tramHomes, setHap, grid: sourceGrid(sources) };
     let cap = 0, hsum = 0, wsum = 0;
     const agg = { nat: 0, svc: 0, pol: 0, shopV: 0, miss: 0, bio: 0, set: 0, mSch: 0, mHea: 0, mSaf: 0, noShop: 0 };
     for (const h of homes) {
@@ -862,6 +869,7 @@
     for (const e of earners) {
       let v = e.L.inc * staffing * (setInc.get(e.b.uid) || 1);
       if (e.def.near) v *= G.nearMult(e.b, e.def);
+      for (const f of hooks.earn) v *= f(e) || 1;
       const sm = e.def.season ? e.def.season[sIdx] : 1;
       if (e.def.onWater && fx.waterStop) { e.b.inc = 0; continue; }
       if (e.def.cat === 'shops') {
@@ -924,7 +932,7 @@
     const xIncSum = xInc.reduce((a, r) => a + r.v, 0);
     const net = taxInc + shopInc + indInc + tourInc + xIncSum - upk;
     st.econ = { taxInc, shopInc, indInc, tourInc, upk, net, pwS, pwU, waS, waU, pr, wr, jobs, workers, unemp, cap, staffing, agg, taxAdj, shortAdj, unempAdj: -unemp * 16, evAdj: fx.happy, hall, xUpk, xHap, xInc,
-      seasonAdj, chains, port, exported, exportMult, tourists, beds, attraction, rp, lines: valid.length, lineHomes: lineHomes.size };
+      seasonAdj, chains, port, exported, exportMult, tourists, beds, attraction, rp, lines: valid.length, lineHomes: lineHomes.size, tramHomes: tramHomes.size };
     if (!silent) {
       st.gold += net / 60;
       st.stats.earned += Math.max(0, taxInc + shopInc + indInc + tourInc + Math.max(0, xIncSum)) / 60;
@@ -1488,7 +1496,7 @@
     for (const b of st.blist) {
       if (!live(b)) continue;
       const def = LH.DEFS[b.id], L = def.lv[b.lv || 0];
-      if ((b.road || !LH.needsRoad(def)) && (L.hap || L.pol || def.cat === 'shops')) src.push(sourceOf(b, def, L));
+      if ((b.road || !LH.needsRoad(def)) && (L.hap || L.pol || def.polFn || def.cat === 'shops')) src.push(sourceOf(b, def, L));
     }
     st._sources = src;
   };

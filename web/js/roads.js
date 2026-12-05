@@ -104,7 +104,8 @@
     const e = st.econ || {};
     const lineShare = homes ? Math.min(1, (e.lineHomes || 0) / homes) : 0;
     const metros = st.counts.metro || 0, rails = network(st).linked;
-    const transit = Math.min(0.6, lineShare * 0.35 + Math.min(0.1, buses * 0.02) + Math.min(0.3, rails * 0.08) + Math.min(0.36, metros * 0.06));
+    const tramShare = homes ? Math.min(1, (e.tramHomes || 0) / homes) : 0;
+    const transit = Math.min(0.65, lineShare * 0.35 + tramShare * 0.15 + Math.min(0.1, buses * 0.02) + Math.min(0.3, rails * 0.08) + Math.min(0.36, metros * 0.06));
     const pol = (LH.life && LH.life.policyFx && LH.life.policyFx().traffic) || 1;
     const demand = Math.max(0, st.pop - 400) * (1 - transit) * pol;
     // unmanaged junctions are where the queues start
