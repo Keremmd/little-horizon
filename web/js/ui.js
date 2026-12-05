@@ -1263,7 +1263,7 @@
     // power and water: what the city uses (grows with homes and jobs) against what the plants give (grows as you build them)
     const capKpi = (name, use, sup, cls) => {
       const U = Math.round(use || 0), Sp = Math.round(sup || 0), spare = Sp - U;
-      const st = spare < 0 ? ['bad', t('capShort', { n: fmt(-spare) })] : spare < Math.max(4, Sp * 0.15) ? ['low', t('capLow', { n: fmt(spare) })] : ['ok', t(spare > Sp * 0.6 && Sp > 30 ? 'capMuch' : 'capSpare', { n: fmt(spare) })];
+      const st = spare < 0 ? ['bad', t('capShort', { n: fmt(-spare) })] : spare === 0 ? ['low', t('capFull')] : spare < Math.max(4, Sp * 0.15) ? ['low', t('capLow', { n: fmt(spare) })] : ['ok', t(spare > Sp * 0.6 && Sp > 30 ? 'capMuch' : 'capSpare', { n: fmt(spare) })];
       return `<div><small>${name}</small><b>${fmt(U)}<i class="of"> / ${fmt(Sp)}</i></b><span class="cap-k"><span>${t('capUse')}</span><span>${t('capSup')}</span></span><span class="meter ${cls} ${spare < 0 ? 'red' : ''}"><span style="width:${Math.min(100, (U / Math.max(1, Sp)) * 100)}%"></span></span><span class="cap-st ${st[0]}">${st[1]}</span></div>`;
     };
     // missing services: a small (!) opens which ones, how many homes lack them and a Go button
