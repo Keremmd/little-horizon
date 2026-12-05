@@ -116,6 +116,10 @@
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   document.addEventListener('dblclick', (e) => e.preventDefault());
   window.addEventListener('keydown', (e) => {
+    // typing in a search box or a name field is not a shortcut
+    const tg = e.target, typing = tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable);
+    if (typing) { if (e.key === 'Escape') tg.blur(); return; }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'Escape') { if (UI.sheet) UI.closeSheet(); else UI.setMode('idle'); }
     if (e.key === 'b') document.getElementById('fab').click();
   });

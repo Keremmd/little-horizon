@@ -1417,9 +1417,11 @@
       if (n >= 2) sitter(q.u - 0.1, q.v + 0.03, cols[Math.floor(h * 17) % 6], SKIN[Math.floor(h * 29) % 4]);
     }
   }
+  let GHOSTING = false;
   function drawBuilding(b, alpha) {
     const def = LH.DEFS[b.id];
-    const [ox, oy] = P(b.x, b.y, 0);
+    const live = LH.state && (LH.state.byUid.get(b.uid) === b || (GHOSTING && b.uid === 7));
+    const [ox, oy] = P(b.x, b.y, live && LH.game ? bLift(b) : 0);
     OX = ox; OY = oy; CUR_U = b.x; CUR_V = b.y;
     BID = b.uid || 1;
     let zs = 1;
@@ -1587,7 +1589,10 @@
     if (cars.length < targetCars && roads.length && Math.random() < 0.3) {
       // a new car starts out of sight when it can; otherwise it fades in where its lane is free
       let r = null, seen = true;
-      for (let k = 0; k < 8; k++) { const q = roads[Math.floor(Math.random() * roads.length)]; if (q.id === 'roundabout') continue; r = q; seen = onScreen(q.x + 0.5, q.y + 0.5); if (!seen) break; }
+      for (let k = 0; k < 8; k++) { const q = roads[Math.floor(Math.random() * roads.length)]; if (q.id === 'roundabout') continue;
+        let deg = 0; for (const [dx, dy] of DIRS) if (roadAt(q.x + dx, q.y + dy)) deg++;
+        if (deg >= 3) continue; // never pop up inside a junction, where another car may be crossing
+        r = q; seen = onScreen(q.x + 0.5, q.y + 0.5); if (!seen) break; }
       const opts = r ? DIRS.map((d, i) => i).filter((i) => roadAt(r.x + DIRS[i][0], r.y + DIRS[i][1])) : [];
       const tourWant = Math.min(4, Math.floor(((st.econ && st.econ.tourists) || 0) / 40));
       const tour = cars.filter((c) => c.tour).length < tourWant && Math.random() < 0.5;
@@ -1858,6 +1863,54 @@
     return [w.x + 0.5 + dx * (w.p - 0.5) - dy * w.side, w.y + 0.5 + dy * (w.p - 0.5) + dx * w.side];
   }
 
+  // ---------- raised ground: hills and rock stand up as terraces ----------
+  // A hill tile is lifted HILL_Z, rock ROCK_Z, with earth walls on the sides that face the camera. Roads, paths and
+  // rails cut through at ground level; a building stands as high as the lowest tile under it.
+  const HILL_Z = 10, ROCK_Z = 17;
+  function typeH(x, y) { const t = Wd().typeAt(x, y); return t === 5 ? HILL_Z : t === 6 ? ROCK_Z : 0; }
+  function tileH(x, y) {
+    const h = typeH(x, y);
+    if (!h) return 0;
+    const b = LH.game && LH.game.at(x, y);
+    if (!b) return h;
+    if (LH.DEFS[b.id].cat === 'roads') return 0;
+    return bLift(b);
+  }
+  function bLift(b) {
+    const s = LH.DEFS[b.id].size;
+    let m = 1e9;
+    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const g = LH.game.at(b.x + i, b.y + j); m = Math.min(m, g && g !== b && LH.DEFS[g.id].cat === 'roads' ? 0 : typeH(b.x + i, b.y + j)); }
+    return m === 1e9 ? 0 : m;
+  }
+  R.tileH = tileH;
+  const WALL = { 5: ['#a2966a', '#b8aa7a'], 6: ['#99948a', '#ada89d'] };
+  function drawRaised(list) {
+    list.sort((a, b) => a[0] + a[1] - b[0] - b[1] || a[2] - b[2]);
+    const e = 0.6 / cam.z;
+    for (const [x, y, L, col, t] of list) {
+      const tx = (x - y) * HW, ty = (x + y) * HH - L;
+      const wc = WALL[t] || WALL[5];
+      const lu = tileH(x + 1, y), lv = tileH(x, y + 1);
+      if (lu < L) { // the wall facing +u (right)
+        ctx.fillStyle = C(wc[0]);
+        ctx.beginPath(); ctx.moveTo(tx + HW, ty + HH); ctx.lineTo(tx, ty + 2 * HH); ctx.lineTo(tx, ty + 2 * HH + L - lu); ctx.lineTo(tx + HW, ty + HH + L - lu); ctx.closePath(); ctx.fill();
+      }
+      if (lv < L) { // the wall facing +v (left)
+        ctx.fillStyle = C(wc[1]);
+        ctx.beginPath(); ctx.moveTo(tx - HW, ty + HH); ctx.lineTo(tx, ty + 2 * HH); ctx.lineTo(tx, ty + 2 * HH + L - lv); ctx.lineTo(tx - HW, ty + HH + L - lv); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = C(col);
+      ctx.beginPath(); ctx.moveTo(tx, ty - e); ctx.lineTo(tx + HW + e, ty + HH); ctx.lineTo(tx, ty + 2 * HH + e); ctx.lineTo(tx - HW - e, ty + HH); ctx.closePath(); ctx.fill();
+      // a soft grassy lip along the open edges
+      if (lu < L || lv < L) {
+        ctx.strokeStyle = C(col, -0.12); ctx.lineWidth = 0.8; ctx.beginPath();
+        if (lu < L) { ctx.moveTo(tx + HW, ty + HH); ctx.lineTo(tx, ty + 2 * HH); }
+        if (lv < L) { ctx.moveTo(tx, ty + 2 * HH); ctx.lineTo(tx - HW, ty + HH); }
+        ctx.stroke();
+      }
+    }
+  }
+
   // ---------- ground ----------------------------------------------------------
   const GROUND = {
     0: ['#b8cd90', '#b2c98a', '#bed294'],
@@ -1900,7 +1953,7 @@
     buckets.clear();
     const Wo = Wd(), st = LH.state;
     const e = 0.6 / cam.z;
-    const cliffs = [], shimmer = [];
+    const cliffs = [], shimmer = [], raised = [];
     forVisibleTiles((x, y) => {
       const p = Wo.getPlot(Math.floor(x / 12), Math.floor(y / 12));
       const k = (y - p.py * 12) * 12 + (x - p.px * 12);
@@ -1908,7 +1961,8 @@
       let col = GROUND[t][v % 3];
       if (t === 0 || t === 1 || t === 5) { if (((x + y) & 1) === 0) col = GROUND[t][(v + 1) % 3]; }
       col = groundCol(t, col);
-      addDiamond(bucket(col), x, y, e);
+      const L = (t === 5 || t === 6) ? tileH(x, y) : 0;
+      if (L) raised.push([x, y, L, col, t]); else addDiamond(bucket(col), x, y, e);
       if (!Wo.isWater(t)) {
         const tr = Wo.typeAt(x + 1, y), tb = Wo.typeAt(x, y + 1);
         if (Wo.isWater(tr)) cliffs.push([x, y, 0]);
@@ -1926,6 +1980,7 @@
     }
     ctx.fillStyle = C('#b9a27d'); ctx.fill(cl);
     ctx.fillStyle = C('#a38d6a'); ctx.fill(cr);
+    drawRaised(raised);
     // water shimmer
     ctx.strokeStyle = env.night > 0.5 ? 'rgba(200,220,255,0.25)' : 'rgba(255,255,255,0.55)';
     ctx.lineWidth = 1.2;
@@ -2477,12 +2532,13 @@
     });
   }
   function drawNat(o) {
+    const NL = tileH(Math.floor(o.x), Math.floor(o.y));
     if (o.k === 1) {
-      const [x, y] = P(o.x, o.y, 0);
+      const [x, y] = P(o.x, o.y, NL);
       ZS = 1;
       drawTreeAt(x, y, o.s, o.kind, Math.sin(T * 1.2 + o.x * 3) * 0.7, cam.z < 0.42);
     } else if (o.k === 2) {
-      const [x, y] = P(o.x, o.y, 0);
+      const [x, y] = P(o.x, o.y, NL);
       const s = 0.8 + (o.v % 7) / 10;
       ctx.fillStyle = C('#a29e92');
       ctx.beginPath(); ctx.moveTo(x - 11 * s, y + 2); ctx.lineTo(x - 6 * s, y - 9 * s); ctx.lineTo(x + 2 * s, y - 12 * s); ctx.lineTo(x + 10 * s, y - 3 * s); ctx.lineTo(x + 9 * s, y + 3); ctx.closePath(); ctx.fill();
@@ -2491,11 +2547,11 @@
     } else if (o.k === 3) {
       const cols = ['#e9b7c4', '#f2d06b', '#f6f2ea', '#b79ad8'];
       for (let i = 0; i < 6; i++) {
-        const [x, y] = P(o.x + 0.2 + Wd().hash(o.x, i, 3) * 0.6, o.y + 0.2 + Wd().hash(o.y, i, 4) * 0.6, 1);
+        const [x, y] = P(o.x + 0.2 + Wd().hash(o.x, i, 3) * 0.6, o.y + 0.2 + Wd().hash(o.y, i, 4) * 0.6, 1 + NL);
         ctx.fillStyle = C(cols[(o.v + i) % 4]); ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fill();
       }
     } else if (o.k === 4) {
-      const [x, y] = P(o.x, o.y, 0);
+      const [x, y] = P(o.x, o.y, NL);
       ctx.strokeStyle = C('#7c9a5c'); ctx.lineWidth = 1; ctx.beginPath();
       for (let i = 0; i < 5; i++) { ctx.moveTo(x + i * 2.5 - 5, y); ctx.lineTo(x + i * 2.5 - 5 + Math.sin(T + i) * 1.2, y - 6 - (i % 2) * 3); }
       ctx.stroke();
@@ -2818,7 +2874,9 @@
       ctx.globalAlpha = 1;
       return;
     }
+    GHOSTING = true;
     drawBuilding({ id: G.def.id, x: G.x, y: G.y, lv: G.lv || 0, uid: 7 }, 0.72);
+    GHOSTING = false;
   }
 
   // open water a boat may sail through: sea with nothing built on it, or under a bridge high enough for a mast
@@ -3139,7 +3197,7 @@
     if (env.night > 0.3) lights.push([x, y, 12, on ? '90,160,255' : '255,90,80', 0.5]);
   }
   function drawFire(f) {
-    const [x, y] = P(f.x + 0.5, f.y + 0.5, 0);
+    const [x, y] = P(f.x + 0.5, f.y + 0.5, tileH(f.x, f.y));
     const st = LH.state, k = Math.max(0, Math.min(1, (f.until - st.simT) / 8));
     const s = f.saved ? 0.5 + 0.5 * k : 1;
     for (let i = 0; i < 5; i++) {
@@ -3388,7 +3446,21 @@
     const [wx, wy] = R.screenToWorld(sx, sy);
     return [(wx / HW + wy / HH) / 2, (wy / HH - wx / HW) / 2];
   };
-  R.screenToTile = function (sx, sy) { const [u, v] = R.screenToTileF(sx, sy); return [Math.floor(u), Math.floor(v)]; };
+  // raised ground (hills, rock): the finger is on the lifted top of a tile further forward, so the front-most
+  // raised tile whose top is under the point wins; otherwise the flat tile
+  R.screenToTile = function (sx, sy) {
+    const [wx, wy] = R.screenToWorld(sx, sy);
+    const fu = (wx / HW + wy / HH) / 2, fv = (wy / HH - wx / HW) / 2, x = Math.floor(fu), y = Math.floor(fv);
+    if (LH.state && LH.game) {
+      for (let k = 2; k >= 0; k--) for (let dx = 0; dx <= k; dx++) {
+        const cx = x + dx, cy = y + k - dx, L = tileH(cx, cy);
+        if (!L) continue;
+        const u = (wx / HW + (wy + L) / HH) / 2, v = ((wy + L) / HH - wx / HW) / 2;
+        if (Math.floor(u) === cx && Math.floor(v) === cy) return [cx, cy];
+      }
+    }
+    return [x, y];
+  };
   R.tileToScreen = function (u, v, z) { const [x, y] = P(u, v, z || 0); return [(x - cam.x) * cam.z + W / 2, (y - cam.y) * cam.z + H / 2]; };
   R.centerOn = function (u, v) { const [x, y] = P(u, v, 0); cam.x = x; cam.y = y; R.clamp(); };
   R.zoomAt = function (f, sx, sy) {

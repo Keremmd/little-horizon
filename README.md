@@ -51,6 +51,7 @@ There are no timers to chase and no ads, and the game never needs the internet.
 - Four seasons. Snow builds up and melts, and spring brings blossom.
 - A weather cycle: rain, storms with lightning, fog and blizzards. A rainbow appears after the rain.
 - Cars, buses on your own lines, walkers, cyclists, boats, birds and fireworks on festival nights.
+- Raised ground: hill tiles stand 10 px up and rock 17 px, as terraces with earth walls on the camera-facing sides (`drawRaised` in render.js). Buildings, trees and fires on them are lifted too (a building stands as high as the lowest tile under it); roads, paths and rails cut through at ground level. Tapping picks the front-most raised top under the finger.
 - Bus stops go beside a road or right on a road tile (a small kerbside shelter, `G.roadStop`, stored as the tile's sub). Line buses and yellow city buses pull in at every stop they pass.
 - Seasonal dressing: snowmen and lit firs in winter, window flowers and drifting petals in spring, parasols in summer, pumpkins and falling leaves in autumn.
 - Every home, shop and workplace has a short, changing story about the people inside.
