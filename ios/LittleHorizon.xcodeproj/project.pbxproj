@@ -17,6 +17,7 @@
 		4C4800000000000000000035 /* preview-square.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 4C4800000000000000000033 /* preview-square.jpg */; };
 		4C4800000000000000000025 /* LittleHorizonWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4800000000000000000020 /* LittleHorizonWidget.swift */; };
 		4C4800000000000000000026 /* LittleHorizonWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4C4800000000000000000024 /* LittleHorizonWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		4C480000000000000000003A /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 4C480000000000000000003C /* GoogleMobileAds */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -66,6 +67,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4C480000000000000000003A /* GoogleMobileAds in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -142,6 +144,9 @@
 				4C4800000000000000000030 /* PBXTargetDependency */,
 			);
 			name = LittleHorizon;
+			packageProductDependencies = (
+				4C480000000000000000003C /* GoogleMobileAds */,
+			);
 			productName = LittleHorizon;
 			productReference = 4C4800000000000000000006 /* LittleHorizon.app */;
 			productType = "com.apple.product-type.application";
@@ -193,6 +198,9 @@
 			mainGroup = 4C480000000000000000000C;
 			productRefGroup = 4C480000000000000000000E /* Products */;
 			projectDirPath = "";
+			packageReferences = (
+				4C480000000000000000003B /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+			);
 			projectRoot = "";
 			targets = (
 				4C480000000000000000000F /* LittleHorizon */,
@@ -450,6 +458,24 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+/* Begin XCRemoteSwiftPackageReference section */
+		4C480000000000000000003B /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4C480000000000000000003C /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C480000000000000000003B /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 4C4800000000000000000013 /* Project object */;
 }

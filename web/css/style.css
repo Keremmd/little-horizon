@@ -1440,3 +1440,30 @@ html[lang=en] #res small.n34::after { content: "/min"; }
 .toggle::after { background-repeat: no-repeat; background-position: center; background-size: 12px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 12h10' stroke='%23b5b2a8' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"); }
 .toggle.on::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%235b8264' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .toggle.on { background: linear-gradient(180deg, #6a9572, #4f7a58); }
+
+/* ---- rewarded ads card (ads.js) ---- */
+.adcard { border-radius: 22px; padding: 16px 16px 12px; margin-bottom: 14px; color: #24402e;
+  background: linear-gradient(160deg, #e5f0dc 0%, #cfe3c6 100%); border: 1.5px solid #b5d0a8; box-shadow: 0 6px 18px rgba(63, 107, 76, .12); }
+.adcard .ad-top { display: flex; align-items: center; gap: 12px; }
+.adcard .ad-ic { width: 48px; height: 48px; border-radius: 15px; background: #3f6b4c; color: #fff; display: grid; place-items: center; flex: none; }
+.adcard .ad-ic .ic { width: 22px; height: 22px; }
+.adcard .ad-top > div:nth-child(2) { flex: 1; min-width: 0; }
+.adcard small { font-size: 11.5px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: #5c8a64; }
+.adcard h3 { font-family: var(--serif); font-weight: 400; font-size: 24px; margin: 1px 0 0; letter-spacing: -.3px; }
+.adcard .ad-prize { display: flex; flex-direction: column; align-items: center; background: #fff8e4; border: 1.5px solid #ecd59a; border-radius: 16px; padding: 6px 12px 5px; flex: none; }
+.adcard .ad-prize .coin { width: 20px; height: 20px; }
+.adcard .ad-prize b { font-size: 19px; color: #7a5612; line-height: 1.15; }
+.adcard .ad-prize small { color: #a8822e; font-size: 10.5px; text-transform: none; letter-spacing: 0; }
+.adcard .ad-pips { display: flex; align-items: center; margin: 16px 6px 14px; }
+.adcard .ad-pip { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 800; font-size: 14px;
+  background: rgba(255, 255, 255, .7); color: #6f9277; border: 2px dashed #9fbf98; transition: background .3s, transform .3s; }
+.adcard .ad-pip.on { background: #4f7a58; color: #fff; border: 2px solid #4f7a58; transform: scale(1.04); }
+.adcard .ad-pip.on .ic { width: 17px; height: 17px; }
+.adcard .ad-pip.now { border-style: solid; border-color: #4f7a58; animation: adpulse 1s ease-in-out infinite; }
+.adcard .ad-line { flex: 1; height: 3px; margin: 0 6px; border-radius: 2px; background: #b9d3ae; }
+.adcard .btn.big { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.adcard .btn.primary { background: #3f6b4c; }
+.adcard .btn .ic { width: 18px; height: 18px; }
+.adcard .ad-note { margin: 9px 2px 0; font-size: 13px; font-weight: 600; color: #6b7d6e; text-align: center; }
+.adcard .ad-fine { margin: 9px 2px 0; font-size: 12px; color: #6f8a73; text-align: center; }
+@keyframes adpulse { 50% { transform: scale(1.1); } }

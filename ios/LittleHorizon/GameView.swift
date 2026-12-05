@@ -2,6 +2,9 @@ import SwiftUI
 import UIKit
 import WebKit
 import StoreKit
+#if canImport(GoogleMobileAds)
+import GoogleMobileAds
+#endif
 #if canImport(WidgetKit)
 import WidgetKit
 #endif
@@ -147,6 +150,10 @@ final class GameBridge: NSObject, WKScriptMessageHandler {
             Task { @MainActor in IAPStore.shared.finish(tx) }
         case "iap.restore":
             Task { @MainActor in IAPStore.shared.restore() }
+        case "ads.load":
+            Task { @MainActor in RewardedAds.shared.load() }
+        case "ads.show":
+            Task { @MainActor in RewardedAds.shared.show() }
         case "haptic":
             switch body["style"] as? String ?? "light" {
             case "medium": medium.impactOccurred()
@@ -275,6 +282,88 @@ final class IAPStore {
         GameBridge.shared.webView?.evaluateJavaScript(js, completionHandler: nil)
     }
 }
+
+/// Rewarded video ads (Google AdMob) for the shop's "watch 3 ads, earn gold" card.
+/// The page (web/js/ads.js) counts the ads and pays the gold; this side only loads and shows one ad at a time
+/// and reports back: LH.ads.onState("ready" | "fail") and LH.ads.onDone(earned).
+/// The app and ad unit ids are in Info.plist (GADApplicationIdentifier, LHRewardedAdUnitID); they are Google's
+/// public test ids until the real AdMob ids are filled in.
+@MainActor
+final class RewardedAds: NSObject {
+    static let shared = RewardedAds()
+    private var started = false
+    private var loading = false
+    private var earned = false
+    #if canImport(GoogleMobileAds)
+    private var ad: RewardedAd?
+    #endif
+
+    private var unitID: String { Bundle.main.object(forInfoDictionaryKey: "LHRewardedAdUnitID") as? String ?? "" }
+
+    func load() {
+        #if canImport(GoogleMobileAds)
+        if ad != nil { state("ready"); return }
+        if loading || unitID.isEmpty { if unitID.isEmpty { state("fail") }; return }
+        loading = true
+        Task {
+            if !started { started = true; _ = await MobileAds.shared.start() }
+            do {
+                let next = try await RewardedAd.load(with: unitID, request: Request())
+                next.fullScreenContentDelegate = self
+                ad = next
+                loading = false
+                state("ready")
+            } catch {
+                loading = false
+                state("fail")
+            }
+        }
+        #else
+        state("fail")
+        #endif
+    }
+
+    func show() {
+        #if canImport(GoogleMobileAds)
+        guard let ad = ad, let root = topController() else { done(false); load(); return }
+        earned = false
+        ad.present(from: root) { [weak self] in self?.earned = true }
+        #else
+        done(false)
+        #endif
+    }
+
+    private func topController() -> UIViewController? {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }
+        var vc = scene?.windows.first { $0.isKeyWindow }?.rootViewController
+        while let next = vc?.presentedViewController { vc = next }
+        return vc
+    }
+
+    private func state(_ s: String) { call("LH.ads.onState", s) }
+    private func done(_ ok: Bool) { call("LH.ads.onDone", ok) }
+
+    private func call(_ fn: String, _ arg: Any) {
+        guard let lit = jsLiteral(arg) else { return }
+        GameBridge.shared.webView?.evaluateJavaScript("window.LH && LH.ads && \(fn)(\(lit))", completionHandler: nil)
+    }
+}
+
+#if canImport(GoogleMobileAds)
+extension RewardedAds: FullScreenContentDelegate {
+    func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        self.ad = nil
+        done(earned)
+        load() // have the next one ready
+    }
+
+    func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+        self.ad = nil
+        done(false)
+        load()
+    }
+}
+#endif
 
 /// Avoids a retain cycle between WKUserContentController and the bridge.
 private final class WeakHandler: NSObject, WKScriptMessageHandler {
