@@ -86,7 +86,7 @@
     honey: { name: N('Honey', 'Bal'), c: '#e0a23a', sell: 11 },
   });
   if (G.MARKET) G.MARKET.push('marble', 'cheese', 'honey');
-  const FLOWERY = new Set(['flowers', 'garden', 'cherry', 'tulips', 'sunflowers', 'botanic', 'zengarden', 'park', 'bigpark', 'hobby']);
+  const FLOWERY = new Set(['flowers', 'garden', 'cherry', 'tulips', 'sunflowers', 'botanic', 'zengarden', 'park', 'bigpark', 'hobby', 'lavender', 'tulipmonument', 'florist']);
   // bees make more honey with flowers close by (up to +280%)
   function flowersNear(b) {
     const st = S(); let n = 0;

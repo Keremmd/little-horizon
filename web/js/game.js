@@ -428,6 +428,15 @@
     return { ok: true, b };
   }
   G.place = place;
+  // a building earns more with certain neighbours close by: def.near = [{ ids, r, m }]
+  G.nearMult = function (b, def) {
+    let m = 1;
+    for (const r of def.near || []) {
+      const hit = st.blist.some((o) => o !== b && r.ids.includes(o.id) && !(o.bt > 0) && o.x + (LH.DEFS[o.id].size || 1) - 1 >= b.x - r.r && o.x <= b.x + (def.size || 1) - 1 + r.r && o.y + (LH.DEFS[o.id].size || 1) - 1 >= b.y - r.r && o.y <= b.y + (def.size || 1) - 1 + r.r);
+      if (hit) m *= r.m;
+    }
+    return m;
+  };
   function finish(b) {
     if (live(b)) return;
     b.bt = 0; b.born = performance.now();
@@ -852,6 +861,7 @@
     const hm = 0.6 + 0.6 * (happy / 100);
     for (const e of earners) {
       let v = e.L.inc * staffing * (setInc.get(e.b.uid) || 1);
+      if (e.def.near) v *= G.nearMult(e.b, e.def);
       const sm = e.def.season ? e.def.season[sIdx] : 1;
       if (e.def.onWater && fx.waterStop) { e.b.inc = 0; continue; }
       if (e.def.cat === 'shops') {
