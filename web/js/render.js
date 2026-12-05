@@ -3283,20 +3283,17 @@
     ctx.fillStyle = f('#efebe2'); ctx.fill(paths.curb); ctx.fillStyle = f('#a7a194'); ctx.fill(paths.curbFace);
     ctx.fillStyle = f('#e9e6dc'); ctx.fill(paths.edge);
     if (!raw && WET > 0.02) { ctx.fillStyle = `rgba(36,50,64,${(0.22 * WET).toFixed(3)})`; ctx.fill(paths.asphalt); ctx.fill(paths.cobble); } // wet after rain
-    if (!raw && WET > 0.05) { // puddles and a sheen on the asphalt
-      ctx.save(); ctx.clip(paths.asphalt);
-      const g = ctx.createLinearGradient(VR.wl, VR.wt, VR.wr, VR.wb);
-      g.addColorStop(0, `rgba(210,228,240,${0.0})`); g.addColorStop(0.5, `rgba(210,228,240,${(0.3 * WET).toFixed(3)})`); g.addColorStop(1, 'rgba(210,228,240,0)');
-      ctx.fillStyle = g; ctx.fillRect(VR.wl, VR.wt, VR.wr - VR.wl, VR.wb - VR.wt);
-      const st = LH.state, x0 = Math.floor((VR.wl / HW + VR.wt / HH) / 2) - 2, y0 = Math.floor((VR.wt / HH - VR.wr / HW) / 2) - 2, x1 = Math.ceil((VR.wr / HW + VR.wb / HH) / 2) + 2, y1 = Math.ceil((VR.wb / HH - VR.wl / HW) / 2) + 2;
+    if (!raw && WET > 0.05 && cam.z > 0.45) { // puddles on the asphalt: one path for the water, one for the glints
+      const x0 = Math.floor((VR.wl / HW + VR.wt / HH) / 2) - 2, y0 = Math.floor((VR.wt / HH - VR.wr / HW) / 2) - 2, x1 = Math.ceil((VR.wr / HW + VR.wb / HH) / 2) + 2, y1 = Math.ceil((VR.wb / HH - VR.wl / HW) / 2) + 2;
+      const water = new Path2D(), glint = new Path2D();
       for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
         const h = Wd().hash(x, y, 77); if (h > 0.4 || !roadAt(x, y)) continue;
         const [px, py] = P(x + 0.25 + h, y + 0.35 + h * 0.6, 0), rx = (8 + h * 18), ry = rx * 0.45;
-        const pg = ctx.createLinearGradient(px, py - ry, px, py + ry); pg.addColorStop(0, `rgba(190,215,232,${(0.55 * WET).toFixed(3)})`); pg.addColorStop(1, `rgba(120,150,170,${(0.4 * WET).toFixed(3)})`);
-        ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(px, py, rx, ry, 0, 0, 7); ctx.fill();
-        ctx.strokeStyle = `rgba(255,255,255,${(0.35 * WET).toFixed(3)})`; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.ellipse(px - rx * 0.2, py - ry * 0.25, rx * 0.5, ry * 0.35, 0, Math.PI * 1.1, Math.PI * 1.7); ctx.stroke();
+        water.moveTo(px + rx, py); water.ellipse(px, py, rx, ry, 0, 0, 7);
+        const gx = px - rx * 0.2, gy = py - ry * 0.25; glint.moveTo(gx + Math.cos(Math.PI * 1.1) * rx * 0.5, gy + Math.sin(Math.PI * 1.1) * ry * 0.35); glint.ellipse(gx, gy, rx * 0.5, ry * 0.35, 0, Math.PI * 1.1, Math.PI * 1.7);
       }
-      ctx.restore(); void st;
+      ctx.fillStyle = `rgba(160,188,208,${(0.5 * WET).toFixed(2)})`; ctx.fill(water);
+      ctx.strokeStyle = `rgba(255,255,255,${(0.35 * WET).toFixed(2)})`; ctx.lineWidth = 0.8; ctx.stroke(glint);
     }
     ctx.fillStyle = f('#b79b74'); ctx.fill(paths.deck);
     ctx.fillStyle = f('#e2d4b2'); ctx.fill(paths.gravel);
@@ -3316,16 +3313,16 @@
       ctx.beginPath(); ctx.ellipse(cx, cy, 0.17 * RX, 0.17 * RY, 0, 0, 7); ctx.fillStyle = raw ? '#9cc27c' : C(SNOW > 0 ? mixHex('#9cc27c', '#eef2f3', 0.6 * SNOW) : '#9cc27c'); ctx.fill();
       if (cam.z > 0.5 && SNOW < 0.4) for (let i = 0; i < 6; i++) { const a = i * 1.05; ctx.fillStyle = ['#e9b7c4', '#f3f1ea', '#e8c873'][i % 3]; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 4.5, cy + Math.sin(a) * 2.2, 0.9, 0, 7); ctx.fill(); }
     }
-    if (!raw && WET > 0.05 && SNOW < 0.3) { // puddles that mirror the sky, or the lamps at night
-      const nt = env.night > 0.45;
+    if (!raw && WET > 0.05 && SNOW < 0.3 && paths.puddles.length) { // puddles that mirror the sky, or the lamps at night
+      const nt = env.night > 0.45, pool = new Path2D(), shine = new Path2D();
       for (const [x, y, a, c2] of paths.puddles) {
         const [cx, cy] = P(x + 0.28 + a * 0.44, y + 0.28 + c2 * 0.44, 0);
-        const r = 0.1 + a * 0.07;
-        ctx.fillStyle = nt ? `rgba(60,74,100,${(0.75 * WET).toFixed(3)})` : `rgba(178,204,222,${(0.7 * WET).toFixed(3)})`;
-        ctx.beginPath(); ctx.ellipse(cx, cy, r * RX, r * RY, 0, 0, 7); ctx.fill();
-        ctx.fillStyle = nt ? `rgba(255,214,150,${(0.35 * WET).toFixed(3)})` : `rgba(255,255,255,${(0.45 * WET).toFixed(3)})`;
-        ctx.beginPath(); ctx.ellipse(cx - r * RX * 0.25, cy - r * RY * 0.2, r * RX * 0.35, r * RY * 0.22, 0, 0, 7); ctx.fill();
+        const r = 0.1 + a * 0.07, sx = cx - r * RX * 0.25, sy = cy - r * RY * 0.2;
+        pool.moveTo(cx + r * RX, cy); pool.ellipse(cx, cy, r * RX, r * RY, 0, 0, 7);
+        shine.moveTo(sx + r * RX * 0.35, sy); shine.ellipse(sx, sy, r * RX * 0.35, r * RY * 0.22, 0, 0, 7);
       }
+      ctx.fillStyle = nt ? `rgba(60,74,100,${(0.75 * WET).toFixed(2)})` : `rgba(178,204,222,${(0.7 * WET).toFixed(2)})`; ctx.fill(pool);
+      ctx.fillStyle = nt ? `rgba(255,214,150,${(0.35 * WET).toFixed(2)})` : `rgba(255,255,255,${(0.45 * WET).toFixed(2)})`; ctx.fill(shine);
     }
     if (!raw && paths.leaves.length) { // autumn leaves blown against the kerb
       const LC = ['#d9893d', '#c9622f', '#e2b04a', '#a8572e'];
@@ -3769,8 +3766,9 @@
   }
 
   R.frame = function (now) {
-    const dt = Math.min(0.05, (now - lastT) / 1000);
+    const iv = now - lastT, dt = Math.min(0.05, iv / 1000);
     lastT = now;
+    adaptRes(iv, dt);
     T += dt;
     const st = LH.state;
     if (!st || !ctx) return;
@@ -3931,7 +3929,7 @@
             const uc = ['#d9584a', '#4f86b8', '#e8b84a', '#5d9a62', '#2f3a44', '#c27ab8'][Math.floor(hk * 60) % 6];
             ctx.strokeStyle = '#4a4f52'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(x + 0.9, y - 4.6); ctx.lineTo(x + 0.5, y - 10); ctx.stroke();
             ctx.fillStyle = C(uc); ctx.beginPath(); ctx.moveTo(x - 4.2, y - 9.2); ctx.quadraticCurveTo(x + 0.5, y - 14.5, x + 5.2, y - 9.2); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = C(uc, -0.18); for (let k = 0; k < 4; k++) { const a0 = x - 4.2 + k * 2.35; ctx.beginPath(); ctx.moveTo(a0, y - 9.2); ctx.quadraticCurveTo(a0 + 1.17, y - 10.2, a0 + 2.35, y - 9.2); ctx.closePath(); ctx.fill(); }
+            ctx.fillStyle = C(uc, -0.18); ctx.beginPath(); for (let k = 0; k < 4; k++) { const a0 = x - 4.2 + k * 2.35; ctx.moveTo(a0, y - 9.2); ctx.quadraticCurveTo(a0 + 1.17, y - 10.2, a0 + 2.35, y - 9.2); ctx.closePath(); } ctx.fill();
           } else if (hk > 0.82) {
             const dd = DIRS[o.w.d || 0] || [1, 0], bx = x - (dd[0] - dd[1]) * 4.5, by = y - (dd[0] + dd[1]) * 2.2 + 0.4, hop = Math.abs(Math.sin(T * 12 + o.w.p * 9)) * 0.6;
             ctx.strokeStyle = 'rgba(70,60,50,0.6)'; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.moveTo(x + 1.2, y - 3); ctx.quadraticCurveTo((x + bx) / 2, y - 1, bx, by - 2.2); ctx.stroke();
@@ -4221,24 +4219,30 @@
         if (d.z == null) d.z = Math.random();
         if (d.z < lo || d.z >= hi) continue;
         d.y += (d.s || 500) * dt; d.x -= (d.s || 500) * wind * dt;
-        if (d.y > H) { if (splashes.length < 70 && Math.random() < 0.6) splashes.push({ x: d.x, y: H * (0.2 + Math.random() * 0.8), t: 0, z: d.z }); d.y = -20; d.x = Math.random() * W * 1.2; }
+        if (d.y > H) { if (splashes.length < 40 && Math.random() < 0.5) splashes.push({ x: d.x, y: H * (0.2 + Math.random() * 0.8), t: 0, z: d.z }); d.y = -20; d.x = Math.random() * W * 1.2; }
         ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - (d.l || 12) * wind, d.y + (d.l || 12));
       }
       ctx.stroke();
     }
+    // splashes: rings in three fading steps, each step one path (a few draw calls instead of hundreds)
+    const ring = [new Path2D(), new Path2D(), new Path2D()], hop = new Path2D();
     for (let i = splashes.length - 1; i >= 0; i--) {
       const p = splashes[i]; p.t += dt * 2.6;
       if (p.t >= 1) { splashes.splice(i, 1); continue; }
-      const s = 0.7 + (p.z || 0.5) * 0.8, a = 1 - p.t;
-      ctx.strokeStyle = `rgba(240,246,250,${0.6 * a})`; ctx.lineWidth = 0.8;
-      ctx.beginPath(); ctx.ellipse(p.x, p.y, (1.5 + p.t * 6) * s, (0.6 + p.t * 2.4) * s, 0, 0, 7); ctx.stroke();
-      if (p.t > 0.25) { ctx.strokeStyle = `rgba(240,246,250,${0.35 * a})`; ctx.beginPath(); ctx.ellipse(p.x, p.y, (p.t * 3) * s, (p.t * 1.1) * s, 0, 0, 7); ctx.stroke(); }
-      if (p.t < 0.35) { ctx.fillStyle = `rgba(245,250,252,${0.8 * a})`; for (let j = -1; j <= 1; j++) { ctx.beginPath(); ctx.arc(p.x + j * 2.2 * s, p.y - (1 + p.t * 10 - p.t * p.t * 18) * s - (j ? 0 : 1), 0.7, 0, 7); ctx.fill(); } }
+      const s = 0.7 + (p.z || 0.5) * 0.8, rx = (1.5 + p.t * 6) * s, ry = (0.6 + p.t * 2.4) * s;
+      const rp = ring[Math.min(2, Math.floor(p.t * 3))]; rp.moveTo(p.x + rx, p.y); rp.ellipse(p.x, p.y, rx, ry, 0, 0, 7);
+      if (p.t < 0.3) { const hy = p.y - (1 + p.t * 10 - p.t * p.t * 18) * s; hop.rect(p.x - 2.2 * s - 0.6, hy - 0.6, 1.2, 1.2); hop.rect(p.x - 0.6, hy - 1.6, 1.2, 1.2); hop.rect(p.x + 2.2 * s - 0.6, hy - 0.6, 1.2, 1.2); }
     }
-    const g = ctx.createLinearGradient(0, H * 0.55, 0, H); g.addColorStop(0, 'rgba(200,212,222,0)'); g.addColorStop(1, nt ? `rgba(120,135,155,${0.16 * k})` : `rgba(214,224,232,${0.22 * k})`);
-    ctx.fillStyle = g; ctx.fillRect(0, H * 0.55, W, H * 0.45);
+    ctx.lineWidth = 0.8;
+    for (let r = 0; r < 3; r++) { ctx.strokeStyle = `rgba(240,246,250,${(0.55 - r * 0.17).toFixed(2)})`; ctx.stroke(ring[r]); }
+    ctx.fillStyle = 'rgba(245,250,252,0.7)'; ctx.fill(hop);
+    // haze at the bottom and a grey tint: one gradient, made again only when the screen, the night or the strength changes
+    const gk = H + '|' + nt + '|' + k;
+    if (rainG.k !== gk) { const g = ctx.createLinearGradient(0, H * 0.55, 0, H); g.addColorStop(0, 'rgba(200,212,222,0)'); g.addColorStop(1, nt ? `rgba(120,135,155,${0.16 * k})` : `rgba(214,224,232,${0.22 * k})`); rainG.k = gk; rainG.g = g; }
     ctx.fillStyle = `rgba(70,85,100,${0.06 * k})`; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = rainG.g; ctx.fillRect(0, H * 0.55, W, H * 0.45);
   }
+  const rainG = { k: '', g: null };
   // soft cloud shadows drifting over the map on grey days
   const shadows = [];
   function drawCloudShadows(dt) {
@@ -4838,9 +4842,19 @@
   }
 
   // ---------- camera & coords ---------------------------------------------------
+  // adaptive sharpness: if the map keeps dropping frames, draw at 2x instead of 2.5x. A drop caused by rain goes
+  // back to full sharpness once the weather is calm again; a drop on a dry day (or a second drop) stays for the session.
+  let dprCap = 2.5, slowT = 0, calmT = 0, dprDrops = 0, rainDrop = false;
+  function adaptRes(iv, dt) {
+    if (R.menuMode || (LH.ui && LH.ui.sheet) || document.hidden || iv > 250) { slowT = 0; return; }
+    slowT = iv > 26 ? slowT + iv / 1000 : Math.max(0, slowT - iv / 2000);
+    if (slowT > 2.5 && dprCap > 2 && (window.devicePixelRatio || 1) > 2) { dprCap = 2; slowT = 0; calmT = 0; dprDrops++; rainDrop = !!env.rain || WET > 0.05; R.resize(); return; }
+    if (dprCap < 2.5 && rainDrop && dprDrops < 2 && !env.rain && WET < 0.05) { calmT += dt; if (calmT > 8) { dprCap = 2.5; calmT = 0; R.resize(); } } else calmT = 0;
+  }
+  R.dpr = () => dpr;
   R.init = function (canvas) { cv = canvas; ctx = cv.getContext('2d', { alpha: false }); R.resize(); };
   R.resize = function () {
-    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    dpr = Math.min(window.devicePixelRatio || 1, dprCap);
     W = window.innerWidth; H = window.innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
