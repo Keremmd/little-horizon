@@ -1279,7 +1279,7 @@
       ${econHead()}
       ${festCard()}
       <div class="group" style="padding-top:12px;padding-bottom:10px"><small style="color:var(--muted);font-weight:700;font-size:12px">${t('netIncome')}</small>
-        <div class="big-net" data-e="net">${sign(e.net || 0)}<small>${t('goldMin')}</small></div>${splitBar(e)}<canvas class="spark" width="600" height="150"></canvas></div>
+        <div class="big-net" data-e="net">${sign(e.net || 0)}<small>${t('goldMin')}</small></div>${splitBar(e)}<canvas class="spark" width="600" height="150"></canvas><div class="spark-l"></div></div>
       <div class="group"><h3>${t('balance')}</h3>
         ${row(t('taxes'), '+' + fmt(e.taxInc || 0), 'pos')}${row(t('commerce'), '+' + fmt(e.shopInc || 0), 'pos')}${row(t('industryInc'), '+' + fmt(e.indInc || 0), 'pos')}${e.tourInc ? row(t('tourIncome'), '+' + fmt(e.tourInc), 'pos') : ''}${(e.xInc || []).map((r) => row(r.k, (r.v >= 0 ? '+' : '−') + fmt(Math.abs(Math.round(r.v))), r.v >= 0 ? 'pos' : 'neg')).join('')}${row(t('services'), '−' + fmt(e.upk || 0), 'neg')}
         <div class="line"><span class="k">${t('taxRate')}</span><span class="v" data-e="tax">${Math.round(s.tax * 10)}%</span></div>
@@ -1316,25 +1316,29 @@
     return `<div class="split"><span class="in" style="width:${(inc / tot) * 100}%"></span><span class="out" style="width:${(out / tot) * 100}%"></span></div>
       <div class="split-l"><span><i class="in"></i>${tr ? 'Gelen' : 'In'} +${fmt(Math.round(inc))}</span><span><i class="out"></i>${tr ? 'Giden' : 'Out'} −${fmt(Math.round(out))}</span></div>`;
   }
+  // gold over the last few minutes: the line fills the box at its real pixel size, the labels sit underneath
   function drawSpark(c, data) {
+    const lab = c.nextElementSibling, tr = LH.lang === 'tr', dpr = Math.min(3, window.devicePixelRatio || 1);
+    const cw = c.clientWidth || 300, ch = c.clientHeight || 64;
+    c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr);
     const x = c.getContext('2d');
-    const w = c.width, h = c.height;
-    x.clearRect(0, 0, w, h);
-    if (!data || data.length < 2) { x.fillStyle = '#b8b6ad'; x.font = '24px sans-serif'; x.fillText('…', w / 2, h / 2); return; }
-    const mn = Math.min(...data), mx = Math.max(...data), rg = mx - mn || 1;
-    x.beginPath();
-    data.forEach((v, i) => { const px = (i / (data.length - 1)) * w, py = h - 10 - ((v - mn) / rg) * (h - 24); i ? x.lineTo(px, py) : x.moveTo(px, py); });
-    x.strokeStyle = '#5b8264'; x.lineWidth = 4; x.lineJoin = 'round'; x.stroke();
-    x.lineTo(w, h); x.lineTo(0, h); x.closePath();
-    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(91,130,100,.25)'); g.addColorStop(1, 'rgba(91,130,100,0)');
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, cw, ch);
+    if (!data || data.length < 2) { if (lab) lab.innerHTML = `<span>${tr ? 'Grafik birkaç saniye içinde dolar' : 'The chart fills in a few seconds'}</span>`; return; }
+    const mn = Math.min(...data), mx = Math.max(...data), rg = mx - mn || 1, pad = 7, r = 4;
+    const X = (i) => r + (i / (data.length - 1)) * (cw - r * 2), Y = (v) => ch - pad - ((v - mn) / rg) * (ch - pad * 2);
+    x.beginPath(); data.forEach((v, i) => (i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))));
+    x.strokeStyle = '#5b8264'; x.lineWidth = 2; x.lineJoin = 'round'; x.lineCap = 'round'; x.stroke();
+    x.lineTo(X(data.length - 1), ch); x.lineTo(X(0), ch); x.closePath();
+    const g = x.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, 'rgba(91,130,100,.22)'); g.addColorStop(1, 'rgba(91,130,100,0)');
     x.fillStyle = g; x.fill();
-    // the highest and lowest point, and which end is now
-    x.font = '600 20px -apple-system, system-ui, sans-serif'; x.fillStyle = '#9a968b'; x.textAlign = 'right';
-    x.fillText(LH.short(Math.round(mx)), w - 4, 20); x.fillText(LH.short(Math.round(mn)), w - 4, h - 16);
-    x.textAlign = 'left'; x.fillText(LH.lang === 'tr' ? 'şimdi →' : 'now →', 4, 20);
-    const lx = w, ly = h - 10 - ((data[data.length - 1] - mn) / rg) * (h - 24);
-    x.fillStyle = '#5b8264'; x.beginPath(); x.arc(lx - 6, ly, 7, 0, 7); x.fill();
+    const last = data[data.length - 1];
+    x.fillStyle = '#5b8264'; x.beginPath(); x.arc(X(data.length - 1), Y(last), r, 0, 7); x.fill();
+    if (lab) {
+      const sec = (data.length - 1) * 5, ago = sec >= 60 ? `${Math.round(sec / 60)} ${tr ? 'dk' : 'min'}` : `${sec} ${tr ? 'sn' : 's'}`;
+      lab.innerHTML = `<span>${tr ? `${ago} önce` : `${ago} ago`} <b>${fmt(data[0])}</b></span><span>${tr ? 'Şimdi' : 'Now'} <b>${fmt(last)}</b></span>`;
+    }
   }
+
 
   // ---------- views ------------------------------------------------------------------------------
   RENDERERS.views = function (body) {
