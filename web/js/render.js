@@ -4100,6 +4100,8 @@
     const FA = R.farAlpha && !R.menuMode ? R.farAlpha(cam.z) : 0;
     if (FA < 1) drawGround();
     if (FA > 0) R.farPaint(ctx, VR, FA, env);
+    // the rainbow stands far behind the town, under the roads, trees and buildings (rainbow.js)
+    if (R.rainbowDraw && R.rbA > 0 && !R.menuMode) R.rainbowDraw(ctx, FA);
     // flat things: roads
     const roadList = [], objs = [];
     const lst = st.blist;
@@ -5174,57 +5176,7 @@
     if (wind) { ctx.fillStyle = 'rgba(235,242,248,0.16)'; ctx.fillRect(0, 0, W, H); }
   }
   let wasCloud = false, rainbowT = 0;
-  // a whole bow over the town, sweeping in from its left foot; the two feet glow where they meet the town
-  let rb5 = null;
-  function rainbowGeo5() { const r = Math.min(W * 0.47, H * 0.4), crown = Math.max(H * 0.2, 150); return { r, cx: W / 2, crown, cy: crown + r, band: r * 0.15 }; }
-  function rainbowImg5() {
-    const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
-    if (rb5 && rb5.width === pw && rb5.height === ph) return rb5;
-    rb5 = document.createElement('canvas'); rb5.width = pw; rb5.height = ph;
-    const c = rb5.getContext('2d'); c.scale(dpr, dpr);
-    const { r, cx, cy, crown, band } = rainbowGeo5();
-    const COLS = ['164,120,220', '110,140,238', '96,196,226', '128,208,128', '255,226,112', '255,170,92', '238,98,96'];
-    const bow = (R0, bw, cols, k) => {
-      const a = R0 - bw, g = c.createRadialGradient(cx, cy, a - bw * 0.5, cx, cy, R0 + bw * 0.5), span = bw * 2, at = (rad) => Math.max(0, Math.min(1, (rad - (a - bw * 0.5)) / span));
-      g.addColorStop(0, 'rgba(255,255,255,0)');
-      cols.forEach((col, n) => g.addColorStop(at(a + (bw * (n + 0.5)) / cols.length), `rgba(${col},${(n === 0 || n === cols.length - 1 ? 0.46 : 0.62) * k})`));
-      g.addColorStop(1, `rgba(${cols[cols.length - 1]},0)`);
-      c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R0 + bw * 0.5, Math.PI, 0); c.arc(cx, cy, Math.max(1, a - bw * 0.5), 0, Math.PI, true); c.fill();
-    };
-    // brighter sky inside the bow, darker band between the two bows (as in nature)
-    const sky = c.createRadialGradient(cx, cy, r * 0.3, cx, cy, r - band);
-    sky.addColorStop(0, 'rgba(255,255,255,0)'); sky.addColorStop(0.8, 'rgba(255,255,255,0.08)'); sky.addColorStop(1, 'rgba(255,255,255,0.16)');
-    c.fillStyle = sky; c.beginPath(); c.arc(cx, cy, r - band, Math.PI, 0); c.fill();
-    bow(r, band, COLS, 1);
-    // two faint supernumerary stripes just inside the violet edge
-    c.lineWidth = band * 0.12; [['150,200,150', 0.18], ['170,130,220', 0.14]].forEach(([col, al], i) => { c.strokeStyle = `rgba(${col},${al})`; c.beginPath(); c.arc(cx, cy, r - band * (1.12 + i * 0.16), Math.PI, 0); c.stroke(); });
-    bow(r * 1.3, band * 0.8, COLS.slice().reverse(), 0.3);
-    c.globalCompositeOperation = 'destination-in';
-    const f = c.createLinearGradient(0, crown - r * 0.5, 0, cy);
-    f.addColorStop(0, 'rgba(0,0,0,1)'); f.addColorStop(0.7, 'rgba(0,0,0,1)'); f.addColorStop(0.9, 'rgba(0,0,0,0.55)'); f.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = f; c.fillRect(0, 0, W, H);
-    // a soft glow where each foot meets the town
-    c.globalCompositeOperation = 'source-over';
-    const fy = crown + r * 0.84, dx = Math.sqrt(Math.max(0, (r - band / 2) ** 2 - (cy - fy) ** 2));
-    for (const x of [cx - dx, cx + dx]) { const g = c.createRadialGradient(x, fy, 0, x, fy, band * 1.6); g.addColorStop(0, 'rgba(255,250,230,0.42)'); g.addColorStop(0.5, 'rgba(255,236,200,0.16)'); g.addColorStop(1, 'rgba(255,236,200,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(x, fy, band * 1.6, band * 0.9, 0, 0, 7); c.fill(); }
-    return rb5;
-  }
-  function drawRainbow5(a, age) {
-    const { r, cx, cy, band } = rainbowGeo5(), sweep = Math.min(1, age / 2.6), e = 1 - (1 - sweep) ** 3;
-    ctx.save(); ctx.globalAlpha = a;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r * 1.6, Math.PI - 0.05, Math.PI + (Math.PI + 0.1) * e); ctx.closePath(); ctx.clip();
-    ctx.drawImage(rainbowImg5(), 0, 0, W, H);
-    // sparkles drifting along the bow
-    for (let i = 0; i < 16; i++) {
-      const t = ((T * 0.05 + i / 16) % 1), ang = Math.PI + t * Math.PI, rr = r - band * (0.2 + ((i * 37) % 10) / 14);
-      const x = cx + Math.cos(ang) * rr, y = cy + Math.sin(ang) * rr, tw = 0.5 + 0.5 * Math.sin(T * 5 + i * 1.7);
-      if (y > cy - r * 0.2) continue;
-      ctx.fillStyle = `rgba(255,255,255,${(0.75 * tw).toFixed(3)})`; ctx.beginPath(); ctx.arc(x, y, 1 + tw * 1.4, 0, 7); ctx.fill();
-      ctx.fillRect(x - 3.5 * tw, y - 0.3, 7 * tw, 0.6); ctx.fillRect(x - 0.3, y - 3.5 * tw, 0.6, 7 * tw);
-    }
-    ctx.restore();
-  }
-  R.rainbow = () => { rainbowT = 22; }; // used by tests and screenshots
+  R.rainbow = (t) => { rainbowT = t || 22; }; // used by tests and screenshots
 
   function drawWeather(dt, hour) {
     const calm = !WX || (!WX.snow && !WX.fog && !WX.rain);
@@ -5232,13 +5184,11 @@
     if (wasCloud && !cloudy && env.night < 0.4 && calm && Math.random() < 0.5) rainbowT = 26;
     wasCloud = cloudy;
     if (!calm || env.night > 0.4) rainbowT = Math.min(rainbowT, 0);
+    R.rbA = 0;
     if (rainbowT > 0) {
       rainbowT -= dt;
       const a = Math.min(1, rainbowT / 6, (26 - rainbowT) / 4);
-      ctx.save();
-      ctx.globalAlpha = a * 0.9;
-      drawRainbow5(a, 26 - rainbowT);
-      ctx.restore();
+      R.rbA = a; R.rbAge = 26 - rainbowT; // drawn in the world on the next frame (rainbow.js)
     }
     // morning mist
     if (hour > 5 && hour < 8.6 && !R.menuMode) {
