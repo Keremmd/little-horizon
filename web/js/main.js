@@ -108,6 +108,7 @@
     // a tap while the hand button is on should not drop a road tile
     if (p && !gesture.moved && e.type === 'pointerup' && !(gesture.kind === 'pan' && UI.panLock)) UI.tap(e.clientX, e.clientY);
     if (gesture.kind !== 'pan' || performance.now() - lastMove > 80) vel.x = vel.y = 0;
+    if (gesture.kind === 'paint' && gesture.started && UI.paintEnd) UI.paintEnd(); // edit mode: an area drag picks everything up on release
     gesture = null; lastPaint = null; edge = null;
   }
   cv.addEventListener('pointerup', end);

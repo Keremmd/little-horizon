@@ -3,6 +3,7 @@
   const LH = (window.LH = window.LH || {});
 
   LH.CATS = [
+    { id: 'roads', dot: '#9a9a9a', name: { en: 'Roads', tr: 'Yollar' } }, // first: the most used tab
     { id: 'homes', dot: '#e0a27c', name: { en: 'Homes', tr: 'Konut' } },
     { id: 'shops', dot: '#7ea6c9', name: { en: 'Shops', tr: 'Ticaret' } },
     { id: 'industry', dot: '#a8a092', name: { en: 'Industry', tr: 'Sanayi' } },
@@ -11,7 +12,6 @@
     { id: 'nature', dot: '#86b07a', name: { en: 'Nature', tr: 'Doğa' } },
     { id: 'decor', dot: '#b49ad0', name: { en: 'Decor', tr: 'Süsleme' } },
     { id: 'water', dot: '#5fb3c4', name: { en: 'Waterfront', tr: 'Kıyı & Deniz' } },
-    { id: 'roads', dot: '#9a9a9a', name: { en: 'Roads', tr: 'Yollar' } },
   ];
 
   LH.STAGES = [

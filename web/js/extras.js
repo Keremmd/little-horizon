@@ -10,7 +10,7 @@
   // ---------- build tabs ----------
   const at = (id) => LH.CATS.findIndex((c) => c.id === id);
   LH.CATS.splice(at('water') + 1, 0, { id: 'landmark', dot: '#d4a24c', name: N('Landmarks', 'Simge Yapılar') });
-  LH.CATS.splice(at('roads'), 0, { id: 'terrain', dot: '#b59b74', name: N('Terraform', 'Arazi Düzenle') });
+  LH.CATS.push({ id: 'terrain', dot: '#b59b74', name: N('Terraform', 'Arazi Düzenle') });
 
   // ---------- landmarks (one of each, built over time) ----------
   const LM = (o) => Object.assign(o, { tab: 'landmark', unique: true, size: 2 });

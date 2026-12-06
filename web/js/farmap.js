@@ -166,15 +166,38 @@
     const own = (px, py) => Wo.plotUnlocked(px, py);
     // land for sale: dashed edge and a price tag
     const x0 = Math.floor((VR.rmin + VR.cmin) / 2), x1 = Math.ceil((VR.rmax + VR.cmax) / 2), y0 = Math.floor((VR.rmin - VR.cmax) / 2), y1 = Math.ceil((VR.rmax - VR.cmin) / 2);
+    // tags stay inside the free part of the screen: under the HUD, above the bottom bar (near tags take over below FA 0.5)
+    const hud = document.getElementById('row2'), T0 = (hud ? hud.getBoundingClientRect().bottom : 120) + 90, B0 = innerHeight - 250, rim = [], tagsOn = FA >= 0.5;
     for (let py = Math.floor(y0 / PS) - 1; py <= Math.floor(y1 / PS) + 1; py++) for (let px = Math.floor(x0 / PS) - 1; px <= Math.floor(x1 / PS) + 1; px++) {
       if (!Wo.plotBuyable(px, py)) continue;
-      const [cx, cy] = R.P((px + 0.5) * PS, (py + 0.5) * PS, 0);
+      let [cx, cy] = R.P((px + 0.5) * PS, (py + 0.5) * PS, 0);
       const price = Wo.plotCost(px, py), b = Wo.getPlot(px, py).biome, bn = LH.BIOMES[b] ? LH.L(LH.BIOMES[b].name) : b;
       ctx.save(); ctx.globalAlpha = FA;
       ctx.setLineDash([10 / z, 8 / z]); ctx.lineWidth = 2.2 / z; ctx.strokeStyle = 'rgba(255,255,255,0.85)';
       ctx.beginPath(); const c = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b2]) => R.P((px + a) * PS, (py + b2) * PS, 0)); ctx.moveTo(c[0][0], c[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(c[i][0], c[i][1]); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
       // the tag (constant size on screen)
       const s = 1 / z, w = 96 * s, h = 40 * s;
+      if (!tagsOn) { ctx.restore(); continue; }
+      { // a tag half off the screen slides fully in; land past the edge becomes a small price pill on the rim, its arrow pointing at the land
+        const m = ctx.getTransform(), d = ctx.canvas.width / innerWidth, sx = (m.a * cx + m.c * cy + m.e) / d, sy = (m.b * cx + m.d * cy + m.f) / d, Wd = innerWidth;
+        const toW = (X, Y) => { const iv = m.inverse(); return [iv.a * X * d + iv.c * Y * d + iv.e, iv.b * X * d + iv.d * Y * d + iv.f]; };
+        if (sx > -10 && sx < Wd + 10 && sy > T0 - 30 && sy < B0 + 30) {
+          const qx = Math.max(56, Math.min(Wd - 56, sx)), qy = Math.max(T0, Math.min(B0, sy)); [cx, cy] = toW(qx, qy);
+        } else {
+          const qx = Math.max(52, Math.min(Wd - 52, sx)), qy = Math.max(T0, Math.min(B0, sy));
+          if (rim.some(([a, b2]) => Math.abs(a - qx) < 80 && Math.abs(b2 - qy) < 40)) { ctx.restore(); continue; }
+          rim.push([qx, qy]);
+          const an = Math.atan2(sy - qy, sx - qx), [wx, wy] = toW(qx, qy), pw = 64 * s, ph = 26 * s;
+          ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.shadowColor = 'rgba(40,50,40,0.22)'; ctx.shadowBlur = 8 * s; ctx.shadowOffsetY = 2 * s;
+          ctx.beginPath(); ctx.roundRect(wx - pw / 2, wy - ph / 2, pw, ph, 13 * s); ctx.fill(); ctx.shadowColor = 'transparent';
+          ctx.fillStyle = '#e2b340'; ctx.beginPath(); ctx.arc(wx - pw / 2 + 12 * s, wy, 5 * s, 0, 7); ctx.fill();
+          ctx.fillStyle = '#2f3a2c'; ctx.font = `800 ${11.5 * s}px Inter, system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText(LH.short ? LH.short(price) : String(price), wx - pw / 2 + 21 * s, wy + 0.5 * s);
+          const rr = Math.abs(Math.cos(an)) * pw / 2 + Math.abs(Math.sin(an)) * ph / 2;
+          ctx.translate(wx, wy); ctx.rotate(an); ctx.fillStyle = '#4a6f53'; ctx.beginPath(); ctx.moveTo(rr + 9 * s, 0); ctx.lineTo(rr + 1 * s, -6 * s); ctx.lineTo(rr + 1 * s, 6 * s); ctx.closePath(); ctx.fill();
+          ctx.restore(); continue;
+        }
+      }
       ctx.fillStyle = 'rgba(255,255,255,0.94)'; ctx.shadowColor = 'rgba(40,50,40,0.25)'; ctx.shadowBlur = 10 * s; ctx.shadowOffsetY = 3 * s;
       ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h, 12 * s); ctx.fill(); ctx.shadowColor = 'transparent';
       ctx.fillStyle = '#e2b340'; ctx.beginPath(); ctx.arc(cx - w / 2 + 16 * s, cy - 5 * s, 6 * s, 0, 7); ctx.fill();
@@ -207,7 +230,7 @@
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = FA;
     const W = innerWidth, H = innerHeight, gr = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.75);
     gr.addColorStop(0, 'rgba(236,224,196,0)'); gr.addColorStop(1, 'rgba(226,210,174,0.55)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
-    const cx = 40, cy = 168, r = 22; // top left, under the HUD
+    const cx = 40, cy = (hud ? hud.getBoundingClientRect().bottom : 120) + 40, r = 22; // top left, just under the HUD
     ctx.fillStyle = 'rgba(255,252,244,0.85)'; ctx.beginPath(); ctx.arc(cx, cy, r + 8, 0, 7); ctx.fill();
     ctx.strokeStyle = 'rgba(90,80,60,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, 7); ctx.stroke();
     // north is up-left on this map (the world's -x, -y corner)

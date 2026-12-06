@@ -55,6 +55,7 @@
     town = k ? [su / k, sv / k] : [8, 10]; return town;
   }
 
+  R.rainbowSpot = () => { const t = middle(); return [t[0] - 2.5, t[1] - 2.5]; }; // where the bow stands (zprop10.js flies there)
   R.rainbowDraw = function (ctx, FA) {
     const a = (R.rbA || 0) * (1 - (FA || 0)); if (a <= 0.01) return;
     const t = middle(), [x, y] = R.P(t[0] - 2.5, t[1] - 2.5, 0), grow = ease((R.rbAge || 0) / 3);

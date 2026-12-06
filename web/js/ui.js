@@ -245,6 +245,7 @@
       $('#mContinue').classList.add('mc2');
     }
     $('#mNew').classList.toggle('primary', !G().hasSave());
+    if (UI.afterText) UI.afterText(); // zprop5.js: the continue card with the city picture is drawn again after a language switch
   }
   UI.applyText = applyText;
 
@@ -423,7 +424,9 @@
     requestAnimationFrame(() => { UI.sheetTall = !!UI.sheet && $('#sheet').offsetHeight > innerHeight * 0.55; });
     if (first) sfx('open');
     $$('#nav [data-nav]').forEach((b) => b.classList.toggle('on', b.dataset.nav === kind));
+    for (const f of UI.sheetHooks) try { f(kind, arg, first); } catch (e) { console.error(e); }
   }
+  UI.sheetHooks = []; UI.closeHooks = []; // zprop10.js: the half-height info sheet and its camera
   function closeSheet(silent) {
     if (!UI.sheet) return;
     UI.sheet = null; UI.sheetLive = null;
@@ -433,6 +436,7 @@
     if (UI.mode === 'idle') R().selected = null;
     if (UI.mode !== 'line') R().showLines = false;
     if (UI.mode === 'land' && !silent) setMode('idle');
+    for (const f of UI.closeHooks) try { f(); } catch (e) { console.error(e); }
   }
   UI.openSheet = openSheet; UI.closeSheet = closeSheet;
   function rerender() { if (UI.sheet) { const y = $('#sheetBody').scrollTop; openSheet(UI.sheet, UI.sheetArg); $('#sheetBody').scrollTop = y; } }
@@ -463,20 +467,21 @@
     const s = S();
     UI.bq = '';
     body.innerHTML = `
-      <div class="sh-head"><h2>${t('build')}</h2><span class="money">${coin}<span data-live="gold">${fmt(s.gold)}</span></span><button class="xbtn" data-x>${ic('close')}</button></div>
+      <div class="sh-head"><h2>${t('build')}</h2><button class="edit10" data-edit>${ic('move')}<span>${LH.lang === 'tr' ? 'Düzenle' : 'Edit'}</span>${G().inv().length ? `<em>${G().inv().length}</em>` : ''}</button><span class="money">${coin}<span data-live="gold">${fmt(s.gold)}</span></span><button class="xbtn" data-x>${ic('close')}</button></div>
       <label class="bsearch">${ic('search')}<input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${t('searchBuild')}" aria-label="${t('searchBuild')}"><button class="bclear" data-clear hidden aria-label="${t('close')}">${ic('close')}</button></label>
       <div class="chips"><button data-cat="fav" class="fav ${UI.cat === 'fav' ? 'on' : ''}">${ic('star')}${t('favRecent')}</button>${LH.CATS.map((c) => `<button data-cat="${c.id}" class="${UI.cat === c.id ? 'on' : ''}"><span class="d" style="background:${c.dot}"></span>${L(c.name)}</button>`).join('')}
         <button class="tool" data-tool="bulldoze">${ic('trash')}${t('bulldoze')}</button></div>
       <div class="cards"></div>`;
     renderCards(body);
     body.querySelector('[data-x]').onclick = () => closeSheet();
+    body.querySelector('[data-edit]').onclick = () => { closeSheet(true); sfx('select'); setMode('edit'); }; // zedit.js
     const inp = body.querySelector('.bsearch input'), clr = body.querySelector('[data-clear]');
     inp.oninput = () => { UI.bq = inp.value; clr.hidden = !inp.value; body.classList.toggle('searching', !!inp.value.trim()); renderCards(body); };
     inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
     clr.onclick = (e) => { e.preventDefault(); inp.value = ''; inp.oninput(); };
     body.querySelector('.chips').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.tool) { closeSheet(true); setMode('bulldoze'); return; }
+      if (b.dataset.tool) { closeSheet(true); setMode(b.dataset.tool); return; }
       UI.cat = b.dataset.cat; sfx('tap');
       if (inp.value) { inp.value = ''; UI.bq = ''; clr.hidden = true; body.classList.remove('searching'); }
       $$('.chips button', body).forEach((x) => x.classList.toggle('on', x === b));
@@ -551,9 +556,11 @@
 
   // ---------- placing --------------------------------------------------------------------
   function setMode(m) {
+    if (m === 'idle' && UI.fromInv) m = 'edit'; // leaving a piece from the inventory goes back to edit mode (zedit.js)
+    if (m !== 'place') UI.fromInv = false;
     UI.mode = m;
     UI.panLock = false;
-    document.body.classList.toggle('placing', m === 'place' || m === 'bulldoze' || m === 'move' || m === 'land' || m === 'line');
+    document.body.classList.toggle('placing', m === 'place' || m === 'bulldoze' || m === 'move' || m === 'land' || m === 'line' || m === 'edit');
     R().landMode = m === 'land';
     if (m === 'line') { UI.lineDraft = UI.lineDraft || []; R().lineDraft = UI.lineDraft; R().showLines = true; }
     else { UI.lineDraft = null; R().lineDraft = null; R().showLines = false; }
@@ -562,7 +569,9 @@
     if (m === 'idle') { UI.def = null; UI.moving = null; $('#pbar').hidden = true; }
     else { $('#pbar').hidden = false; updateBar(); }
     if (m === 'bulldoze') { UI.bdTarget = null; }
+    for (const f of UI.modeHooks) try { f(m); } catch (e) { console.error(e); }
   }
+  UI.modeHooks = []; // zprop10.js (land card), zedit.js (edit mode)
   UI.setMode = setMode;
   function startPlacing(def) {
     UI.def = def;
@@ -576,7 +585,7 @@
   }
   function setGhost(x, y) {
     const def = UI.mode === 'move' ? LH.DEFS[UI.moving.id] : UI.def;
-    const chk = G().canPlace(def.id, x, y, UI.mode === 'move' ? UI.moving : null);
+    const chk = G().canPlace(def.id, x, y, UI.mode === 'move' ? UI.moving : UI.fromInv ? {} : null);
     R().ghost = { def, x, y, ok: chk.ok, chk, lv: UI.mode === 'move' ? UI.moving.lv : 0, moving: UI.mode === 'move' ? UI.moving : null };
     updateBar();
   }
@@ -626,6 +635,7 @@
       sub.textContent = t('landHint');
       ok.hidden = false; ok.disabled = false; ok.querySelector('span').textContent = t('done');
     }
+    if (UI.editBar) UI.editBar(bar, sub, ok); // zedit.js: the edit bar, and the inventory count while placing from it
     const pan = $('#pbPan');
     pan.hidden = !UI.canPaint();
     bar.classList.toggle('compact', UI.canPaint());
@@ -642,6 +652,7 @@
       return;
     }
     if (!g || !g.ok || !UI.def) return;
+    if (UI.fromInv) { UI.invPlace(g.x, g.y); return; }
     const r = G().place(UI.def.id, g.x, g.y);
     if (r.ok) {
       sfx('build'); haptic('medium');
@@ -655,6 +666,7 @@
   }
   function tryQuick(x, y, fromDrag) {
     const def = UI.def;
+    if (UI.fromInv) return UI.invPlace(x, y, fromDrag);
     const r = G().canPlace(def.id, x, y);
     if (!r.ok) {
       if (!fromDrag || r.reason === 'tooPoor') { if (!fromDrag) { sfx('error'); toast(t(r.reason), 'bad', 1500); } }
@@ -668,7 +680,7 @@
   }
 
   // ---------- map input hooks ------------------------------------------------------------
-  UI.canPaint = function () { return (UI.mode === 'place' && UI.def && UI.def.paint) || UI.mode === 'bulldoze'; };
+  UI.canPaint = function () { return (UI.mode === 'place' && UI.def && UI.def.paint) || UI.mode === 'bulldoze' || UI.mode === 'edit'; };
   // one-finger drag paints unless the hand button switched it to panning the map
   UI.isPaintMode = function () { return UI.canPaint() && !UI.panLock; };
   UI.ghostHit = function (sx, sy) {
@@ -686,6 +698,7 @@
   };
   UI.paint = function (x, y, first) {
     if (UI.mode === 'place') return tryQuick(x, y, !first);
+    if (UI.mode === 'edit') return UI.editPaint(x, y, first);
     if (UI.mode === 'bulldoze') {
       const b = G().at(x, y);
       if (b) {
@@ -721,6 +734,7 @@
       return;
     }
     if (UI.mode === 'bulldoze') { UI.paint(x, y, true); return; }
+    if (UI.mode === 'edit') { UI.editTap(x, y, sx, sy); return; }
     if (UI.mode === 'line') {
       let b = G().at(x, y);
       if (!(b && (b.id === 'busstop' || b.id === 'tramstop'))) b = G().subAt && G().subAt(x, y); // a stop on the kerb of a road
@@ -970,6 +984,11 @@
     else if (k === 'econ') { closeSheet(true); UI.eTab = v; openSheet('economy'); }
   }
   UI.goTo = goTo;
+  // a small medal: ribbon, rim and a star, in gold, silver or bronze
+  function medalSvg(k) {
+    const c = { gold: ['#f6dc8a', '#d9a93c', '#a7761f'], silver: ['#eef1f4', '#b3bcc4', '#7f8992'], bronze: ['#f2c9a0', '#c58a57', '#8e5b33'] }[k];
+    return `<svg class="msvg" viewBox="0 0 28 34" aria-hidden="true"><path d="M8 1h5l3 11h-5z" fill="#c9574a"/><path d="M15 1h5l-3 11h-5z" fill="#4f7fb0"/><circle cx="14" cy="22" r="10.5" fill="${c[2]}"/><circle cx="14" cy="21.4" r="10" fill="${c[1]}"/><circle cx="14" cy="21.4" r="7.4" fill="${c[0]}"/><path d="M14 16.6l1.5 3.1 3.4.4-2.5 2.3.7 3.4-3.1-1.7-3.1 1.7.7-3.4-2.5-2.3 3.4-.4z" fill="${c[1]}"/></svg>`;
+  }
   function mrow(g, kind, locked) {
     const s = S();
     const store = kind === 'ach' ? s.ach : s.missions;
@@ -1079,6 +1098,29 @@
     } else if (UI.heroFinal && !compact) h += UI.heroFinal();
     return h + '</div>';
   }
+  // the road of stages: every stage in order, what it takes to get there and what it opens; any stage can be looked at
+  function stagePath(sel) {
+    const s = S(), tr = LH.lang === 'tr', cur = s.stage;
+    let h = `<div class="sp10"><div class="sp10-road">${LH.STAGES.map((st, i) => `<button data-st="${i}" class="sp10-s ${i < cur ? 'past' : i === cur ? 'cur' : 'next'} ${i === sel ? 'on' : ''}"><i>${i < cur ? ic('check') : i > cur ? (i === cur + 1 ? `<b>${i + 1}</b>` : ic('lock')) : `<b>${i + 1}</b>`}</i><span>${L(st.name)}</span><small>${st.pop ? LH.short(st.pop) : (tr ? 'başlangıç' : 'start')}</small></button>`).join('<em></em>')}</div>`;
+    const st = LH.STAGES[sel];
+    const opens = LH.DEF_LIST.filter((d) => (d.stage || 0) === sel && !d.tool && !d.unlock && !d.iap && !d.unlockHidden && !d.souvenir && !d.metaUnlock && !G().banned(d));
+    // what it takes: the people, and the key missions of the stage before
+    const keyOf = (i) => LH.MISSIONS.filter((m) => m.stage === i && m.req);
+    let need = '';
+    if (sel > cur) {
+      const pop = Math.floor(s.pop || 0), keys = keyOf(sel - 1), kd = keys.filter((m) => s.missions[m.id]).length, near = sel === cur + 1;
+      need += `<div class="sp10-r"><span class="ri">${ic('person')}</span><span class="rt"><b>${tr ? 'Nüfus' : 'Population'} ${fmt(st.pop)}</b><small>${near ? `${fmt(pop)} / ${fmt(st.pop)}` : tr ? `Şu an ${fmt(pop)}` : `Now ${fmt(pop)}`}</small></span>${near ? `<span class="meter"><span style="width:${Math.min(100, (pop / st.pop) * 100)}%"></span></span>` : ''}</div>`;
+      need += `<div class="sp10-r"><span class="ri">${ic('key')}</span><span class="rt"><b>${tr ? `${L(LH.STAGES[sel - 1].name)} anahtar görevleri` : `${L(LH.STAGES[sel - 1].name)} key missions`}</b><small>${keys.length ? `${near ? kd : 0} / ${keys.length}` : (tr ? 'yok' : 'none')}</small></span>${near && keys.length ? `<span class="meter"><span style="width:${(kd / keys.length) * 100}%"></span></span>` : ''}</div>`;
+      if (sel > cur + 1) need += `<div class="sp10-r dim"><span class="ri">${ic('lock')}</span><span class="rt"><b>${tr ? `Önce ${LH.STAGES.slice(cur + 1, sel).map((x) => L(x.name)).join(', ')}` : `First ${LH.STAGES.slice(cur + 1, sel).map((x) => L(x.name)).join(', ')}`}</b><small>${tr ? 'aşamalar sırayla açılır' : 'stages open in order'}</small></span></div>`;
+    }
+    const state = sel < cur ? (tr ? 'Geçtin' : 'Passed') : sel === cur ? (tr ? 'Şu an buradasın' : 'You are here') : sel === cur + 1 ? (tr ? 'Sıradaki aşama' : 'Next stage') : (tr ? `${sel - cur} aşama ileride` : `${sel - cur} stages ahead`);
+    h += `<div class="sp10-c ${sel < cur ? 'past' : sel === cur ? 'cur' : 'next'}"><div class="sp10-t"><b>${L(st.name)}</b><span>${state}</span></div>${need ? `<div class="sp10-need"><small class="sp10-k">${tr ? 'Gerekenler' : 'What it takes'}</small>${need}</div>` : ''}`;
+    if (opens.length) {
+      const show = opens.slice(0, 8);
+      h += `<small class="sp10-k">${sel <= cur ? (tr ? 'Açtığı yapılar' : 'Opened') : (tr ? 'Açacağı yapılar' : 'It opens')} · ${opens.length}</small><div class="sp10-op">${show.map((d) => `<span title="${esc(L(d.name))}"><img alt="" src="${R().thumb(d.id, 0)}"></span>`).join('')}${opens.length > show.length ? `<span class="more">+${opens.length - show.length}</span>` : ''}</div>`;
+    }
+    return h + '</div></div>';
+  }
   function goalCounts() {
     const s = S(), dd = s.daily;
     return {
@@ -1100,7 +1142,7 @@
   RENDERERS.missions = function (body) {
     const s = S();
     if (!['missions', 'daily', 'ach'].includes(UI.mTab)) UI.mTab = 'missions';
-    if (UI.mStage == null || UI.mStage > s.stage + 1) UI.mStage = s.stage;
+    if (UI.mStage == null || UI.mStage < 0 || UI.mStage >= LH.STAGES.length) UI.mStage = s.stage; // any stage can be looked at, also far ahead
     const n = goalCounts();
     const tabs = [['missions', t('missions'), n.missions], ['daily', t('daily'), n.daily], ['ach', t('achievements'), n.ach]];
     let html = `<div class="sh-head"><h2>${t('missions')}</h2><button class="xbtn" data-x>${ic('close')}</button></div>
@@ -1108,18 +1150,18 @@
       <div class="seg">${tabs.map(([id, nm, c]) => `<button data-tab="${id}" class="${UI.mTab === id ? 'on' : ''}">${nm}${c ? ` <span class="badge">${c}</span>` : ''}</button>`).join('')}</div>`;
     if (UI.mTab === 'missions') {
       html += storyCard() + requestsBlock();
-      html += `<div class="stages">${LH.STAGES.map((st, i) => `<button data-st="${i}" class="${UI.mStage === i ? 'on' : ''} ${s.stage === i ? 'cur' : ''}">${i > s.stage ? ic('lock') : i < s.stage ? ic('check') : ''}${L(st.name)}</button>`).join('')}</div>`;
+      html += stagePath(UI.mStage);
       const locked = UI.mStage > s.stage;
       const list = LH.MISSIONS.filter((m) => m.stage === UI.mStage);
       list.sort((a, b) => ((s.missions[b.id] === 1) - (s.missions[a.id] === 1)) || (!!s.missions[a.id] - !!s.missions[b.id]) || (b.req - a.req));
-      if (locked) html += `<div class="status bad" style="background:#f3efe4;color:#a3876a">${ic('lock')}${t('needsStage', { s: L(LH.STAGES[UI.mStage].name) })}</div>`;
+      if (list.length) html += `<div class="sp10-h">${LH.lang === 'tr' ? `${L(LH.STAGES[UI.mStage].name)} görevleri` : `${L(LH.STAGES[UI.mStage].name)} missions`}</div>`;
       html += doneFold(list, (m) => s.missions[m.id] === 2, (m) => mrow(m, 'm', locked));
     } else if (UI.mTab === 'daily') {
       html += dailyTab();
     } else {
       const list = LH.ACHIEVEMENTS.slice().sort((a, b) => ((s.ach[b.id] === 1) - (s.ach[a.id] === 1)) || (!!s.ach[a.id] - !!s.ach[b.id]));
       const done = Object.keys(s.ach).length;
-      html += `<div class="kpi"><div><small>${t('done')}</small><b>${done}/${LH.ACHIEVEMENTS.length}</b><span class="meter"><span style="width:${(done / LH.ACHIEVEMENTS.length) * 100}%"></span></span></div><div><small>${LH.lang === 'tr' ? 'Madalyalar' : 'Medals'}</small><b class="tally">${['gold', 'silver', 'bronze'].map((k) => `<i class="md ${k}"></i>${LH.ACHIEVEMENTS.filter((a) => s.ach[a.id] && ((a.reward.gold || 0) >= 2000 ? 'gold' : (a.reward.gold || 0) >= 500 ? 'silver' : 'bronze') === k).length}`).join(' ')}</b></div></div>`;
+      html += `<div class="kpi"><div><small>${t('done')}</small><b>${done}/${LH.ACHIEVEMENTS.length}</b><span class="meter"><span style="width:${(done / LH.ACHIEVEMENTS.length) * 100}%"></span></span></div><div class="md10"><small>${LH.lang === 'tr' ? 'Madalyalar' : 'Medals'}</small><span class="md10-row">${['gold', 'silver', 'bronze'].map((k) => { const n = LH.ACHIEVEMENTS.filter((a) => s.ach[a.id] && ((a.reward.gold || 0) >= 2000 ? 'gold' : (a.reward.gold || 0) >= 500 ? 'silver' : 'bronze') === k).length; return `<span class="m10 ${k} ${n ? '' : 'zero'}" title="${t('medal_' + k)}">${medalSvg(k)}<b>${n}</b></span>`; }).join('')}</span></div></div>`;
       html += doneFold(list, (a) => s.ach[a.id] === 2, (a) => mrow(a, 'ach'));
     }
     body.innerHTML = html;
@@ -1760,7 +1802,7 @@
       if (LH.audio) LH.audio.unlock();
       const n = b.dataset.nav;
       haptic('light');
-      if (n === 'land') { closeSheet(true); setMode('land'); sfx('open'); toast(t('landHint')); R().cam.z = Math.min(R().cam.z, 0.55); R().clamp(); return; }
+      if (n === 'land') { closeSheet(true); setMode('land'); sfx('open'); R().cam.z = Math.min(R().cam.z, 0.55); R().clamp(); return; }
       if (UI.sheet === n) closeSheet(); else openSheet(n);
     }));
     $('#res').onclick = (e) => { if (e.target.closest('.r.gold')) { sfx('tap'); openSheet('store'); } else openSheet('economy'); };
@@ -1794,6 +1836,7 @@
         return;
       }
       if (UI.mode === 'line') { finishLine(); return; }
+      if (UI.mode === 'edit') { UI.fromInv = false; setMode('idle'); return; }
       if (UI.mode === 'land' || (UI.mode === 'place' && UI.def.quick)) { setMode('idle'); return; }
       confirmPlace();
     };
@@ -1817,8 +1860,21 @@
 
     // game events
     G().on('tick', refreshHUD);
-    G().on('mission', (m) => { sfx('mission'); haptic('medium'); toast(`${ic('flag')} ${t('missionDone')}: ${L(m.title)}`, 'good', 3200); hydrateIcons($('#toasts')); });
-    G().on('achievement', (a) => { sfx('mission'); toast(`${ic('trophy')} ${t('achDone')}: ${L(a.title)}`, 'good', 3200); hydrateIcons($('#toasts')); });
+    // goals finished at the same moment arrive as one card ("2 achievements unlocked") instead of a stack of toasts
+    const doneQ = []; let doneT = 0;
+    const flushDone = () => {
+      const q = doneQ.splice(0); if (!q.length) return;
+      sfx('mission'); haptic('medium');
+      if (q.length === 1) { const [k, g] = q[0]; toast(`${ic(k === 'ach' ? 'trophy' : 'flag')} ${t(k === 'ach' ? 'achDone' : 'missionDone')}: ${L(g.title)}`, 'good', 3200); hydrateIcons($('#toasts')); return; }
+      const allAch = q.every(([k]) => k === 'ach'), allMis = q.every(([k]) => k === 'm');
+      const head = LH.lang === 'tr' ? `${q.length} ${allAch ? 'başarım açıldı' : allMis ? 'görev tamamlandı' : 'hedef tamamlandı'}` : `${q.length} ${allAch ? 'achievements unlocked' : allMis ? 'missions complete' : 'goals complete'}`;
+      const el = toast(`<span class="tm10"><i></i><i></i><b>${q.length}</b></span><span class="tt10"><b>${head}</b><small>${q.map(([, g]) => esc(L(g.title))).join(' · ')}</small></span><span class="tc10">${ic('chev')}</span>`, 'good merged', 4200);
+      el.onclick = () => { UI.mTab = allMis ? 'missions' : 'ach'; openSheet('missions'); el.remove(); };
+      hydrateIcons($('#toasts'));
+    };
+    const queueDone = (k, g) => { doneQ.push([k, g]); clearTimeout(doneT); doneT = setTimeout(flushDone, 450); };
+    G().on('mission', (m) => queueDone('m', m));
+    G().on('achievement', (a) => queueDone('ach', a));
     G().on('event', (ev, info) => {
       sfx('event'); haptic('light');
       if (info.gift) { toast(`${ic('star')} ${L(ev.title)} · ${coin}+${fmt(info.gift)}`, 'good', 3500); return; }

@@ -340,7 +340,7 @@
       if (st.gold < cost) return { ok: false, reason: 'tooPoor', cost };
       return { ok: true, cost, clear: 0, to };
     }
-    if (def.unique && !ignore && st.blist.some((b) => b.id === id)) return { ok: false, reason: 'unique' };
+    if (def.unique && !ignore && (st.blist.some((b) => b.id === id) || G.invCount(id))) return { ok: false, reason: 'unique' };
     let clear = 0, pair = null;
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
       const tx = x + i, ty = y + j;
@@ -383,7 +383,7 @@
   G.costOf = function (def) {
     const g = st ? G.costGrowth(def) : 0;
     if (!g) return def.cost;
-    const n = st.own[def.id] || 0;
+    const n = (st.own[def.id] || 0) + G.invCount(def.id); // pieces put away in edit mode still count
     return n > 2 ? Math.round((def.cost * Math.pow(1 + g, n - 2)) / 5) * 5 : def.cost; // the first three at list price
   };
   G.buildTime = function (def) {
@@ -531,6 +531,44 @@
     LH.render.puff(x, y, s);
     emit('moved', b);
     return { ok: true };
+  };
+  // edit mode (zedit.js): pick buildings and roads up into an inventory and put them down again, for free (only trees
+  // in the way cost the usual 10). They keep their level, paint and id. Nothing in the inventory earns or costs anything.
+  G.inv = () => { st.x = st.x || {}; return (st.x.inv = st.x.inv || []); };
+  G.invCount = (id) => (st && st.x && st.x.inv ? st.x.inv.reduce((n, o) => n + (o.id === id ? 1 : 0), 0) : 0);
+  G.stash = function (b) {
+    if (!b || !st.byUid.has(b.uid)) return { ok: false };
+    if (b.bt > 0) return { ok: false, reason: 'stillBuilding' };
+    const def = LH.DEFS[b.id];
+    if (def.road) { const sb = G.subAt(b.x, b.y); if (sb && (sb.id === 'busstop' || sb.id === 'tramstop')) G.stash(sb); } // the kerb stop goes with its road
+    unregister(b);
+    if (b.id === 'busstop' || b.id === 'tramstop') { st.lines.forEach((l) => (l.stops = l.stops.filter((u) => u !== b.uid))); st.lines = st.lines.filter((l) => l.stops.length >= 2); }
+    st.requests = st.requests.filter((r) => r.uid !== b.uid);
+    const o = { id: b.id, lv: b.lv || 0, uid: b.uid, paid: b.paid || 0 };
+    if (b.paint) o.paint = b.paint;
+    G.inv().push(o);
+    markDirty();
+    LH.render.puff(b.x, b.y, def.size);
+    emit('stashed', b);
+    return { ok: true };
+  };
+  G.unstash = function (id, x, y) {
+    const inv = G.inv(), i = inv.findIndex((o) => o.id === id);
+    if (i < 0) return { ok: false, reason: 'none' };
+    const chk = G.canPlace(id, x, y, {}); // {}: no occupant is ignored, no price but the trees
+    if (!chk.ok) return chk;
+    const o = inv.splice(i, 1)[0], def = LH.DEFS[id], s = def.size;
+    st.gold -= chk.cost || 0;
+    for (let j = 0; j < s; j++) for (let k = 0; k < s; k++) if (LH.world.tile(x + k, y + j).nat) st.cleared.add(x + k + ',' + (y + j));
+    const b = { id, x, y, lv: o.lv || 0, uid: st.byUid.has(o.uid) ? st.nextUid++ : o.uid, born: performance.now() };
+    if (o.paid) b.paid = o.paid;
+    if (o.paint) b.paint = o.paint;
+    if (chk.pair) b.sub = 1;
+    register(b);
+    markDirty();
+    LH.render.puff(x, y, s);
+    emit('unstashed', b);
+    return { ok: true, b };
   };
   G.plotAllowed = function (px, py) {
     const only = rules().onlyBiomes;

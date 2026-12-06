@@ -15,12 +15,14 @@
   };
 
   // main menu: continue card with a picture of the city, tiles with a line each
+  let shot0 = null; // the city picture, kept so a language switch shows the same one
   const decorateMenu = () => {
     try {
       const m = document.getElementById('menu'), G = LH.game;
       const c = $('#mContinue');
       if (c && !c.hidden && !c.querySelector('.mc5') && G.hasSave()) {
-        const last = G.meta().last || 'main', s = G.peek(last) || {}, shot = LH.render.snapshot ? LH.render.snapshot(160, 160, 1.2) : null;
+        const last = G.meta().last || 'main', s = G.peek(last) || {}, shot = (shot0 && shot0.k === last && shot0.src) || (LH.render.snapshot ? LH.render.snapshot(160, 160, 1.2) : null);
+        if (shot) shot0 = { k: last, src: shot };
         c.classList.add('mc5w');
         const cal = '<i class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10.5h16M9 3.5v4M15 3.5v4"/></svg></i>';
         const go = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'; // an arrow: symmetric, so it sits dead centre
@@ -33,7 +35,8 @@
     } catch (e) { console.error(e); }
   };
   const menu0 = UI.showMenu;
-  UI.showMenu = function () { menu0.apply(this, arguments); decorateMenu(); };
+  UI.showMenu = function () { shot0 = null; menu0.apply(this, arguments); decorateMenu(); };
+  UI.afterText = () => { if (document.body.classList.contains('menu')) decorateMenu(); };
   // main.js shows the first menu before this file loads
   if (document.body.classList.contains('menu')) decorateMenu();
 
@@ -180,9 +183,6 @@
     const list = body.querySelector('.gd-list'); if (!list) return;
     const cards = list.querySelectorAll('.gd-card');
     cards.forEach((c) => {
-      const ch = (LH.GUIDE || []).find((g) => g.id === c.dataset.ch); let mins = 2;
-      try { mins = Math.max(1, Math.round(String(ch.body()).replace(/<[^>]+>/g, '').split(/\s+/).length / 2 / 180)); } catch (e) { /* keep 2 */ }
-      const t = c.querySelector('.gd-t small'); if (t) t.insertAdjacentHTML('afterend', `<span class="rt5">${ic('book')}${mins} ${tr() ? 'dk' : 'min'}</span>`);
       if (seen.includes(c.dataset.ch)) { c.classList.add('seen5'); c.querySelector('.chev').outerHTML = `<span class="ok5">${ic('check')}</span>`; }
     });
     const n = [...cards].filter((c) => c.classList.contains('seen5')).length;

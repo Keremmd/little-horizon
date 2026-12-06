@@ -3870,6 +3870,7 @@
   }
   function drawTags(tags) {
     if (cam.z < 0.3 && !R.landMode) return;
+    if (R.farAlpha && R.farAlpha(cam.z) >= 0.5) return; // the painted far map draws its own tags: never both at once
     for (const [px, py] of tags) {
       const [x, y] = P(px * 12 + 6, py * 12 + 6, 0);
       const s = 1 / cam.z * (R.landMode ? 1.05 : 0.9);
@@ -4286,6 +4287,12 @@
       ctx.restore();
     }
     if (R.highlight) { const b = R.highlight; footprint(b.x, b.y, LH.DEFS[b.id].size, 'rgba(210,90,80,0.35)', 'rgba(210,90,80,0.9)'); }
+    if (R.editRect) { // edit mode (zedit.js): the area that will be picked up
+      const [x0, y0, x1, y1] = R.editRect, path = new Path2D();
+      addQuad(path, [[x0, y0], [x1 + 1, y0], [x1 + 1, y1 + 1], [x0, y1 + 1]]);
+      ctx.fillStyle = 'rgba(90,150,210,0.22)'; ctx.fill(path);
+      ctx.setLineDash([8 / cam.z, 6 / cam.z]); ctx.strokeStyle = 'rgba(60,120,190,0.95)'; ctx.lineWidth = 2.2 / cam.z; ctx.stroke(path); ctx.setLineDash([]);
+    }
     if (R.lineDraft) for (const u of R.lineDraft) { const b = st.byUid.get(u); if (b) footprint(b.x, b.y, 1, 'rgba(95,151,201,0.35)', 'rgba(95,151,201,0.95)'); }
     drawGulls(dt);
     drawFireflies(dt);
@@ -4419,22 +4426,15 @@
     } else if (env.dusk > 0) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgba(255,170,120,${0.12 * env.dusk})`); g.addColorStop(1, 'rgba(255,170,120,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
   };
 
-  function drawWarn(b) { // a small coloured map pin per problem kind, pointing at the building
+  // a quiet dot that breathes on the building per problem kind (power amber, water blue, road grey); the count and the
+  // fix live in one chip at the bottom left (zprop10.js), so a large town is not covered in pins
+  function drawWarn(b) {
     const s = LH.DEFS[b.id].size;
     const [x, y] = P(b.x + s / 2, b.y + s / 2, R.tileH ? R.tileH(b.x, b.y) : 0);
-    const bob = Math.sin(T * 2 + b.uid) * 1.2;
-    const yy = y - 40 - bob;
-    const sc = 0.82 / Math.max(0.7, cam.z);
-    const col = b.warn === 'power' ? '#e0a03a' : b.warn === 'road' ? '#8b8f95' : '#4f8fc9';
-    ctx.save(); ctx.translate(x, yy); ctx.scale(sc, sc);
-    ctx.fillStyle = 'rgba(40,40,30,0.18)'; ctx.beginPath(); ctx.ellipse(0, 13, 3.5, 1.4, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, 12); ctx.bezierCurveTo(-3, 7, -8, 3, -8, -1.5); ctx.arc(0, -1.5, 8, Math.PI, 0); ctx.bezierCurveTo(8, 3, 3, 7, 0, 12); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
-    ctx.translate(0, -1.5); ctx.scale(0.8, 0.8);
-    if (b.warn === 'road') { ctx.beginPath(); ctx.moveTo(-3.5, 5); ctx.lineTo(-1.5, -5); ctx.moveTo(3.5, 5); ctx.lineTo(1.5, -5); ctx.stroke(); }
-    else if (b.warn === 'power') { ctx.beginPath(); ctx.moveTo(1.5, -6); ctx.lineTo(-3, 1); ctx.lineTo(0.5, 1); ctx.lineTo(-1.5, 6); ctx.lineTo(3, -1); ctx.lineTo(-0.5, -1); ctx.closePath(); ctx.fill(); }
-    else { ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(5, 1, 0, 5); ctx.quadraticCurveTo(-5, 1, 0, -6); ctx.fill(); }
+    const col = b.warn === 'power' ? '#e0a03a' : b.warn === 'road' ? '#8b8f95' : '#4f8fc9', sc = 0.82 / Math.max(0.7, cam.z), pulse = 0.5 + 0.5 * Math.sin(T * 2.4 + b.uid);
+    ctx.save(); ctx.translate(x, y - 24 - s * 4); ctx.scale(sc, sc);
+    ctx.fillStyle = col; ctx.globalAlpha = 0.22 * pulse; ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
     ctx.restore();
   }
 
