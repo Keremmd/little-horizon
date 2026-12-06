@@ -58,6 +58,9 @@
   const SHI = { settings: ['gear', '#6f7a72'], store: ['coin', '#c99a2e'], views: ['layers', '#5a7aa6'], build: ['cube', '#4a6f53'], saves: ['book', '#7b62b3'], missions: ['flag', '#c47a2c'], guide: ['help', '#3d8a8f'], policies: ['bank', '#8a6a3a'], widgets: ['widgets', '#5f97c9'], economy: ['chart', '#4f9a6a'] };
   Object.keys(SHI).forEach((k) => after(k, (body) => {
     const h = body.querySelector('.sh-head h2'); if (!h || h.querySelector('.shi5')) return;
+    // a subtitle (e.g. "1/3 saves") goes under the title, beside the icon, not on top of it
+    const sm = h.querySelector(':scope > small');
+    if (sm) { const w = document.createElement('span'); w.className = 'sh5t'; while (h.firstChild) w.appendChild(h.firstChild); h.appendChild(w); }
     h.insertAdjacentHTML('afterbegin', `<span class="shi5" style="--c:${SHI[k][1]}">${ic(SHI[k][0])}</span>`);
     body.querySelector('.sh-head').classList.add('sh5');
   }));

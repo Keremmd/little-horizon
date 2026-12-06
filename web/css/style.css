@@ -1350,6 +1350,8 @@ html[lang=en] #res small.n34::after { content: "/min"; }
 .sh-head.sh5 .shi5 .ic { width: 20px; height: 20px; }
 .sh-head.sh5 .shi5 .coin { width: 18px; height: 18px; }
 .sh-head.sh5 h2 small { position: absolute; }
+.sh-head.sh5 h2 .sh5t { display: flex; flex-direction: column; min-width: 0; }
+.sh-head.sh5 h2 .sh5t small { position: static; margin-top: 2px; }
 .sh-head.sh5 .xbtn { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(43,45,42,.1); }
 /* settings: icons on section titles, filled slider tracks */
 .s40 .group h3 { display: flex; align-items: center; gap: 7px; }
@@ -1512,8 +1514,9 @@ html[lang=en] #res small.n34::after { content: "/min"; }
 .wh-wrap { position: relative; width: min(300px, 78vw); aspect-ratio: 1; margin: 18px auto 10px; }
 .wh-disc { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 0 0 8px #fff8e4, 0 0 0 11px #e0c27a, 0 14px 30px rgba(80,60,20,.25); }
 .wh-disc svg { display: block; border-radius: 50%; }
-.wh-t { font: 800 15px ui-rounded, -apple-system, sans-serif; fill: #4a3612; }
-.wh-t.jack { fill: #fff; }
+.wh-t { font: 800 17px ui-rounded, -apple-system, sans-serif; fill: #3d2c0e; }
+.wh-u { font: 700 9.5px ui-rounded, -apple-system, sans-serif; fill: #5c4a26; letter-spacing: .02em; }
+.wh-l.jack .wh-t, .wh-l.jack .wh-u { fill: #fff; }
 .wh-ptr { position: absolute; left: 50%; top: -14px; width: 0; height: 0; margin-left: -13px; border-left: 13px solid transparent; border-right: 13px solid transparent; border-top: 26px solid #c0533f; z-index: 2; filter: drop-shadow(0 3px 3px rgba(0,0,0,.25)); }
 .wh-result { min-height: 22px; text-align: center; font-weight: 800; color: #3f6b4c; margin: 6px 0 10px; opacity: 0; transition: opacity .3s; }
 .wh-result.on { opacity: 1; }
@@ -1537,9 +1540,11 @@ html[lang=en] #res small.n34::after { content: "/min"; }
 .whc { cursor: pointer; background: #fff8e4; border-color: #ecd59a; }
 .whc:disabled { opacity: .6; }
 .whm { width: 63px; height: 63px; border-radius: 50%; box-shadow: 0 0 0 3px #e0c27a; animation: whspin 14s linear infinite; }
-.whm svg { display: block; } .whm .wh-t { font-size: 0; }
+.whm svg { display: block; } .whm .wh-l { display: none; }
 @keyframes whspin { to { transform: rotate(360deg); } }
 .cv-dot, .hdot { position: absolute; top: 8px; right: 10px; width: 10px; height: 10px; border-radius: 50%; background: #e2685a; box-shadow: 0 0 0 2px #fff; }
 #res .r.gold .hdot { width: 9px; height: 9px; }
 .inf7 .line .k { display: inline-flex; align-items: center; gap: 6px; }
 .inf7 .line .ic { width: 15px; height: 15px; color: var(--green); }
+/* build cards: the effect pill and the price/lock button sit at the foot of every card, whatever the title length */
+.card .bd > .stat { margin-top: auto; }

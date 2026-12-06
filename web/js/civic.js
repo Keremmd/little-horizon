@@ -383,14 +383,28 @@
     tick();
     setTimeout(done, 4300);
   }
+  // little pictures for the slices: a coin, a flask, a gift box (drawn round 0,0, about 16px)
+  const sliceIcon = (s) => s.k === 'gold'
+    ? `<circle r="8" fill="#f6cf55" stroke="#a8781f" stroke-width="1.6"/><circle r="4.6" fill="none" stroke="#c99a2e" stroke-width="1.2"/>`
+    : s.k === 'rp'
+      ? `<path d="M-3 -8h6M-2 -8v5l-5.5 9a1.6 1.6 0 0 0 1.4 2.4h12.2a1.6 1.6 0 0 0 1.4-2.4L2 -3v-5" fill="#fff" stroke="#2f5d8a" stroke-width="1.6" stroke-linejoin="round"/><path d="M-5 3h10l2.3 4H-7.3z" fill="#5f97c9"/>`
+      : `<rect x="-8" y="-4" width="16" height="12" rx="2" fill="#e2685a" stroke="#9c3f33" stroke-width="1.4"/><rect x="-9" y="-8" width="18" height="5" rx="1.5" fill="#ef8a7c" stroke="#9c3f33" stroke-width="1.4"/><path d="M0 -8v16" stroke="#fff3c4" stroke-width="2.4"/><path d="M0 -8c-3-5-8-3-5 0M0 -8c3-5 8-3 5 0" fill="none" stroke="#9c3f33" stroke-width="1.4"/>`;
   const wheelSvg = (sz) => {
     const r = sz / 2, cx = r, cy = r;
     const seg = SLICES.map((s, i) => {
       const a0 = ((i * 45 - 90) * Math.PI) / 180, a1 = (((i + 1) * 45 - 90) * Math.PI) / 180;
       const p0 = [cx + Math.cos(a0) * r, cy + Math.sin(a0) * r], p1 = [cx + Math.cos(a1) * r, cy + Math.sin(a1) * r];
-      const am = ((i * 45 + 22.5 - 90) * Math.PI) / 180, tx = cx + Math.cos(am) * r * 0.64, ty = cy + Math.sin(am) * r * 0.64;
+      const deg = i * 45 + 22.5, am = ((deg - 90) * Math.PI) / 180, tx = cx + Math.cos(am) * r * 0.62, ty = cy + Math.sin(am) * r * 0.62;
+      // the lower half is turned round so that nothing reads upside down while the wheel is at rest
+      const rot = deg > 90 && deg < 270 ? deg + 180 : deg, flip = rot !== deg;
+      const ico = sliceIcon(s), num = s.k === 'decor' ? '' : short(sliceVal(s));
+      const unit = s.k === 'gold' ? (tr() ? 'altın' : 'gold') : s.k === 'rp' ? (tr() ? 'araştırma' : 'research') : (tr() ? 'süs' : 'decor');
+      const y0 = flip ? 1 : -1; // icon on the rim side, unit on the hub side
       return `<path d="M${cx},${cy} L${p0[0].toFixed(1)},${p0[1].toFixed(1)} A${r},${r} 0 0 1 ${p1[0].toFixed(1)},${p1[1].toFixed(1)} Z" fill="${s.c}" stroke="#fff" stroke-width="2"/>
-        <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${i * 45 + 22.5} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" class="wh-t ${s.jack ? 'jack' : ''}">${sliceLabel(s)}</text>`;
+        <g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) rotate(${rot})" class="wh-l ${s.jack ? 'jack' : ''}">
+          <g transform="translate(0 ${num ? y0 * 22 : y0 * 9})">${ico}</g>
+          ${num ? `<text y="${y0 * 2 + 1}" text-anchor="middle" dominant-baseline="middle" class="wh-t">${num}</text>` : ''}
+          <text y="${num ? y0 * -15 : y0 * -11}" text-anchor="middle" dominant-baseline="middle" class="wh-u">${unit}</text></g>`;
     }).join('');
     return `<svg viewBox="0 0 ${sz} ${sz}" width="100%" height="100%">${seg}<circle cx="${cx}" cy="${cy}" r="${r * 0.16}" fill="#fff8e4" stroke="#e0c27a" stroke-width="3"/></svg>`;
   };
