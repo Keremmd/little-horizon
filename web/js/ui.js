@@ -488,8 +488,10 @@
     const s = S();
     UI.bq = '';
     body.innerHTML = `
-      <div class="sh-head"><h2>${t('build')}</h2><button class="edit10" data-edit>${ic('move')}<span>${LH.lang === 'tr' ? 'Düzenle' : 'Edit'}</span>${G().inv().length ? `<em>${G().inv().length}</em>` : ''}</button><span class="money">${coin}<span data-live="gold">${fmt(s.gold)}</span></span><button class="xbtn" data-x>${ic('close')}</button></div>
-      <label class="bsearch">${ic('search')}<input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${t('searchBuild')}" aria-label="${t('searchBuild')}"><button class="bclear" data-clear hidden aria-label="${t('close')}">${ic('close')}</button></label>
+      <div class="sh-head"><h2>${t('build')}</h2><span class="money">${coin}<span data-live="gold">${fmt(s.gold)}</span></span><button class="xbtn" data-x>${ic('close')}</button></div>
+      <div class="brow12"><label class="bsearch">${ic('search')}<input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${t('searchBuild')}" aria-label="${t('searchBuild')}"><button class="bclear" data-clear hidden aria-label="${t('close')}">${ic('close')}</button></label>
+      <button class="edit10" data-edit>${ic('move')}<span>${LH.lang === 'tr' ? 'Düzenle' : 'Edit'}</span>${G().inv().length ? `<em>${G().inv().length}</em>` : ''}</button>${UI.planBtn ? UI.planBtn() : ''}</div>
+      ${UI.planBanner ? UI.planBanner() : ''}
       <div class="chips"><button data-cat="fav" class="fav ${UI.cat === 'fav' ? 'on' : ''}">${ic('star')}${t('favRecent')}</button>${LH.CATS.map((c) => `<button data-cat="${c.id}" class="${UI.cat === c.id ? 'on' : ''}"><span class="d" style="background:${c.dot}"></span>${L(c.name)}</button>`).join('')}
         <button class="tool" data-tool="bulldoze">${ic('trash')}${t('bulldoze')}</button></div>
       <div class="cards"></div>`;
@@ -546,13 +548,15 @@
         <div class="bd"><b>${L(d.name)}</b><p>${L(d.desc)}</p><span class="stat c11" title="${statLine(d, 0).replace(/<[^>]+>/g, '').replace(/"/g, '')}">${statChips(d, 0)}</span>
         ${un ? (d.unique && s.blist.some((b) => b.id === d.id) ? `<span class="lock built">${ic('check')} ${t('completed')}</span>` : `<span class="cost ${s.gold < G().costOf(d) ? 'poor' : ''}">${coin}${fmt(G().costOf(d))}${G().costOf(d) > d.cost ? '<i class="infl">↑</i>' : ''}</span>`) : `<span class="lock">${lockTxt}</span>`}</div></button>`;
     }).join('');
-    wrap.scrollLeft = 0;
+    if (UI.cardsHook) try { UI.cardsHook(wrap, body); } catch (e) { console.error(e); }
+    wrap.scrollLeft = 0; // after the hook: a card added in front would otherwise keep the strip scrolled
     if (UI.flashId) {
       const c = wrap.querySelector(`[data-id="${UI.flashId}"]`);
       UI.flashId = null;
       if (c) requestAnimationFrame(() => { wrap.scrollLeft = Math.max(0, c.offsetLeft - 20); c.classList.add('flash'); });
     }
     wrap.onclick = (e) => {
+      if (UI.cardTap && UI.cardTap(e)) return; // zfeat12.js: plan mode, "on the map"
       const fs = e.target.closest('[data-fav]');
       if (fs) {
         const m = G().meta(), id = fs.dataset.fav, f = m.fav || [];
@@ -578,10 +582,10 @@
   // ---------- placing --------------------------------------------------------------------
   function setMode(m) {
     if (m === 'idle' && UI.fromInv) m = 'edit'; // leaving a piece from the inventory goes back to edit mode (zedit.js)
-    if (m !== 'place') UI.fromInv = false;
+    if (m !== 'place') { UI.fromInv = false; UI.fromPlan = false; }
     UI.mode = m;
     UI.panLock = false;
-    document.body.classList.toggle('placing', m === 'place' || m === 'bulldoze' || m === 'move' || m === 'land' || m === 'line' || m === 'edit');
+    document.body.classList.toggle('placing', m === 'place' || m === 'bulldoze' || m === 'move' || m === 'land' || m === 'line' || m === 'edit' || m === 'grid');
     R().landMode = m === 'land';
     if (m === 'line') { UI.lineDraft = UI.lineDraft || []; R().lineDraft = UI.lineDraft; R().showLines = true; }
     else { UI.lineDraft = null; R().lineDraft = null; R().showLines = false; }
@@ -606,11 +610,12 @@
   }
   function setGhost(x, y) {
     const def = UI.mode === 'move' ? LH.DEFS[UI.moving.id] : UI.def;
-    const chk = G().canPlace(def.id, x, y, UI.mode === 'move' ? UI.moving : UI.fromInv ? {} : null);
+    const chk = UI.fromPlan && UI.mode === 'place' ? UI.planCheck(def.id, x, y) : G().canPlace(def.id, x, y, UI.mode === 'move' ? UI.moving : UI.fromInv ? {} : null);
     R().ghost = { def, x, y, ok: chk.ok, chk, lv: UI.mode === 'move' ? UI.moving.lv : 0, moving: UI.mode === 'move' ? UI.moving : null };
     updateBar();
   }
   UI.setGhost = setGhost;
+  UI.updateBar = () => updateBar();
   UI.startPlacing = startPlacing;
   function updateBar() {
     const bar = $('#pbar');
@@ -661,7 +666,7 @@
     if (UI.editBar) UI.editBar(bar, sub, ok); // zedit.js: the edit bar, and the inventory count while placing from it
     const pan = $('#pbPan');
     pan.hidden = !UI.canPaint();
-    bar.classList.toggle('compact', UI.canPaint());
+    bar.classList.toggle('compact', UI.canPaint() && UI.mode !== 'grid'); // the grid bar keeps the word on its button
     pan.classList.toggle('on', !!UI.panLock);
     if (UI.panLock && UI.canPaint()) { sub.className = 'psub good'; sub.textContent = t('panOn'); }
     hydrateIcons(bar);
@@ -676,6 +681,7 @@
     }
     if (!g || !g.ok || !UI.def) return;
     if (UI.fromInv) { UI.invPlace(g.x, g.y); return; }
+    if (UI.fromPlan) { UI.planPlace(g.x, g.y); return; }
     const r = G().place(UI.def.id, g.x, g.y);
     if (r.ok) {
       sfx('build'); haptic('medium');
@@ -703,7 +709,7 @@
   }
 
   // ---------- map input hooks ------------------------------------------------------------
-  UI.canPaint = function () { return (UI.mode === 'place' && UI.def && UI.def.paint) || UI.mode === 'bulldoze' || UI.mode === 'edit'; };
+  UI.canPaint = function () { return (UI.mode === 'place' && UI.def && UI.def.paint) || UI.mode === 'bulldoze' || UI.mode === 'edit' || UI.mode === 'grid'; };
   // one-finger drag paints unless the hand button switched it to panning the map
   UI.isPaintMode = function () { return UI.canPaint() && !UI.panLock; };
   UI.ghostHit = function (sx, sy) {
@@ -722,6 +728,7 @@
   UI.paint = function (x, y, first) {
     if (UI.mode === 'place') return tryQuick(x, y, !first);
     if (UI.mode === 'edit') return UI.editPaint(x, y, first);
+    if (UI.mode === 'grid') return UI.gridPaint(x, y, first);
     if (UI.mode === 'bulldoze') {
       const b = G().at(x, y);
       if (b) {
@@ -758,6 +765,7 @@
     }
     if (UI.mode === 'bulldoze') { UI.paint(x, y, true); return; }
     if (UI.mode === 'edit') { UI.editTap(x, y, sx, sy); return; }
+    if (UI.mode === 'grid') { UI.gridTap(x, y); return; }
     if (UI.mode === 'line') {
       let b = G().at(x, y);
       if (!(b && (b.id === 'busstop' || b.id === 'tramstop'))) b = G().subAt && G().subAt(x, y); // a stop on the kerb of a road
@@ -1881,6 +1889,7 @@
       }
       if (UI.mode === 'line') { finishLine(); return; }
       if (UI.mode === 'edit') { UI.fromInv = false; setMode('idle'); return; }
+      if (UI.mode === 'grid') { UI.gridLay(); return; }
       if (UI.mode === 'land' || (UI.mode === 'place' && UI.def.quick)) { setMode('idle'); return; }
       confirmPlace();
     };

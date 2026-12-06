@@ -4162,6 +4162,8 @@
     for (const lb of lineBuses) if (lb.u != null) { const [d, lift] = onDeck(lb.u, lb.v, lb.u + lb.v + 0.02); objs.push({ d, k: 11, u: lb.u, v: lb.v, c: lb.c, bd: lb.dir, lift, tram: lb.tram }); }
     const G = R.ghost;
     if (G && G.def && G.x != null) objs.push({ d: G.x + G.y + 2 * G.def.size - 0.9, k: 9 });
+    // planned buildings (zfeat12.js): see-through, sorted in with the town
+    if (R.plan && !R.menuMode && cam.z > 0.38) R.plan.forEach((p, i) => { const pd = LH.DEFS[p.id]; if (pd) objs.push({ d: p.x + p.y + 2 * pd.size - 0.95, k: 31, p, i }); });
     objs.sort((a, b) => a.d - b.d);
     for (const o of objs) {
       if (o.k === 0) {
@@ -4251,6 +4253,7 @@
         }
       } else if (o.k === 8) drawBoat(o.bt);
       else if (o.k === 9) drawGhost();
+      else if (o.k === 31) drawPlan(o.p, o.i);
       else drawNat(o);
     }
     OX = 0; OY = 0;
@@ -4293,6 +4296,8 @@
       ctx.fillStyle = 'rgba(90,150,210,0.22)'; ctx.fill(path);
       ctx.setLineDash([8 / cam.z, 6 / cam.z]); ctx.strokeStyle = 'rgba(60,120,190,0.95)'; ctx.lineWidth = 2.2 / cam.z; ctx.stroke(path); ctx.setLineDash([]);
     }
+    if (R.gridPlan && !R.menuMode) drawGridPlan(R.gridPlan);
+    if (R.findList && !R.menuMode && cam.z > 0.38) drawFindMarks(R.findList, R.findCur);
     if (R.lineDraft) for (const u of R.lineDraft) { const b = st.byUid.get(u); if (b) footprint(b.x, b.y, 1, 'rgba(95,151,201,0.35)', 'rgba(95,151,201,0.95)'); }
     drawGulls(dt);
     drawFireflies(dt);
@@ -4438,6 +4443,50 @@
     ctx.restore();
   }
 
+  // a numbered round badge in world units that stays the same size on screen
+  function worldBadge(x, y, txt, bg) {
+    const r = 9 / cam.z;
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.arc(x, y + 1.4 / cam.z, r + 0.5 / cam.z, 0, 7); ctx.fill();
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8 / cam.z; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = `800 ${10.5 / cam.z}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + 0.5 / cam.z);
+  }
+  // plan mode (zfeat12.js): a blue footprint, the building half see-through, its place in the queue on top
+  function drawPlan(p, i) {
+    const def = LH.DEFS[p.id], s = def.size, bad = !!p.bad;
+    footprint(p.x, p.y, s, bad ? 'rgba(215,95,85,0.22)' : 'rgba(70,130,210,0.22)', null);
+    const q = [[p.x, p.y], [p.x + s, p.y], [p.x + s, p.y + s], [p.x, p.y + s]].map(([u, v]) => P(u, v, 0));
+    ctx.save(); ctx.setLineDash([6 / cam.z, 4 / cam.z]); ctx.strokeStyle = bad ? 'rgba(205,80,70,0.95)' : 'rgba(60,120,190,0.95)'; ctx.lineWidth = 1.8 / cam.z;
+    ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (let k = 1; k < 4; k++) ctx.lineTo(q[k][0], q[k][1]); ctx.closePath(); ctx.stroke(); ctx.restore();
+    GHOSTING = true;
+    drawBuilding({ id: p.id, x: p.x, y: p.y, lv: 0, uid: 7 }, 0.48);
+    GHOSTING = false; OX = 0; OY = 0;
+    const [cx, cy] = P(p.x + s / 2, p.y + s / 2, 0);
+    worldBadge(cx, cy - 16 - s * 10, String(i + 1), bad ? '#c0634f' : '#3c78be');
+  }
+  // the road grid tool (zfeat12.js): the area and the roads it will lay
+  function drawGridPlan(gp) {
+    const path = new Path2D();
+    addQuad(path, [[gp.x0, gp.y0], [gp.x1 + 1, gp.y0], [gp.x1 + 1, gp.y1 + 1], [gp.x0, gp.y1 + 1]]);
+    ctx.fillStyle = 'rgba(90,150,210,0.10)'; ctx.fill(path);
+    const road = new Path2D(), bad = new Path2D();
+    for (const [x, y, ok] of gp.tiles) addQuad(ok ? road : bad, [[x + 0.04, y + 0.04], [x + 0.96, y + 0.04], [x + 0.96, y + 0.96], [x + 0.04, y + 0.96]]);
+    ctx.fillStyle = 'rgba(88,94,104,0.62)'; ctx.fill(road); ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.2 / cam.z; ctx.stroke(road);
+    ctx.fillStyle = 'rgba(205,80,70,0.35)'; ctx.fill(bad);
+    ctx.setLineDash([8 / cam.z, 6 / cam.z]); ctx.strokeStyle = 'rgba(60,120,190,0.95)'; ctx.lineWidth = 2.2 / cam.z; ctx.stroke(path); ctx.setLineDash([]);
+    const [lx, ly] = P(gp.x1 + 1, gp.y0, 0), w = gp.x1 - gp.x0 + 1, h = gp.y1 - gp.y0 + 1, txt = `${w} × ${h}`;
+    ctx.font = `800 ${12 / cam.z}px Inter, system-ui, sans-serif`; const tw = ctx.measureText(txt).width + 16 / cam.z, th = 22 / cam.z;
+    ctx.fillStyle = '#3c78be'; ctx.beginPath(); ctx.roundRect(lx + 6 / cam.z, ly - th - 4 / cam.z, tw, th, th / 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, lx + 14 / cam.z, ly - th / 2 - 4 / cam.z);
+  }
+  // "find on the map" (zfeat12.js): the others of the same kind carry their number
+  function drawFindMarks(list, cur) {
+    list.forEach((b, i) => {
+      if (b === cur || !LH.state.byUid.has(b.uid)) return;
+      const s = LH.DEFS[b.id].size, [cx, cy] = P(b.x + s / 2, b.y + s / 2, 0);
+      worldBadge(cx, cy - 14 - s * 10, String(i + 1), b.warn ? '#c0634f' : 'rgba(60,120,190,0.92)');
+    });
+  }
   function drawGhost() {
     const G = R.ghost;
     if (!G || !G.def || G.x == null) return;

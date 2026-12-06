@@ -1834,3 +1834,80 @@ body.night10:not(.b9map) .se11 { background: rgba(255,255,255,.12) !important; }
 .actions.act11 .btn { height: 62px; padding: 0 6px; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.1; text-align: center; }
 .actions.act11 .btn small { font-size: 11px; }
 .actions.act11 .aw11 { background: #e1ecf7; color: #2f6aa6; }
+
+/* ===== round 12: plan mode, road grid, find on the map (js/zfeat12.js) ===== */
+.brow12 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.brow12 .bsearch { flex: 1; min-width: 0; margin: 0; }
+.brow12 .edit10, .brow12 .plan12 { display: inline-flex; align-items: center; gap: 5px; height: 42px; padding: 0 11px 0 10px; border-radius: 14px; background: #e1ecf7; color: #2f6aa6; font: 750 13px/1 var(--sans); flex: none; }
+.brow12 .edit10 .ic, .brow12 .plan12 .ic { width: 16px; height: 16px; }
+.brow12 em { font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #2f6aa6; color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.brow12 .plan12 { background: #ece9f8; color: #5b4fa8; }
+.brow12 .plan12 em { background: #5b4fa8; }
+.brow12 .plan12.on { background: #3c78be; color: #fff; box-shadow: 0 4px 12px rgba(60,120,190,.3); }
+.brow12 .plan12.on em { background: #fff; color: #3c78be; }
+.pban12 { display: flex; align-items: center; gap: 10px; background: #e4eef9; border-radius: 16px; padding: 10px 10px 10px 12px; margin: 0 0 12px; color: #2f5f93; }
+.pban12 > .ic { width: 20px; height: 20px; flex: none; }
+.pban12 > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pban12 b { font-size: 14px; } .pban12 small { font-size: 12px; font-weight: 600; color: #5e7fa3; line-height: 1.3; }
+.pban12 button { height: 34px; padding: 0 12px; border-radius: 11px; background: #3c78be; color: #fff; font-weight: 750; font-size: 13px; flex: none; }
+.card .cost.plan { background: #3c78be !important; color: #fff !important; }
+.card .cost.plan .ic { width: 14px; height: 14px; margin-right: 2px; }
+.card.grid12 .th { display: grid; place-items: center; background: linear-gradient(180deg, #f3f6ee, #e8eedd); }
+.card.grid12 .th svg { width: 78%; height: auto; }
+.card.grid12 .cost.tool12 { background: #5f6670; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.card.grid12 .cost.tool12 .ic { width: 15px; height: 15px; }
+.own12 { position: absolute; left: 10px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 10px; background: rgba(60,120,190,.94); color: #fff; font: 750 11px/1 var(--sans); box-shadow: 0 2px 6px rgba(30,60,100,.25); z-index: 1; }
+.own12 .ic { width: 12px; height: 12px; }
+.card .th { position: relative; }
+#pbar .plt12 { display: inline-flex; align-items: center; gap: 3px; background: #3c78be; color: #fff; border-radius: 8px; padding: 3px 7px 3px 5px; font-size: 11.5px; font-weight: 800; }
+#pbar .plt12 .ic { width: 12px; height: 12px; }
+#pbar.plan12b { box-shadow: var(--shadow), inset 0 0 0 1.5px rgba(60,120,190,.4); }
+#pbar .seg12 { display: inline-flex; background: rgba(43,45,42,.07); border-radius: 10px; padding: 2px; gap: 2px; margin-right: 6px; vertical-align: middle; }
+#pbar .seg12 button { font: 750 11.5px/1 var(--sans); padding: 6px 8px; border-radius: 8px; color: var(--ink2); }
+#pbar .seg12 button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+#pbar .ptitle .coin { width: 12px; height: 12px; }
+.pl12 .tg { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pl12 .tg > span { display: flex; flex-direction: column; gap: 3px; } .pl12 .tg b { font-size: 15px; } .pl12 .tg small { font-size: 12px; color: var(--muted); font-weight: 600; }
+.pl12 .rw { display: flex; align-items: center; gap: 9px; padding: 10px 0; border-top: 1px solid var(--line); border-radius: 12px; }
+.pl12 .rw:first-child { border-top: 0; }
+.pl12 .rw.hi { background: #e4eef9; padding-left: 6px; padding-right: 6px; }
+.pl12 .rw .n { width: 24px; height: 24px; border-radius: 50%; background: #3c78be; color: #fff; font: 800 12px/24px var(--sans); text-align: center; flex: none; }
+.pl12 .rw .n.bad { background: var(--red); }
+.pl12 .rw img { width: 52px; height: 35px; object-fit: contain; flex: none; background: #eef2e6; border-radius: 10px; }
+.pl12 .rw .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pl12 .rw .tx b { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl12 .rw .tx small { font-size: 12px; color: var(--muted); font-weight: 650; display: flex; align-items: center; gap: 4px; }
+.pl12 .rw .tx small.ok { color: var(--green2); } .pl12 .rw .tx small.bad { color: var(--red); }
+.pl12 .rw .tx small .ic { width: 13px; height: 13px; } .pl12 .coin { width: 12px; height: 12px; }
+.pl12 .mt { display: block; height: 5px; border-radius: 3px; background: #ece7dc; overflow: hidden; } .pl12 .mt em { display: block; height: 100%; background: #3c78be; border-radius: 3px; }
+.pl12 .ord { display: flex; flex-direction: column; gap: 2px; flex: none; }
+.pl12 .ord button { width: 30px; height: 22px; border-radius: 8px; background: #f1efe8; color: var(--ink2); display: grid; place-items: center; }
+.pl12 .ord button[disabled] { opacity: .3; }
+.pl12 .ord button .ic { width: 14px; height: 14px; } .pl12 .ord button[data-dn] .ic { transform: rotate(180deg); }
+.pl12 .del { width: 30px; height: 30px; border-radius: 10px; background: #f6e4df; color: var(--red); display: grid; place-items: center; flex: none; }
+.pl12 .del .ic { width: 14px; height: 14px; }
+.pl12b { display: flex; gap: 10px; margin: 4px 0 10px; } .pl12b .btn { flex: 1; }
+.clr12 { display: block; margin: 4px auto 8px; padding: 8px 12px; color: var(--red); font-weight: 700; font-size: 13px; }
+.note12 { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin: 6px 4px 14px; }
+#find12 { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sb) + 122px); z-index: 9; display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 20px; max-width: calc(100vw - 24px); transition: opacity .2s; }
+#find12[hidden] { display: none; }
+#find12 .nm { display: flex; align-items: center; gap: 8px; padding: 2px 8px 2px 2px; min-width: 0; text-align: left; }
+#find12 .nm img { width: 48px; height: 34px; object-fit: contain; background: #eef2e6; border-radius: 12px; flex: none; }
+#find12 .nm span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#find12 .nm b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; } #find12 .nm small { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+#find12 .nm .w { width: 22px; height: 22px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; flex: none; } #find12 .nm .w .ic { width: 12px; height: 12px; }
+#find12 .ar, #find12 .x { width: 38px; height: 38px; border-radius: 13px; background: rgba(43,45,42,.06); display: grid; place-items: center; flex: none; }
+#find12 .ar .ic { width: 17px; height: 17px; transform: rotate(180deg); } #find12 .ar.nx .ic { transform: none; }
+#find12 .ar[disabled] { opacity: .35; }
+#find12 .x .ic { width: 15px; height: 15px; }
+body.sheet-open #find12, body.placing #find12, body.menu #find12, body.b9map #find12 { opacity: 0; pointer-events: none; }
+body.night10:not(.b9map) #find12 { background: rgba(34,40,58,.8) !important; color: #eef1f6; }
+body.night10:not(.b9map) #find12 .ar, body.night10:not(.b9map) #find12 .x { background: rgba(255,255,255,.1); }
+body.find12 #coach, body.find12 #chips10 { display: none !important; }
+#pbar .ptitle { white-space: nowrap; }
+#pbar.grid12b #pbPan { display: none !important; } /* two fingers move the map; the bar needs the room */
+#pbar.grid12b .psub { -webkit-line-clamp: 3; }
+#find12 { width: calc(100vw - 24px); max-width: 420px; }
+#find12 .nm { flex: 1; }
+#find12 .nm small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#find12 .nm b { max-width: none; }
