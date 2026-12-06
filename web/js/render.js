@@ -2695,7 +2695,11 @@
     let zs = 1;
     if (b.born) {
       const age = (performance.now() - b.born) / 650;
-      if (age < 1) { const t = age; zs = Math.max(0.02, 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2)); }
+      if (age < 1) {
+        const t = age; zs = Math.max(0.02, 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2));
+        // title-screen reveal (title.js): buildings drop in from the sky and kick up dust when they land
+        if (R.menuMode && R.reveal) { OY -= Math.pow(Math.max(0, 1 - t * 1.7), 2) * 110; if (t > 0.55 && !b._pf) { b._pf = 1; const d = LH.DEFS[b.id]; if (d.size > 1 || d.cat !== 'decor') R.puff(b.x, b.y, d.size); } }
+      }
       else b.born = 0;
     }
     const building = b.bt > 0;
@@ -4063,6 +4067,7 @@
     cam.x += (tx - cam.x) * e; cam.y += (ty - cam.y) * e;
   }
 
+  R.P = P;
   R.frame = function (now) {
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
@@ -4070,8 +4075,9 @@
     const st = LH.state;
     if (!st || !ctx) return;
     if (cv === mainCv && (!W || !cv.width || cv.width !== Math.round(W * dpr) || W !== window.innerWidth || H !== window.innerHeight)) R.resize(); // also heals a canvas left at 0×0
-    if (R.menuMode) menuOrbit(st, dt); else menuC = null;
-    const hour = (st.time / 60) % 24;
+    // the title screen may drive the camera and the hour itself (title.js)
+    if (R.menuMode) { if (R.menuCam) R.menuCam(cam, dt, T); else menuOrbit(st, dt); } else menuC = null;
+    const hour = R.menuMode && R.menuHour != null ? R.menuHour : (st.time / 60) % 24;
     if ((st.season || 0) !== SEAS) { SEAS = st.season || 0; colCache.clear(); }
     SNOW = Math.round((st.snow || 0) * 10) / 10;
     FRN++;
@@ -4100,6 +4106,7 @@
       const s = def.size;
       const cx = (b.x - b.y) * HW, cy = (b.x + b.y + s) * HH;
       if (cx < VR.wl - 80 * s || cx > VR.wr + 80 * s || cy < VR.wt - 40 || cy > VR.wb + 220) continue;
+      if (R.reveal && R.menuMode) { const dl = R.reveal.at.get(b.uid); if (dl != null) { if (T < R.reveal.t0 + dl) continue; if (!b._rv) { b._rv = 1; if (!def.road) b.born = performance.now(); } } }
       if (b.id === 'bridge') { objs.push({ d: b.x + b.y + 0.99, k: 12, b, part: 'base' }); objs.push({ d: b.x + b.y + 2.75, k: 12, b, part: 'front' }); }
       else if (def.cat === 'roads') {
         roadList.push(b);
