@@ -46,6 +46,11 @@
       if (UI.ghostHit(e.clientX, e.clientY)) gesture = { kind: 'ghost', moved: false };
       else if (UI.isPaintMode()) gesture = { kind: 'paint', moved: false, started: false };
       else gesture = { kind: 'pan', moved: false };
+      // a long press on the map opens the quick ring (zfeat13.js)
+      if (gesture.kind === 'pan' && UI.mode === 'idle' && UI.ringOpen) {
+        const g = gesture, x0 = e.clientX, y0 = e.clientY;
+        setTimeout(() => { if (gesture === g && !g.moved && ptrs.size === 1 && UI.mode === 'idle' && UI.ringOpen(x0, y0)) gesture = { kind: 'ring', moved: true }; }, 430);
+      }
     }
   });
   cv.addEventListener('pointermove', (e) => {
@@ -61,6 +66,7 @@
       gesture.d = d; gesture.mx = mx; gesture.my = my;
       return;
     }
+    if (gesture.kind === 'ring') { UI.ringMove(e.clientX, e.clientY); return; }
     const far = Math.hypot(p.x - p.sx, p.y - p.sy) > 7;
     if (!gesture.moved && !far) return;
     gesture.moved = true;
@@ -78,6 +84,7 @@
       if (!gesture.started) {
         gesture.started = true;
         const st = R.screenToTile(p.sx, p.sy);
+        UI.paintStartF = R.screenToTileF(p.sx, p.sy); // which side of a road the finger started on (zfeat13.js)
         UI.paint(st[0], st[1], true);
         lastPaint = st; gesture.s0 = st;
       }
@@ -105,6 +112,7 @@
     ptrs.delete(e.pointerId);
     if (!gesture) return;
     if (gesture.kind === 'pinch') { if (ptrs.size === 0) gesture = null; else gesture = { kind: 'pan', moved: true }; return; }
+    if (gesture.kind === 'ring') { UI.ringEnd(e.type === 'pointerup' ? e.clientX : null, e.clientY); gesture = null; return; }
     // a tap while the hand button is on should not drop a road tile
     if (p && !gesture.moved && e.type === 'pointerup' && !(gesture.kind === 'pan' && UI.panLock)) UI.tap(e.clientX, e.clientY);
     if (gesture.kind !== 'pan' || performance.now() - lastMove > 80) vel.x = vel.y = 0;

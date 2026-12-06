@@ -3908,10 +3908,11 @@
       const s = (1 / cam.z) * 0.95;
       ctx.save(); ctx.translate(x, y - 30 / cam.z); ctx.scale(s, s);
       ctx.font = '700 13px ui-rounded, -apple-system, system-ui, sans-serif';
-      const w = ctx.measureText(d.name).width + 26;
+      const pal = d.pal && (d.pal.w || d.pal.r), dw = pal ? 24 : 0, w = ctx.measureText(d.name).width + 26 + dw;
       ctx.fillStyle = 'rgba(40,45,40,0.14)'; roundRect(-w / 2, -12, w, 26, 13); ctx.fill();
       ctx.fillStyle = env.night > 0.5 ? 'rgba(48,56,78,0.92)' : 'rgba(43,45,42,0.86)'; roundRect(-w / 2, -15, w, 26, 13); ctx.fill();
-      ctx.textAlign = 'center'; ctx.fillStyle = '#fbf8ef'; ctx.fillText(d.name, 0, 3);
+      if (pal) { [d.pal.w, d.pal.r].forEach((c, k) => { if (!c) return; ctx.fillStyle = c; roundRect(-w / 2 + 10 + k * 10, -7, 9, 9, 2.5); ctx.fill(); }); } // the neighbourhood's colours (zfeat13.js)
+      ctx.textAlign = 'center'; ctx.fillStyle = '#fbf8ef'; ctx.fillText(d.name, dw / 2, 3);
       ctx.restore();
     }
     ctx.restore();
@@ -4164,6 +4165,8 @@
     if (G && G.def && G.x != null) objs.push({ d: G.x + G.y + 2 * G.def.size - 0.9, k: 9 });
     // planned buildings (zfeat12.js): see-through, sorted in with the town
     if (R.plan && !R.menuMode && cam.z > 0.38) R.plan.forEach((p, i) => { const pd = LH.DEFS[p.id]; if (pd) objs.push({ d: p.x + p.y + 2 * pd.size - 0.95, k: 31, p, i }); });
+    // a street to fill and mirrored copies (zfeat13.js): drafts of their own colour, no number unless given
+    if (R.drafts13 && !R.menuMode && cam.z > 0.3) R.drafts13.forEach((p) => { const pd = LH.DEFS[p.id]; if (pd) objs.push({ d: p.x + p.y + 2 * pd.size - 0.95, k: 31, p, i: p.n == null ? -1 : p.n - 1 }); });
     objs.sort((a, b) => a.d - b.d);
     for (const o of objs) {
       if (o.k === 0) {
@@ -4298,6 +4301,7 @@
     }
     if (R.gridPlan && !R.menuMode) drawGridPlan(R.gridPlan);
     if (R.findList && !R.menuMode && cam.z > 0.38) drawFindMarks(R.findList, R.findCur);
+    if (R.overlayHooks && R.overlayHooks.length && !R.menuMode) { const OV = { P, footprint, addQuad, worldBadge, cam, T }; for (const f of R.overlayHooks) try { f(ctx, OV); } catch (e) { console.error(e); } }
     if (R.lineDraft) for (const u of R.lineDraft) { const b = st.byUid.get(u); if (b) footprint(b.x, b.y, 1, 'rgba(95,151,201,0.35)', 'rgba(95,151,201,0.95)'); }
     drawGulls(dt);
     drawFireflies(dt);
@@ -4453,16 +4457,16 @@
   }
   // plan mode (zfeat12.js): a blue footprint, the building half see-through, its place in the queue on top
   function drawPlan(p, i) {
-    const def = LH.DEFS[p.id], s = def.size, bad = !!p.bad;
-    footprint(p.x, p.y, s, bad ? 'rgba(215,95,85,0.22)' : 'rgba(70,130,210,0.22)', null);
+    const def = LH.DEFS[p.id], s = def.size, bad = !!p.bad, pur = p.col === 'purple';
+    footprint(p.x, p.y, s, bad ? 'rgba(215,95,85,0.22)' : pur ? 'rgba(123,98,179,0.24)' : 'rgba(70,130,210,0.22)', null);
     const q = [[p.x, p.y], [p.x + s, p.y], [p.x + s, p.y + s], [p.x, p.y + s]].map(([u, v]) => P(u, v, 0));
-    ctx.save(); ctx.setLineDash([6 / cam.z, 4 / cam.z]); ctx.strokeStyle = bad ? 'rgba(205,80,70,0.95)' : 'rgba(60,120,190,0.95)'; ctx.lineWidth = 1.8 / cam.z;
+    ctx.save(); ctx.setLineDash([6 / cam.z, 4 / cam.z]); ctx.strokeStyle = bad ? 'rgba(205,80,70,0.95)' : pur ? 'rgba(123,98,179,0.95)' : 'rgba(60,120,190,0.95)'; ctx.lineWidth = 1.8 / cam.z;
     ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (let k = 1; k < 4; k++) ctx.lineTo(q[k][0], q[k][1]); ctx.closePath(); ctx.stroke(); ctx.restore();
     GHOSTING = true;
     drawBuilding({ id: p.id, x: p.x, y: p.y, lv: 0, uid: 7 }, 0.48);
     GHOSTING = false; OX = 0; OY = 0;
     const [cx, cy] = P(p.x + s / 2, p.y + s / 2, 0);
-    worldBadge(cx, cy - 16 - s * 10, String(i + 1), bad ? '#c0634f' : '#3c78be');
+    if (i >= 0) worldBadge(cx, cy - 16 - s * 10, String(i + 1), bad ? '#c0634f' : '#3c78be');
   }
   // the road grid tool (zfeat12.js): the area and the roads it will lay
   function drawGridPlan(gp) {

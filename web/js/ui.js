@@ -585,7 +585,7 @@
     if (m !== 'place') { UI.fromInv = false; UI.fromPlan = false; }
     UI.mode = m;
     UI.panLock = false;
-    document.body.classList.toggle('placing', m === 'place' || m === 'bulldoze' || m === 'move' || m === 'land' || m === 'line' || m === 'edit' || m === 'grid');
+    document.body.classList.toggle('placing', m === 'place' || m === 'bulldoze' || m === 'move' || m === 'land' || m === 'line' || m === 'edit' || m === 'grid' || m === 'row' || m === 'brush' || m === 'apaint');
     R().landMode = m === 'land';
     if (m === 'line') { UI.lineDraft = UI.lineDraft || []; R().lineDraft = UI.lineDraft; R().showLines = true; }
     else { UI.lineDraft = null; R().lineDraft = null; R().showLines = false; }
@@ -666,7 +666,7 @@
     if (UI.editBar) UI.editBar(bar, sub, ok); // zedit.js: the edit bar, and the inventory count while placing from it
     const pan = $('#pbPan');
     pan.hidden = !UI.canPaint();
-    bar.classList.toggle('compact', UI.canPaint() && UI.mode !== 'grid'); // the grid bar keeps the word on its button
+    bar.classList.toggle('compact', UI.canPaint() && !['grid', 'row', 'brush', 'apaint'].includes(UI.mode)); // the grid bar keeps the word on its button
     pan.classList.toggle('on', !!UI.panLock);
     if (UI.panLock && UI.canPaint()) { sub.className = 'psub good'; sub.textContent = t('panOn'); }
     hydrateIcons(bar);
@@ -687,6 +687,7 @@
       sfx('build'); haptic('medium');
       if (r.b && r.b.bt > 0) toast(`${ic('cube')} ${t('building')} · ${Math.ceil(r.b.bt)}s`, '', 1800);
       if (UI.def.unique) { setMode('idle'); refreshHUD(); return; }
+      if (UI.afterPlace) UI.afterPlace(UI.def, g.x, g.y); // zfeat13.js: the mirrored copies
       refreshHUD();
       // keep the tool active for quick repeats; hop the ghost to the nearest free lot
       const spot = G().findSpot(UI.def.id, g.x, g.y);
@@ -709,7 +710,7 @@
   }
 
   // ---------- map input hooks ------------------------------------------------------------
-  UI.canPaint = function () { return (UI.mode === 'place' && UI.def && UI.def.paint) || UI.mode === 'bulldoze' || UI.mode === 'edit' || UI.mode === 'grid'; };
+  UI.canPaint = function () { return (UI.mode === 'place' && UI.def && UI.def.paint) || UI.mode === 'bulldoze' || UI.mode === 'edit' || UI.mode === 'grid' || UI.mode === 'row' || UI.mode === 'brush' || UI.mode === 'apaint'; };
   // one-finger drag paints unless the hand button switched it to panning the map
   UI.isPaintMode = function () { return UI.canPaint() && !UI.panLock; };
   UI.ghostHit = function (sx, sy) {
@@ -726,6 +727,7 @@
     if (x !== g.x || y !== g.y) { setGhost(x, y); haptic('selection'); }
   };
   UI.paint = function (x, y, first) {
+    if (UI.paintHook) { const r = UI.paintHook(x, y, first); if (r !== undefined) return r; } // zfeat13.js: street, brush, area paint
     if (UI.mode === 'place') return tryQuick(x, y, !first);
     if (UI.mode === 'edit') return UI.editPaint(x, y, first);
     if (UI.mode === 'grid') return UI.gridPaint(x, y, first);
@@ -746,6 +748,7 @@
     if (LH.audio) LH.audio.unlock();
     const [x, y] = R().screenToTile(sx, sy);
     const s = S();
+    if (UI.modeTap && UI.modeTap(x, y, sx, sy)) return; // zfeat13.js
     if (UI.mode === 'place') {
       if (UI.def.quick) { UI.paint(x, y, true); return; }
       const g = R().ghost;
@@ -1881,6 +1884,7 @@
     $('#pbCancel').onclick = () => { sfx('close'); setMode('idle'); };
     $('#pbPan').onclick = () => { UI.panLock = !UI.panLock; sfx('tap'); haptic('light'); updateBar(); };
     $('#pbOk').onclick = () => {
+      if (UI.okHook && UI.okHook()) return; // zfeat13.js
       if (UI.mode === 'bulldoze') {
         const b = UI.bdTarget;
         if (b) { const rf = G().demolish(b); sfx('demolish'); haptic('heavy'); R().floater(b.x, b.y, '+' + fmt(rf)); UI.bdTarget = null; R().highlight = null; updateBar(); refreshHUD(); }
