@@ -28,6 +28,9 @@
   };
   const prevApply = UI.applyText;
   UI.applyText = function () { prevApply.apply(this, arguments); try { relabel(); } catch (e) { console.error(e); } };
+  // the language switch calls the menu's own applyText directly, so follow the page language instead
+  // (the observer runs after the switch has finished, once New game already has its plain label back)
+  new MutationObserver(() => { try { relabel(); } catch (e) { console.error(e); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   relabel();
 
   // ---- the intro ---------------------------------------------------------------------------------------
@@ -49,10 +52,11 @@
 
   let done = false, skipped = false;
   const finish = () => { if (done) return; done = true; R.reveal = null; body.classList.add('ttl-done'); try { localStorage.setItem(KEY, '1'); } catch (e) { /* none */ } };
-  // a tap during the intro skips it and is not passed on to the buttons underneath
-  let eatClick = false;
-  window.addEventListener('pointerdown', (e) => { if (done || !body.classList.contains('menu')) return; e.stopPropagation(); e.preventDefault(); skipped = eatClick = true; body.classList.add('ttl-skip'); finish(); }, true);
-  window.addEventListener('click', (e) => { if (!eatClick) return; eatClick = false; e.stopPropagation(); e.preventDefault(); }, true);
+  // a tap during the intro skips it and is not passed on to the buttons underneath. Only the click of that same
+  // tap is swallowed: a tap that never turns into a click (iOS often drops it) must not eat the next real one.
+  let eatUntil = 0;
+  window.addEventListener('pointerdown', (e) => { if (done || !body.classList.contains('menu')) return; e.stopPropagation(); e.preventDefault(); skipped = true; eatUntil = performance.now() + 450; body.classList.add('ttl-skip'); finish(); }, true);
+  window.addEventListener('click', (e) => { if (performance.now() > eatUntil) return; eatUntil = 0; e.stopPropagation(); e.preventDefault(); }, true);
   // leaving the menu (Continue, autostart…) ends the intro; coming back later shows the menu at once
   // (only touch the class list when something changes: re-adding a class would wake this observer again, forever)
   new MutationObserver(() => { if (!body.classList.contains('menu') && !body.classList.contains('ttl-again')) { finish(); body.classList.add('ttl-again'); } }).observe(body, { attributes: true, attributeFilter: ['class'] });
