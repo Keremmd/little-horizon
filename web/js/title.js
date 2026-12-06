@@ -87,7 +87,10 @@
     const at = (b) => { const s = b.id ? LH.DEFS[b.id].size : 0; return R.P(b.x + s / 2, b.y + s / 2, 0); };
     const first = t < seg, A = first ? tourS.from || at(S[i]) : at(S[(i + S.length - 1) % S.length]), B = at(S[i]);
     const k = f < mv ? (1 - Math.cos((Math.PI * f) / mv)) / 2 : 1;
-    cam.x = A[0] + (B[0] - A[0]) * k + f * 2.5; cam.y = A[1] + (B[1] - A[1]) * k + 12;
+    // a slow sway that never restarts: it carries on across stops (and with a single stop it is all there is),
+    // so the camera never jumps back. It is 0 at the start of the tour, where it takes over from the intro.
+    const sx = Math.sin(t * 0.11) * 26, sy = Math.sin(t * 0.083) * 10;
+    cam.x = A[0] + (B[0] - A[0]) * k + sx; cam.y = A[1] + (B[1] - A[1]) * k + 12 + sy;
     cam.z = 1.1 + Math.sin(t * 0.35) * 0.03;
     const lab = document.querySelector('.ttl-place'), b = S[i], on = !!b.id && f > mv + 0.2 && f < seg - 0.5;
     if (on && lab.dataset.k !== i + b.id) { lab.dataset.k = i + b.id; lab.querySelector('b').textContent = LH.L(LH.DEFS[b.id].name); }
