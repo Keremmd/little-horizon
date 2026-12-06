@@ -4096,7 +4096,10 @@
     ctx.setTransform(z, 0, 0, z, dpr * (W / 2 - cam.x * cam.z), dpr * (H / 2 - cam.y * cam.z));
     OX = 0; OY = 0;
 
-    drawGround();
+    // far zoom: a painted map may replace the tile ground (farmap.js)
+    const FA = R.farAlpha && !R.menuMode ? R.farAlpha(cam.z) : 0;
+    if (FA < 1) drawGround();
+    if (FA > 0) R.farPaint(ctx, VR, FA, env);
     // flat things: roads
     const roadList = [], objs = [];
     const lst = st.blist;
@@ -4140,7 +4143,7 @@
       ctx.beginPath(); ctx.arc(c.x + 40, c.y + 60, c.r * 1.2, 0, 7); ctx.fill(); ctx.restore();
     }
 
-    natObjects(objs);
+    if (FA < 1) natObjects(objs);
     for (const l of lamps) objs.push({ d: l.x + l.y + 0.95, k: 5, b: l });
     // agents on or next to a bridge are drawn after the deck tiles around them (but before the front railing)
     const nearBridge = (u, v) => { const x = Math.floor(u), y = Math.floor(v); return isBridgeT(x, y) || isBridgeT(x + 1, y) || isBridgeT(x - 1, y) || isBridgeT(x, y + 1) || isBridgeT(x, y - 1); };
@@ -4367,10 +4370,11 @@
       ctx.restore();
     }
     // clouds (bird's-eye)
-    if (cam.z < 0.62) {
+    if (cam.z < 0.62 && !R.farNoClouds) {
       const a = (0.62 - cam.z) * 1.1;
       clouds.forEach((c, i) => cloud4(c, i, a));
     }
+    if (FA > 0 && R.farTop) R.farTop(ctx, VR, FA, dt, env);
     if (!R.menuMode) drawTags(tags);
     drawStreetLabels();
     drawDistricts();
