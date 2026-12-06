@@ -309,11 +309,27 @@
   A.pinwheels = () => [ell(.5, .5, .42, .38, '#b9d39a'), P('blooms', { u0: .2, u1: .8, v0: .3, v1: .75 }),
     P('xpinwheel', { u: .3, v: .4, h: 16, sp: 2.2 }), P('xpinwheel', { u: .66, v: .36, h: 20, sp: -2.8, cols: ['#a283c9', '#e58fb0', '#e8b84a', '#5f97c9'] }), P('xpinwheel', { u: .5, v: .7, h: 13, sp: 3.1, cols: ['#7db37a', '#e2685a', '#f1efe6', '#e8b84a'] })];
   const DECOR = ['nazartree', 'clover', 'pinwheels'];
+  // the golden wheel's one-in-a-hundred prize: a 2×2 monument with an upright wheel of fortune that turns
+  const FW = B('fortunewheel', { cost: 500, unique: true, tour: 8, name: N('Fortune Wheel Monument', 'Talih Çarkı Anıtı'),
+    desc: N('The rarest prize in the game: a gilded wheel of fortune that turns over a marble plaza and a ring of water. Its jewel bulbs chase round at night.', 'Oyundaki en nadir ödül: mermer meydanda, su halkasının ortasında dönen yaldızlı bir talih çarkı. Geceleri mücevher ampulleri sırayla yanar.'),
+    lv: [{ hap: { r: 7, v: 12 } }] });
+  Object.assign(FW, { size: 2, lockLabel: N('Golden wheel · 1% chance', 'Altın çark · %1 şans'), lockHint: N('Only from the golden wheel (ad spin), with a 1% chance.', 'Sadece reklamlı altın çarktan, %1 şansla çıkar.') });
+  A.fortunewheel = () => [
+    ell(1, 1, .96, .92, '#e9dfc8'), ell(1, 1, .88, .84, '#d6b766'), ell(1, 1, .84, .8, '#f3ecdc'),
+    // mosaic ring of little gold and teal tiles
+    ...Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2; return ell(1 + Math.cos(a) * .74, 1 + Math.sin(a) * .7, .045, .042, i % 2 ? '#3d8a8f' : '#e0b44a'); }),
+    ell(1, 1, .62, .58, '#c9b58a'), ell(1, 1, .58, .54, '#7fc0d4'), ell(1, 1, .5, .47, '#9ed2e0'),
+    ell(1, 1, .42, .39, '#efe6d2'),
+    cyl(1, 1, .34, 3, '#e6dcc6', { topc: '#f4eee0' }), cyl(1, 1, .27, 3, '#d9b55a', { z: 3, topc: '#ecd388' }),
+    P('lamp', { u: 1.82, v: .18, h: 22 }), P('lamp', { u: .18, v: 1.82, h: 22 }),
+    P('xfortune', { u: 1, v: 1, z: 36, R: 27, sp: 0.35 }),
+    tree(1.78, 1.78, .55, 'pine'), P('blooms', { u0: 1.45, u1: 1.85, v0: 1.6, v1: 1.9 }), P('blooms', { u0: 1.6, u1: 1.9, v0: 1.45, v1: 1.85 })];
+
 
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   const W = () => { const m = G.meta(); m.wheel = m.wheel || {}; if (m.wheel.date !== today()) { m.wheel = { date: today(), free: false, ad: false }; } return m.wheel; };
   civic.freeSpin = () => { try { return live() && !W().free; } catch (e) { return false; } };
-  civic.adSpin = () => { try { return live() && W().free && !W().ad; } catch (e) { return false; } };
+  civic.adSpin = () => { try { return live() && !W().ad; } catch (e) { return false; } };
   const RP = [60, 100, 160, 250, 400, 600, 900];
   // 8 slices clockwise from the top; w: chance weight
   const SLICES = [
@@ -326,16 +342,34 @@
     { k: 'gold', m: 350, c: '#e8b84a', w: 9 },
     { k: 'gold', m: 800, c: '#e2685a', w: 3, jack: true },
   ];
+  // the golden wheel (one spin a day for an ad): only gold, 2.5–3× the free wheel, and the monument at 1%
+  const AD_SLICES = [
+    { k: 'gold', m: 180, c: '#f6dc8f', w: 26 },
+    { k: 'gold', m: 400, c: '#e8b84a', w: 17 },
+    { k: 'gold', m: 250, c: '#f6dc8f', w: 22 },
+    { k: 'mono', c: '#6d55a8', w: 1, rare: true },
+    { k: 'gold', m: 300, c: '#f3d27a', w: 16 },
+    { k: 'gold', m: 900, c: '#e0a93a', w: 8 },
+    { k: 'gold', m: 600, c: '#f3d27a', w: 8 },
+    { k: 'gold', m: 2000, c: '#e2685a', w: 2, jack: true },
+  ];
+  const slicesOf = (ad) => (ad ? AD_SLICES : SLICES);
+  const chance = (list, s) => { const t = list.reduce((a, x) => a + x.w, 0); return (s.w / t) * 100; };
   const sliceVal = (s) => (s.k === 'gold' ? r10(s.m * scale()) : s.k === 'rp' ? RP[Math.min(6, S().stage || 0)] * s.m : 0);
   const sliceLabel = (s) => (s.k === 'gold' ? `${short(sliceVal(s))}` : s.k === 'rp' ? `${sliceVal(s)} AP` : (tr() ? 'Süs' : 'Decor'));
-  function pickSlice() {
-    let tot = 0; for (const s of SLICES) tot += s.w;
+  function pickSlice(list) {
+    let tot = 0; for (const s of list) tot += s.w;
     let r = Math.random() * tot;
-    for (let i = 0; i < SLICES.length; i++) { r -= SLICES[i].w; if (r <= 0) return i; }
+    for (let i = 0; i < list.length; i++) { r -= list[i].w; if (r <= 0) return i; }
     return 0;
   }
-  function grant(i) {
-    const st = S(), s = SLICES[i], x = X();
+  function grant(i, ad) {
+    const st = S(), s = slicesOf(ad)[i], x = X();
+    if (s.k === 'mono') {
+      x.souv = x.souv || [];
+      if (!x.souv.includes('fortunewheel')) { x.souv.push('fortunewheel'); return { decor: 'fortunewheel', mono: true }; }
+      const g = r10(3000 * scale()); st.gold += g; return { gold: g, jack: true, had: true };
+    }
     if (s.k === 'decor') {
       x.souv = x.souv || [];
       const left = DECOR.filter((id) => !x.souv.includes(id));
@@ -350,27 +384,32 @@
     if (civic.spinning || !live()) return;
     const w = W();
     const go = () => {
-      const i = pickSlice();
+      const i = pickSlice(slicesOf(useAd));
       civic.spinning = true;
       if (useAd) w.ad = true; else w.free = true;
       G.saveMeta();
       animateWheel(i, () => {
         civic.spinning = false;
-        const r = grant(i); G.save();
-        const k = K(); k.sfx(r.jack ? 'stage' : 'coin'); k.haptic('heavy'); UI.refreshHUD(); hudDot();
-        const txt = r.decor ? (tr() ? `Yeni süs: ${L(LH.DEFS[r.decor].name)}! İnşa > Süsleme'de.` : `New decoration: ${L(LH.DEFS[r.decor].name)}! In Build > Decor.`)
+        const disc = document.querySelector('.wh-disc'); if (disc) disc.innerHTML = wheelSvg(300, useAd);
+        const r = grant(i, useAd); G.save();
+        const k = K(); k.sfx(r.jack || r.mono ? 'stage' : 'coin'); k.haptic('heavy'); UI.refreshHUD(); hudDot();
+        if (r.mono) setTimeout(() => { try { UI.celebrate(L(FW.name), [FW], tr() ? 'Efsanevi ödül · %1 şans' : 'Legendary prize · 1% chance'); } catch (e) { console.error(e); } }, 900);
+        const txt = r.mono ? (tr() ? `İNANILMAZ! %1 şansla Talih Çarkı Anıtı kazandın! İnşa > Süsleme'de.` : `INCREDIBLE! You won the 1% Fortune Wheel Monument! In Build > Decor.`)
+          : r.had ? (tr() ? `Talih Çarkı Anıtı zaten sende, yerine +${short(r.gold)} altın!` : `You already have the monument, so +${short(r.gold)} gold instead!`)
+          : r.decor ? (tr() ? `Yeni süs: ${L(LH.DEFS[r.decor].name)}! İnşa > Süsleme'de.` : `New decoration: ${L(LH.DEFS[r.decor].name)}! In Build > Decor.`)
           : r.rp ? (tr() ? `+${r.rp} araştırma puanı!` : `+${r.rp} research points!`) : (r.jack ? (tr() ? `BÜYÜK İKRAMİYE! +${short(r.gold)} altın` : `JACKPOT! +${short(r.gold)} gold`) : (tr() ? `+${short(r.gold)} altın!` : `+${short(r.gold)} gold!`));
         UI.toast(`🎡 ${txt}`, 'good', 3800);
         const res = document.querySelector('.wh-result'); if (res) { res.textContent = txt; res.classList.add('on'); }
         setTimeout(() => { if (UI.sheet === 'wheel' || UI.sheet === 'store') UI.rerender(); }, 2200);
       });
     };
-    if (useAd) { if (!w.free || w.ad || !LH.ads || !LH.ads.ready()) return; LH.ads.show((ok) => { if (ok) setTimeout(go, 300); }); }
+    if (useAd) { if (w.ad || !LH.ads || !LH.ads.ready()) return; LH.ads.show((ok) => { if (ok) setTimeout(go, 300); }); }
     else { if (w.free) return; go(); }
   };
   let angle = 0;
   function animateWheel(i, done) {
     const el = document.querySelector('.wh-disc');
+    if (el) el.style.transition = 'none';
     const target = 360 - (i * 45 + 22.5); // slice i under the pointer at the top
     const turns = 5 * 360;
     angle = angle - (angle % 360) + turns + target + (Math.random() * 30 - 15);
@@ -384,49 +423,68 @@
     setTimeout(done, 4300);
   }
   // little pictures for the slices: a coin, a flask, a gift box (drawn round 0,0, about 16px)
-  const sliceIcon = (s) => s.k === 'gold'
+  const sliceIcon = (s) => s.k === 'mono'
+    ? `<path d="M0 -10l2.9 6 6.6.9-4.8 4.6 1.2 6.5L0 4.9l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z" fill="#ffe27a" stroke="#fff6d0" stroke-width="1.3" stroke-linejoin="round"/>`
+    : s.k === 'gold'
     ? `<circle r="8" fill="#f6cf55" stroke="#a8781f" stroke-width="1.6"/><circle r="4.6" fill="none" stroke="#c99a2e" stroke-width="1.2"/>`
     : s.k === 'rp'
       ? `<path d="M-3 -8h6M-2 -8v5l-5.5 9a1.6 1.6 0 0 0 1.4 2.4h12.2a1.6 1.6 0 0 0 1.4-2.4L2 -3v-5" fill="#fff" stroke="#2f5d8a" stroke-width="1.6" stroke-linejoin="round"/><path d="M-5 3h10l2.3 4H-7.3z" fill="#5f97c9"/>`
       : `<rect x="-8" y="-4" width="16" height="12" rx="2" fill="#e2685a" stroke="#9c3f33" stroke-width="1.4"/><rect x="-9" y="-8" width="18" height="5" rx="1.5" fill="#ef8a7c" stroke="#9c3f33" stroke-width="1.4"/><path d="M0 -8v16" stroke="#fff3c4" stroke-width="2.4"/><path d="M0 -8c-3-5-8-3-5 0M0 -8c3-5 8-3 5 0" fill="none" stroke="#9c3f33" stroke-width="1.4"/>`;
-  const wheelSvg = (sz) => {
-    const r = sz / 2, cx = r, cy = r;
-    const seg = SLICES.map((s, i) => {
+  const wheelSvg = (sz, ad) => {
+    const r = sz / 2, cx = r, cy = r, list = slicesOf(ad);
+    const seg = list.map((s, i) => {
       const a0 = ((i * 45 - 90) * Math.PI) / 180, a1 = (((i + 1) * 45 - 90) * Math.PI) / 180;
       const p0 = [cx + Math.cos(a0) * r, cy + Math.sin(a0) * r], p1 = [cx + Math.cos(a1) * r, cy + Math.sin(a1) * r];
       const deg = i * 45 + 22.5, am = ((deg - 90) * Math.PI) / 180, tx = cx + Math.cos(am) * r * 0.62, ty = cy + Math.sin(am) * r * 0.62;
-      // the lower half is turned round so that nothing reads upside down while the wheel is at rest
-      const rot = deg > 90 && deg < 270 ? deg + 180 : deg, flip = rot !== deg;
-      const ico = sliceIcon(s), num = s.k === 'decor' ? '' : short(sliceVal(s));
-      const unit = s.k === 'gold' ? (tr() ? 'altın' : 'gold') : s.k === 'rp' ? (tr() ? 'araştırma' : 'research') : (tr() ? 'süs' : 'decor');
+      // labels in the lower half (where the wheel now stands) are turned round so nothing reads upside down
+      const at = (((deg + angle) % 360) + 360) % 360, rot = at > 90 && at < 270 ? deg + 180 : deg, flip = rot !== deg;
+      const ico = sliceIcon(s), num = s.k === 'decor' ? '' : s.k === 'mono' ? '%' + fmt(Math.round(chance(list, s) * 10) / 10) : short(sliceVal(s));
+      const unit = s.k === 'gold' ? (tr() ? 'altın' : 'gold') : s.k === 'rp' ? (tr() ? 'araştırma' : 'research') : s.k === 'mono' ? (tr() ? 'anıt' : 'monument') : (tr() ? 'süs' : 'decor');
       const y0 = flip ? 1 : -1; // icon on the rim side, unit on the hub side
       return `<path d="M${cx},${cy} L${p0[0].toFixed(1)},${p0[1].toFixed(1)} A${r},${r} 0 0 1 ${p1[0].toFixed(1)},${p1[1].toFixed(1)} Z" fill="${s.c}" stroke="#fff" stroke-width="2"/>
-        <g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) rotate(${rot})" class="wh-l ${s.jack ? 'jack' : ''}">
+        <g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) rotate(${rot})" class="wh-l ${s.jack || s.rare ? 'jack' : ''}">
           <g transform="translate(0 ${num ? y0 * 22 : y0 * 9})">${ico}</g>
           ${num ? `<text y="${y0 * 2 + 1}" text-anchor="middle" dominant-baseline="middle" class="wh-t">${num}</text>` : ''}
           <text y="${num ? y0 * -15 : y0 * -11}" text-anchor="middle" dominant-baseline="middle" class="wh-u">${unit}</text></g>`;
     }).join('');
-    return `<svg viewBox="0 0 ${sz} ${sz}" width="100%" height="100%">${seg}<circle cx="${cx}" cy="${cy}" r="${r * 0.16}" fill="#fff8e4" stroke="#e0c27a" stroke-width="3"/></svg>`;
+    const hub = ad ? `<circle cx="${cx}" cy="${cy}" r="${r * 0.16}" fill="#f6d77a" stroke="#b8862a" stroke-width="3"/><path transform="translate(${cx} ${cy}) scale(${(r * 0.011).toFixed(2)})" d="M0 -10l2.9 6 6.6.9-4.8 4.6 1.2 6.5L0 4.9l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z" fill="#fff8e4"/>`
+      : `<circle cx="${cx}" cy="${cy}" r="${r * 0.16}" fill="#fff8e4" stroke="#e0c27a" stroke-width="3"/>`;
+    return `<svg viewBox="0 0 ${sz} ${sz}" width="100%" height="100%">${seg}${hub}</svg>`;
   };
+  let mode = null; // which wheel the sheet shows: 'free' or 'ad'
   UI.RENDERERS.wheel = function (body) {
-    const k = K(), w = W(), ad = LH.ads;
-    if (ad && live() && w.free && !w.ad) ad.load();
+    const k = K(), w = W(), ad = LH.ads, city = live();
+    if (!mode) mode = !w.free || w.ad ? 'free' : 'ad'; // opens on the wheel that still has a spin
+    const isAd = mode === 'ad';
+    if (ad && city && !w.ad) ad.load();
     let btn;
-    if (!live()) btn = `<button class="btn big" disabled>${tr() ? 'Bir şehir açınca çevirebilirsin' : 'Open a city to spin'}</button>`;
-    else if (!w.free) btn = `<button class="btn primary big" data-spin>${tr() ? 'Çevir · bedava' : 'Spin · free'}</button>`;
-    else if (!w.ad) btn = ad && ad.ready() ? `<button class="btn primary big" data-spinad>${ic('play')}${tr() ? 'Reklam izle, bir kez daha çevir' : 'Watch an ad, spin again'}</button>`
-      : `<button class="btn primary big" disabled><span class="spin"></span>${tr() ? 'Reklam hazırlanıyor' : 'Getting an ad ready'}</button>`;
-    else btn = `<button class="btn big" disabled>${tr() ? 'Yarın yine gel' : 'Come back tomorrow'}</button>`;
+    if (!city) btn = `<button class="btn big" disabled>${tr() ? 'Bir şehir açınca çevirebilirsin' : 'Open a city to spin'}</button>`;
+    else if (!isAd) btn = !w.free ? `<button class="btn primary big" data-spin>${tr() ? 'Çevir · bedava' : 'Spin · free'}</button>`
+      : `<button class="btn big" disabled>${tr() ? 'Bedava çevirme yarın yenilenir' : 'The free spin comes back tomorrow'}</button>`;
+    else if (!w.ad) btn = ad && ad.ready() ? `<button class="btn big gold" data-spinad>${ic('play')}${tr() ? 'Reklam izle, altın çarkı çevir' : 'Watch an ad, spin the golden wheel'}</button>`
+      : `<button class="btn big gold" disabled><span class="spin"></span>${tr() ? 'Reklam hazırlanıyor' : 'Getting an ad ready'}</button>`;
+    else btn = `<button class="btn big" disabled>${tr() ? 'Altın çark yarın yenilenir' : 'The golden wheel comes back tomorrow'}</button>`;
+    const has = (id) => (X().souv || []).includes(id);
+    const tab = (m, label, dot) => `<button data-mode="${m}" class="${mode === m ? 'on' : ''}">${label}${dot ? '<i class="cv-dot"></i>' : ''}</button>`;
+    const intro = isAd
+      ? (tr() ? 'Günde 1 kez, bir reklam izleyerek. Sadece altın çıkar ve bedava çarktan 2–3 kat fazladır. %1 şansla da sadece burada çıkan <b>Talih Çarkı Anıtı</b>.' : 'Once a day, for one ad. Gold only, 2–3× the free wheel, and a 1% chance of the <b>Fortune Wheel Monument</b> you can win nowhere else.')
+      : (tr() ? 'Her gün 1 bedava çevirme. Altın, araştırma puanı ya da sadece çarktan çıkan süsler kazan.' : 'One free spin every day. Win gold, research points or decorations you can only get here.');
+    const prize = isAd
+      ? `<div class="wh-mono ${has('fortunewheel') ? 'got' : ''}"><img alt="" src="${R.thumb('fortunewheel', 0)}"><div><small>${tr() ? 'Efsanevi ödül · %1 şans' : 'Legendary prize · 1% chance'}</small><b>${L(FW.name)}</b><span>${has('fortunewheel') ? `${ic('check')} ${tr() ? 'Kazandın! İnşa > Süsleme' : 'Won! Build > Decor'}` : (tr() ? '2×2 anıt · +12 mutluluk · turist çeker' : '2×2 monument · +12 happiness · draws tourists')}</span></div></div>`
+      : `<div class="wh-decor">${DECOR.map((id) => `<figure class="${has(id) ? 'got' : ''}"><img alt="" src="${R.thumb(id, 0)}"><figcaption>${has(id) ? ic('check') : ''}${L(LH.DEFS[id].name)}</figcaption></figure>`).join('')}</div>`;
     body.innerHTML = `<div class="sh-head"><h2>${tr() ? 'Şans çarkı' : 'Lucky wheel'}</h2><button class="xbtn" data-x>${ic('close')}</button></div>
-      <p class="voy-intro">${tr() ? 'Her gün 1 bedava çevirme, reklam izleyerek 1 tane daha. Altın, araştırma puanı (AP) ya da sadece çarktan çıkan süsler kazan.' : 'One free spin a day, one more for an ad. Win gold, research points (RP) or decorations you can only get here.'}</p>
-      <div class="wh-wrap"><div class="wh-ptr"></div><div class="wh-disc" style="transform:rotate(${angle}deg)">${wheelSvg(300)}</div></div>
+      <div class="seg wh-tabs">${tab('free', tr() ? 'Bedava çark' : 'Free wheel', city && !w.free)}${tab('ad', `${ic('play')}${tr() ? 'Altın çark' : 'Golden wheel'}`, false)}</div>
+      <p class="voy-intro">${intro}</p>
+      <div class="wh-wrap ${isAd ? 'gold' : ''}"><div class="wh-ptr"></div><div class="wh-disc" style="transform:rotate(${angle}deg)">${wheelSvg(300, isAd)}</div></div>
       <p class="wh-result"></p>
       ${btn}
-      <div class="wh-decor">${DECOR.map((id) => { const has = (X().souv || []).includes(id); return `<figure class="${has ? 'got' : ''}"><img alt="" src="${R.thumb(id, 0)}"><figcaption>${has ? ic('check') : ''}${L(LH.DEFS[id].name)}</figcaption></figure>`; }).join('')}</div>`;
+      ${prize}`;
     body.querySelector('[data-x]').onclick = () => UI.closeSheet();
+    body.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { if (civic.spinning || mode === b.dataset.mode) return; mode = b.dataset.mode; angle = 0; k.sfx('tap'); k.haptic('light'); UI.rerender(); }; });
     const b1 = body.querySelector('[data-spin]'), b2 = body.querySelector('[data-spinad]');
     if (b1) b1.onclick = () => { b1.disabled = true; k.haptic('light'); civic.spin(false); };
     if (b2) b2.onclick = () => { b2.disabled = true; k.haptic('light'); civic.spin(true); };
+    K().hydrateIcons(body);
   };
 
   // ---- shop cards: piggy bank and the wheel, under the ads card ----
@@ -456,7 +514,7 @@
       const ad = body.querySelector('.adcard'), anchor = ad || body.querySelector('.fpack');
       if (anchor) anchor.insertAdjacentHTML(ad ? 'afterend' : 'beforebegin', html);
       const pb = body.querySelector('[data-pig]'); if (pb) pb.onclick = (e) => { e.stopPropagation(); k.sfx('select'); civic.breakPiggy(); };
-      const wb = body.querySelector('[data-wheel]'); if (wb) wb.onclick = (e) => { e.stopPropagation(); k.sfx('tap'); UI.openSheet('wheel'); };
+      const wb = body.querySelector('[data-wheel]'); if (wb) wb.onclick = (e) => { e.stopPropagation(); k.sfx('tap'); mode = null; UI.openSheet('wheel'); };
     } catch (e) { console.error(e); }
     K().hydrateIcons(body);
   };

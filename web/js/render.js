@@ -855,6 +855,75 @@
       }
       ctx.fillStyle = C('#f3f1ea'); ctx.beginPath(); ctx.arc(X, Y - h, 1.2 * s, 0, 7); ctx.fill();
     },
+    // the Fortune Wheel Monument (civic.js, golden-wheel jackpot): an upright gilded wheel of fortune on two
+    // A-frames, turning slowly, jewel bulbs round the rim that chase at night, a pointer on top and a few sparkles
+    xfortune(p) {
+      const s = ZS, R0 = (p.R || 24) * s, z = (p.z || 34) * s, [hx, hy] = sp(p.u, p.v, z);
+      const legs = (dd) => {
+        const L = sp(p.u - 0.34 + dd, p.v + 0.34 + dd, 0), Rr = sp(p.u + 0.34 + dd, p.v - 0.34 + dd, 0), H = sp(p.u + dd, p.v + dd, z);
+        for (const F of [L, Rr]) {
+          const g = ctx.createLinearGradient(F[0] - 2, 0, F[0] + 2, 0); g.addColorStop(0, C('#f3d77e')); g.addColorStop(1, C('#a8781f'));
+          ctx.strokeStyle = g; ctx.lineWidth = 2.6 * s; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(F[0], F[1]); ctx.lineTo(H[0], H[1]); ctx.stroke();
+          ctx.fillStyle = C('#8a6420'); ctx.beginPath(); ctx.ellipse(F[0], F[1], 3 * s, 1.5 * s, 0, 0, 7); ctx.fill();
+        }
+        // a cross brace half way up
+        const m1 = [(L[0] + H[0]) / 2, (L[1] + H[1]) / 2], m2 = [(Rr[0] + H[0]) / 2, (Rr[1] + H[1]) / 2];
+        ctx.strokeStyle = C('#c99a2e'); ctx.lineWidth = 1.3 * s; ctx.beginPath(); ctx.moveTo(m1[0], m1[1]); ctx.lineTo(m2[0], m2[1]); ctx.stroke();
+      };
+      legs(-0.1); // back frame
+      const a0 = T * (p.sp || 0.35) + BID, n = 8, cols = ['#f3d27a', '#86b0de', '#e8b84a', '#7b62b3', '#f3d27a', '#7db37a', '#e8b84a', '#e2685a'];
+      const night = env.night > 0.3;
+      // soft halo behind the wheel at night
+      if (night) { const gl = ctx.createRadialGradient(hx, hy, R0 * 0.3, hx, hy, R0 * 1.7); gl.addColorStop(0, 'rgba(255,214,120,0.35)'); gl.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hx, hy, R0 * 1.7, 0, 7); ctx.fill(); }
+      // rim: thick gilded ring
+      const rg = ctx.createLinearGradient(hx - R0, hy - R0, hx + R0, hy + R0); rg.addColorStop(0, C('#fbe7a2')); rg.addColorStop(0.5, C('#e0b44a')); rg.addColorStop(1, C('#9c6e1c'));
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(hx, hy, R0, 0, 7); ctx.fill();
+      // the coloured slices
+      const ri = R0 * 0.84;
+      for (let i = 0; i < n; i++) {
+        const b0 = a0 + (i / n) * Math.PI * 2, b1 = a0 + ((i + 1) / n) * Math.PI * 2;
+        ctx.fillStyle = C(cols[i]); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.arc(hx, hy, ri, b0, b1); ctx.closePath(); ctx.fill();
+      }
+      // gold spokes between the slices
+      ctx.strokeStyle = C('#f6e2a0'); ctx.lineWidth = 1.2 * s;
+      for (let i = 0; i < n; i++) { const b = a0 + (i / n) * Math.PI * 2; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + Math.cos(b) * ri, hy + Math.sin(b) * ri); ctx.stroke(); }
+      // little stars on the purple slice and coins on the gold ones
+      for (let i = 0; i < n; i++) {
+        const b = a0 + ((i + 0.5) / n) * Math.PI * 2, x = hx + Math.cos(b) * ri * 0.62, y = hy + Math.sin(b) * ri * 0.62;
+        if (i === 3) { ctx.fillStyle = '#fff4c4'; ctx.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? 1.1 * s : 2.6 * s, aa = -Math.PI / 2 + (k * Math.PI) / 5; ctx.lineTo(x + Math.cos(aa) * rr, y + Math.sin(aa) * rr); } ctx.closePath(); ctx.fill(); }
+        else if (i % 2 === 0) { ctx.fillStyle = C('#c99a2e'); ctx.beginPath(); ctx.arc(x, y, 1.6 * s, 0, 7); ctx.fill(); }
+      }
+      // jewel bulbs round the rim: they chase round at night
+      const nb = 16;
+      for (let i = 0; i < nb; i++) {
+        const b = a0 + (i / nb) * Math.PI * 2, x = hx + Math.cos(b) * R0 * 0.92, y = hy + Math.sin(b) * R0 * 0.92;
+        const lit = night ? ((i + Math.floor(T * 6)) % 4 === 0 ? 1 : 0.45) : 0;
+        if (lit) { ctx.shadowColor = 'rgba(255,220,130,0.95)'; ctx.shadowBlur = 6 * s * lit; }
+        ctx.fillStyle = lit ? `rgba(255,${Math.round(225 + 30 * lit)},${Math.round(150 + 80 * lit)},1)` : (i % 2 ? '#fff6dc' : '#e2685a');
+        ctx.beginPath(); ctx.arc(x, y, (i % 2 ? 1.1 : 1.4) * s, 0, 7); ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+      // the hub: gold boss with a ruby
+      const hg = ctx.createRadialGradient(hx - 1.5 * s, hy - 1.5 * s, 0.5, hx, hy, R0 * 0.2); hg.addColorStop(0, '#fff4c8'); hg.addColorStop(1, C('#b8862a'));
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy, R0 * 0.2, 0, 7); ctx.fill();
+      ctx.fillStyle = C('#c0392b'); ctx.beginPath(); ctx.arc(hx, hy, R0 * 0.08, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(hx - R0 * 0.03, hy - R0 * 0.03, R0 * 0.03, 0, 7); ctx.fill();
+      // the pointer on top: a red flag-tip on a gold bracket
+      const ty = hy - R0 - 1 * s;
+      ctx.fillStyle = C('#c99a2e'); ctx.fillRect(hx - 1 * s, ty - 7 * s, 2 * s, 5 * s);
+      ctx.fillStyle = C('#d24b3c'); ctx.beginPath(); ctx.moveTo(hx - 4 * s, ty - 7 * s); ctx.lineTo(hx + 4 * s, ty - 7 * s); ctx.lineTo(hx, ty + 2 * s); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = C('#f3d27a'); ctx.beginPath(); ctx.arc(hx, ty - 8 * s, 1.6 * s, 0, 7); ctx.fill();
+      legs(0.1); // front frame over the wheel's lower half
+      // four-point glints that blink round the rim
+      for (let i = 0; i < 4; i++) {
+        const ph = (T * 0.7 + i * 0.37 + BID * 0.13) % 1, lvl = Math.sin(ph * Math.PI), seed = Math.floor(T * 0.7 + i * 0.37 + BID * 0.13) * 7 + i;
+        if (lvl < 0.05) continue;
+        const b = (Math.sin(seed * 12.9898) * 43758.5453 % 1) * Math.PI * 2, d = R0 * (1.02 + 0.12 * ((seed * 0.618) % 1));
+        const gx = hx + Math.cos(b) * d, gy = hy + Math.sin(b) * d, gr = (2.2 + 1.6 * lvl) * s;
+        ctx.fillStyle = `rgba(255,248,214,${(0.9 * lvl).toFixed(2)})`; ctx.beginPath();
+        ctx.moveTo(gx, gy - gr); ctx.quadraticCurveTo(gx, gy, gx + gr, gy); ctx.quadraticCurveTo(gx, gy, gx, gy + gr); ctx.quadraticCurveTo(gx, gy, gx - gr, gy); ctx.quadraticCurveTo(gx, gy, gx, gy - gr); ctx.fill();
+      }
+    },
     // a landfill mound that grows with p.f (0..1): earth with bags and scraps on it, gulls when it is full
     xheap(p) {
       const f = Math.max(0.05, Math.min(1, p.f || 0)), [X, Y] = sp(p.u, p.v, 0), rx = (p.r || 0.6) * RX, ry = (p.r || 0.6) * RY, h = (4 + 18 * f) * ZS;
