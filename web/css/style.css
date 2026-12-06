@@ -1771,3 +1771,66 @@ body.night10:not(.b9map) #fab { box-shadow: 0 0 0 6px rgba(34,40,58,.5), 0 8px 2
 #inv10 .empty { margin: 0 2px 2px; font-size: 12.5px; line-height: 1.4; color: var(--ink2); }
 #pbar .inv10n { font: 800 12px/1 var(--sans); color: #fff; background: #3c78be; border-radius: 8px; padding: 3px 6px; }
 body.edit10 #side, body.edit10 #chips10 { opacity: 0; pointer-events: none; }
+
+/* ===== round 11: build-card chips, missions hero, power/water need vs made, clock pictures, saves, bulldoze bar, put away ===== */
+/* 1 build cards: the stat line as icon chips on one line */
+.card .bd > .stat.c11 { display: flex; flex-wrap: nowrap; gap: 4px; background: none; padding: 0; border-radius: 0; overflow: hidden; max-width: 100%; }
+.card .stat.c11 > span { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px 0 5px; border-radius: 8px; font: 750 11.5px/1 var(--sans); white-space: nowrap; background: #e8f0df; color: #3f6b48; flex: none; }
+.card .stat.c11 > span:last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.card .stat.c11 .ic { width: 13px; height: 13px; flex: none; stroke-width: 2.3; }
+.card .stat.c11 .coin { width: 11px; height: 11px; margin-right: 1px; }
+.card .stat.c11 .r { background: #eef0f3; color: #5d6570; }
+.card .stat.c11 .w { background: #f5efe2; color: #7a6440; }
+.card .stat.c11 .p { background: #f8eed8; color: #a5701c; }
+.card .stat.c11 .a { background: #e4eef8; color: #3c6e9e; }
+.card.locked .stat.c11 > span { opacity: .75; }
+/* 2 missions hero: the stage is the title, the level is its own line */
+.hero-top.h11 { gap: 12px; }
+.hero .stg11 { width: 54px; height: 54px; border-radius: 17px; background: rgba(255,255,255,.17); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); display: flex; align-items: baseline; justify-content: center; padding-top: 13px; flex: none; }
+.hero .stg11 b { font: 600 26px/1 var(--serif); }
+.hero .stg11 small { font-size: 11.5px; font-weight: 750; opacity: .7; margin-left: 1px; }
+.hero .h11 .hmid small { text-transform: uppercase; letter-spacing: .5px; font-size: 11px; }
+.hero .lv11 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 12px; }
+.hero .lv11 > b { font: 750 12px/1 var(--sans); background: rgba(255,255,255,.2); border-radius: 8px; padding: 5px 8px; }
+.hero .lv11 > i { flex: 1; height: 7px; border-radius: 4px; background: rgba(255,255,255,.22); overflow: hidden; }
+.hero .lv11 > i em { display: block; height: 100%; border-radius: 4px; background: #f3d58a; }
+.hero .lv11 > span { flex-basis: 100%; font-size: 12px; font-weight: 650; opacity: .88; display: inline-flex; align-items: center; gap: 4px; }
+.hero .lv11 .coin { width: 12px; height: 12px; }
+/* 3 power and water: needed against made, the fix right under */
+.kpi > div.cap11 { display: flex; flex-direction: column; gap: 4px; }
+.cap11 > small { margin-bottom: 3px; }
+.cap11 .r { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; font-weight: 650; color: var(--ink2); }
+.kpi .cap11 .r b { font-size: 15px; margin: 0; display: inline; color: var(--ink); }
+.cap11 .bar { display: block; height: 6px; border-radius: 3px; background: #efebe1; overflow: hidden; margin-bottom: 2px; }
+.cap11 .bar em { display: block; height: 100%; border-radius: 3px; }
+.cap11 .bar .need { background: #bdb5a4; } .cap11 .bar .pw { background: #e0a03a; } .cap11 .bar .wa { background: #4f8fc9; }
+.kpi .cap11 .cap-st { margin-top: 3px; }
+.cap11 .fx { margin-top: 5px; display: flex; align-items: center; justify-content: center; gap: 5px; height: 32px; border-radius: 11px; background: var(--red); color: #fff; font-size: 12.5px; font-weight: 750; }
+.cap11 .fx.soft { background: #f6ead3; color: #8a6420; }
+.cap11 .fx .ic { width: 14px; height: 14px; }
+/* 4 the clock: weather and season as small coloured pictures */
+#wxChip .wxi.wx11 svg { width: 30px; height: 30px; }
+#clockChip .sea .se11 { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; }
+#clockChip .sea .se11 svg { width: 14px; height: 14px; }
+.se11.s0 { background: rgba(242,155,181,.2); } .se11.s1 { background: rgba(244,185,62,.2); } .se11.s2 { background: rgba(224,130,60,.18); } .se11.s3 { background: rgba(95,151,201,.18); }
+body.night10:not(.b9map) .se11 { background: rgba(255,255,255,.12) !important; }
+/* 5 saves: one card for a new town */
+.save.new11 { width: 100%; display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 20px; background: var(--green); color: #fff; text-align: left; box-shadow: 0 8px 20px rgba(74,111,83,.25); }
+.save.new11 .pl { width: 44px; height: 44px; border-radius: 14px; background: rgba(255,255,255,.18); display: grid; place-items: center; flex: none; }
+.save.new11 .pl .ic { width: 22px; height: 22px; }
+.save.new11 .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.save.new11 .tx b { font-size: 16px; } .save.new11 .tx small { font-size: 12.5px; font-weight: 600; opacity: .85; }
+.save.new11 > .ic { width: 18px; height: 18px; opacity: .8; flex: none; }
+/* 6 bulldoze: a red bar of its own */
+#pbar.dz11 { background: rgba(255,246,243,.96); box-shadow: 0 8px 24px rgba(150,60,40,.16), inset 0 0 0 1.5px rgba(196,92,70,.35); }
+#pbar.dz11 .pthumb { width: 44px; height: 44px; border-radius: 14px; background: var(--red) !important; display: grid; place-items: center; }
+#pbar.dz11 .pthumb .ic { width: 21px; height: 21px; color: #fff; }
+#pbar.dz11 .ptitle { color: #8f3f32; font-weight: 800; }
+#pbar.dz11 .ptitle .rf { font-size: 10.5px; font-weight: 750; background: #f6dfd8; color: #a14b39; border-radius: 7px; padding: 4px 6px; }
+#pbar.dz11 .psub { color: #9a6a5e; }
+#pbar.dz11 .psub .coin { width: 11px; height: 11px; }
+/* 7 info sheet: Move · Put away · Demolish */
+.actions.act11 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.actions.act11 .btn { height: 62px; padding: 0 6px; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.1; text-align: center; }
+.actions.act11 .btn small { font-size: 11px; }
+.actions.act11 .aw11 { background: #e1ecf7; color: #2f6aa6; }

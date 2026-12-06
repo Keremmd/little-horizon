@@ -4075,7 +4075,7 @@
     T += dt;
     const st = LH.state;
     if (!st || !ctx) return;
-    if (cv === mainCv && (!W || !cv.width || cv.width !== Math.round(W * dpr) || W !== window.innerWidth || H !== window.innerHeight)) R.resize(); // also heals a canvas left at 0×0
+    if (cv === mainCv && (!W || !cv.width || cv.width !== Math.round(W * dpr) || W !== window.innerWidth || H !== window.innerHeight || dpr !== wantDpr())) R.resize(); // also heals a canvas left at 0×0 or at the wrong sharpness
     // the title screen may drive the camera and the hour itself (title.js)
     if (R.menuMode) { if (R.menuCam) R.menuCam(cam, dt, T); else menuOrbit(st, dt); } else menuC = null;
     const hour = R.menuMode && R.menuHour != null ? R.menuHour : (st.time / 60) % 24;
@@ -5202,13 +5202,18 @@
 
   // ---------- camera & coords ---------------------------------------------------
   let mainCv = null; // the on-screen canvas (snapshots draw into their own for a moment)
+  // the screen's pixel density. iOS can report 1 for a moment while the app goes to or comes back from the background
+  // (the app switcher resizes the page then): a canvas sized at that moment stayed at 1× and the whole map looked
+  // blurred until the menu. A phone's screen never gets coarser, so the finest density seen is kept.
+  let dprSeen = 1;
+  const wantDpr = () => { dprSeen = Math.max(dprSeen, window.devicePixelRatio || 1); return Math.min(dprSeen, 2.5); };
   R.init = function (canvas) { cv = mainCv = canvas; ctx = cv.getContext('2d', { alpha: false }); R.resize(); };
   R.resize = function () {
     if (cv !== mainCv) return;
     // iOS can report a 0×0 window for a moment (coming back from the background): keep the last good size then
     const iw = window.innerWidth, ih = window.innerHeight;
     if (!(iw > 0 && ih > 0)) return;
-    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    dpr = wantDpr();
     W = iw; H = ih;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';

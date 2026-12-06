@@ -463,6 +463,27 @@
     return `+${(Lv.hap && Lv.hap.v) || 1} ${t('happiness')}`;
   }
   UI.statLine = statLine;
+  // the build cards show the same facts as small icon chips that never break onto a second line
+  function statChips(def, lv) {
+    const Lv = def.lv[lv || 0], tr = LH.lang === 'tr', c = [];
+    const chip = (k, icon, txt) => c.push(`<span class="${k}">${icon ? ic(icon) : ''}${txt}</span>`);
+    const per = tr ? '/dk' : '/min';
+    const hap = () => chip('h', 'face', `+${(Lv.hap && Lv.hap.v) || 1}`);
+    if (def.tool) chip('w', '', `${coin}${def.cost} / ${tr ? 'kare' : 'tile'}`);
+    else if (def.proc) chip('r', '', `${goodName(def.proc.in)} → ${goodName(def.proc.out)}`);
+    else if (def.port) chip('r', 'boat', t('withPort').split(':')[0]);
+    else if (def.perk) chip('w', 'star', `+${def.tour} ${t('attraction').toLowerCase()}`);
+    else if (def.beds && !Lv.pop) { chip('r', 'home', `${Lv.beds || def.beds}`); chip('w', '', `${coin}+${Lv.inc}${per}`); }
+    else if (def.cat === 'homes') chip('h', 'person', `+${Lv.pop}`);
+    else if (def.cat === 'shops' || def.cat === 'industry') { chip('w', '', `${coin}+${Lv.inc}${per}`); chip('r', 'person', `${Lv.jobs} ${tr ? 'iş' : 'jobs'}`); }
+    else if (def.trash && def.cat === 'utilities') { if (Lv.pwS) chip('p', 'bolt', `+${Lv.pwS}`); chip('r', 'trash', `${def.trash[Math.min(def.trash.length - 1, lv || 0)]} ${tr ? 't/gün' : 't/day'}`); }
+    else if (def.cat === 'utilities') { if (Lv.pwS) chip('p', 'bolt', `+${Lv.pwS}`); else chip('a', 'drop', `+${Lv.waS}`); }
+    else if (def.cat === 'services') { chip('h', 'face', `+${(Lv.hap && Lv.hap.v) || 5}`); chip('r', 'target', (Lv.hap && Lv.hap.r) ? `${Lv.hap.r} ${tr ? 'kare' : 'tiles'}` : (tr ? 'tüm şehir' : 'whole town')); }
+    else if (def.cat === 'roads' && def.road) chip('r', 'road', tr ? 'Binaları bağlar' : 'Connects buildings');
+    else hap();
+    return c.join('');
+  }
+  UI.statChips = statChips;
   RENDERERS.build = function (body) {
     const s = S();
     UI.bq = '';
@@ -522,7 +543,7 @@
       return `<button class="card ${un ? '' : 'locked'}" data-id="${d.id}">
         <div class="th"><img alt="" src="${R().thumb(d.id, 0)}"></div><span class="fstar ${fv.includes(d.id) ? 'on' : ''}" data-fav="${d.id}" role="button" aria-label="${t('favAdd')}">${ic('star')}</span>
         ${d.size > 1 ? `<span class="sz">${d.size}×${d.size}</span>` : ''}${isNew ? `<span class="new">${LH.lang === 'tr' ? 'YENİ' : 'NEW'}</span>` : ''}
-        <div class="bd"><b>${L(d.name)}</b><p>${L(d.desc)}</p><span class="stat">${statLine(d, 0)}</span>
+        <div class="bd"><b>${L(d.name)}</b><p>${L(d.desc)}</p><span class="stat c11" title="${statLine(d, 0).replace(/<[^>]+>/g, '').replace(/"/g, '')}">${statChips(d, 0)}</span>
         ${un ? (d.unique && s.blist.some((b) => b.id === d.id) ? `<span class="lock built">${ic('check')} ${t('completed')}</span>` : `<span class="cost ${s.gold < G().costOf(d) ? 'poor' : ''}">${coin}${fmt(G().costOf(d))}${G().costOf(d) > d.cost ? '<i class="infl">↑</i>' : ''}</span>`) : `<span class="lock">${lockTxt}</span>`}</div></button>`;
     }).join('');
     wrap.scrollLeft = 0;
@@ -596,6 +617,9 @@
     const ok = $('#pbOk');
     const sub = bar.querySelector('.psub');
     sub.className = 'psub';
+    // bulldozing gets a red bar of its own, so it never looks like building
+    const dz = UI.mode === 'bulldoze', th = bar.querySelector('.pthumb');
+    if (bar.classList.contains('dz11') !== dz) { bar.classList.toggle('dz11', dz); th.innerHTML = dz ? ic('trash') : ''; if (dz) th.style.backgroundImage = 'none'; }
     if (UI.mode === 'place' || UI.mode === 'move') {
       const def = UI.mode === 'move' ? LH.DEFS[UI.moving.id] : UI.def;
       bar.querySelector('.pthumb').style.backgroundImage = `url("${R().thumb(def.id, UI.mode === 'move' ? UI.moving.lv : 0)}")`;
@@ -615,13 +639,12 @@
         } else { sub.textContent = t('tapToPlace'); ok.disabled = true; }
       }
     } else if (UI.mode === 'bulldoze') {
-      bar.querySelector('.pthumb').style.backgroundImage = `url("${R().thumb('road', 0)}")`;
-      bar.querySelector('.ptitle').innerHTML = `${ic('trash')} ${t('bulldoze')}`;
-      const b = UI.bdTarget;
+      const b = UI.bdTarget, tr = LH.lang === 'tr';
+      bar.querySelector('.ptitle').innerHTML = `${t('bulldoze')}<span class="rf">${b && b.bt > 0 ? (tr ? '%90 geri gelir' : '90% comes back') : (tr ? 'yarısı geri gelir' : 'half comes back')}</span>`;
       if (b) {
-        sub.innerHTML = `${L(LH.DEFS[b.id].name)} · ${t('refund')} +${fmt(G().refundOf(b))}`;
+        sub.innerHTML = `${L(LH.DEFS[b.id].name)} · ${t('refund')} ${coin}+${fmt(G().refundOf(b))}`;
         ok.hidden = false; ok.disabled = false; ok.querySelector('span').textContent = t('demolish');
-      } else { sub.textContent = t('bulldozeHint'); ok.hidden = false; ok.disabled = false; ok.querySelector('span').textContent = t('done'); }
+      } else { sub.textContent = tr ? 'Yapıya dokun ve onayla · yolları sürükle' : 'Tap a building and confirm · drag over roads'; ok.hidden = false; ok.disabled = false; ok.querySelector('span').textContent = t('done'); }
     } else if (UI.mode === 'line') {
       const d = UI.lineDraft || [];
       bar.querySelector('.pthumb').style.backgroundImage = `url("${R().thumb('busstop', 0)}")`;
@@ -859,7 +882,7 @@
       ${status}
       ${cells.length ? `<div class="grid2">${cells.map(([a, v]) => `<div><small>${a}</small><b>${v}</b></div>`).join('')}</div>` : ''}
       ${upHtml}${extra}
-      <div class="actions"><button class="btn" data-move>${ic('move')}${t('move')}</button><button class="btn danger" data-del>${ic('trash')}${t('demolish')} <small>+${fmt(G().refundOf(b))}</small></button></div>`;
+      <div class="actions act11"><button class="btn" data-move>${ic('move')}${t('move')}</button><button class="btn aw11" data-away>${ic('cube')}<span>${LH.lang === 'tr' ? 'Envantere al' : 'Put away'}</span></button><button class="btn danger" data-del>${ic('trash')}${t('demolish')} <small>+${fmt(G().refundOf(b))}</small></button></div>`;
     body.querySelector('[data-x]').onclick = () => closeSheet();
     const ub = body.querySelector('[data-up]');
     if (ub) ub.onclick = () => {
@@ -877,6 +900,14 @@
     $$('[data-delline]', body).forEach((x) => (x.onclick = () => { G().delLine(+x.dataset.delline); sfx('demolish'); haptic('light'); rerender(); }));
     body.querySelector('[data-move]').onclick = () => {
       closeSheet(true); UI.moving = b; setMode('move'); setGhost(b.x, b.y); R().selected = null;
+    };
+    // put it in the inventory (zedit.js): nothing is lost, it can go down again anywhere from Build › Edit
+    body.querySelector('[data-away]').onclick = () => {
+      const r = G().stash(b);
+      if (!r.ok) { if (!r.reason) return; sfx('error'); toast(r.reason === 'stillBuilding' ? (LH.lang === 'tr' ? 'Hâlâ yapılıyor — bitince envantere alabilirsin' : 'Still being built — put it away when it is finished') : t(r.reason), 'bad', 1800); return; }
+      sfx('demolish'); haptic('medium'); R().floater(b.x, b.y, '↓', '#3c78be'); R().selected = null; closeSheet(true); refreshHUD();
+      const n = G().inv().length;
+      toast(`${ic('cube')} ${LH.lang === 'tr' ? `Envantere alındı${n > 1 ? ` (${n} parça)` : ''} · İnşa › Düzenle'den geri koy` : `Put away${n > 1 ? ` (${n} pieces)` : ''} · put it back from Build › Edit`}`, 'good', 2400);
     };
     const del = body.querySelector('[data-del]');
     del.onclick = () => {
@@ -1083,11 +1114,11 @@
     const pk = G().levelPerks(l), next5 = (Math.floor(l / 5) + 1) * 5;
     const perks = [pk.inc > 1 ? t('perkInc', { n: Math.round((pk.inc - 1) * 100) }) : null, pk.happy ? t('perkHap', { n: pk.happy }) : null].filter(Boolean);
     let h = `<div class="hero ${req && req.ready ? 'ready' : ''} ${compact ? 'compact' : ''}">
-      <div class="hero-top">
-        <span class="hring"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="bg"/><circle cx="18" cy="18" r="15" class="fg" style="stroke-dashoffset:${(94.2 * (1 - xp)).toFixed(1)}"/></svg><b>${l}</b></span>
-        <div class="hmid"><small>${t('cityLevel')} ${l}</small><h3>${L(LH.STAGES[s.stage].name)}</h3>
-          <span class="hxp">${t('xpLeft', { n: fmt(Math.max(0, Math.ceil(need - (s.xp || 0)))) })} · ${coin}+${LH.short(G().levelReward(l + 1))}</span></div>
+      <div class="hero-top h11">
+        <span class="stg11"><b>${s.stage + 1}</b><small>/${LH.STAGES.length}</small></span>
+        <div class="hmid"><small>${LH.lang === 'tr' ? 'Şehrin aşaması' : 'Town stage'}</small><h3>${L(LH.STAGES[s.stage].name)}</h3></div>
       </div>
+      <div class="lv11"><b>${t('level')} ${l}</b><i><em style="width:${Math.max(4, xp * 100).toFixed(1)}%"></em></i><span>${t('xpLeft', { n: fmt(Math.max(0, Math.ceil(need - (s.xp || 0)))) })} · ${coin}+${LH.short(G().levelReward(l + 1))}</span></div>
       ${compact ? '' : `<p class="hperk">${perks.length ? `<b>${t('lvlPerks')}:</b> ${perks.join(' · ')} · ` : ''}${t('perkNext', { n: next5 })}</p>`}`;
     if (req && (!compact || req.ready)) {
       const keyDone = req.total - req.left;
@@ -1310,8 +1341,18 @@
     const capKpi = (name, use, sup, cls) => {
       const U = Math.round(use || 0), Sp = Math.round(sup || 0), spare = Sp - U;
       const st = spare < 0 ? ['bad', t('capShort', { n: fmt(-spare) })] : spare === 0 ? ['low', t('capFull')] : spare < Math.max(4, Sp * 0.15) ? ['low', t('capLow', { n: fmt(spare) })] : ['ok', t(spare > Sp * 0.6 && Sp > 30 ? 'capMuch' : 'capSpare', { n: fmt(spare) })];
-      return `<div><small>${name}</small><b>${fmt(U)}<i class="of"> / ${fmt(Sp)}</i></b><span class="cap-k"><span>${t('capUse')}</span><span>${t('capSup')}</span></span><span class="meter ${cls} ${spare < 0 ? 'red' : ''}"><span style="width:${Math.min(100, (U / Math.max(1, Sp)) * 100)}%"></span></span><span class="cap-st ${st[0]}">${st[1]}</span></div>`;
+      // need against made as two bars on one scale, and when it runs short the plant that fixes it, right there
+      const tr = LH.lang === 'tr', pw = cls === 'amber', M = Math.max(U, Sp, 1), w = (v) => Math.max(v ? 3 : 0, (v / M) * 100).toFixed(1);
+      const fix = spare < 0 || st[0] === 'low' ? capFix(pw ? 'pwS' : 'waS') : null;
+      return `<div class="cap11"><small>${name}</small>
+        <div class="r"><span>${tr ? 'İhtiyaç' : 'Needed'}</span><b>${fmt(U)}</b></div><i class="bar"><em class="need" style="width:${w(U)}%"></em></i>
+        <div class="r"><span>${tr ? 'Üretim' : 'Made'}</span><b>${fmt(Sp)}</b></div><i class="bar"><em class="${pw ? 'pw' : 'wa'}" style="width:${w(Sp)}%"></em></i>
+        <span class="cap-st ${st[0]}">${spare < 0 ? (tr ? `${fmt(-spare)} eksik` : `${fmt(-spare)} short`) : fix ? (tr ? `Sadece ${fmt(spare)} boşta` : `Only ${fmt(spare)} spare`) : st[1]}</span>
+        ${fix ? `<button class="fx ${spare < 0 ? '' : 'soft'}" data-go="def:${fix.id}">${ic(pw ? 'bolt' : 'drop')}<span>${tr ? (pw ? 'Santral kur' : 'Su pompası kur') : (pw ? 'Build a plant' : 'Build a pump')}</span></button>` : ''}</div>`;
     };
+    // the plant to suggest: the open one that gives the most for its price
+    const capFix = (key) => LH.DEF_LIST.filter((d) => d.cat === 'utilities' && !d.tool && d.lv && d.lv[0] && d.lv[0][key] > 0 && G().unlocked(d))
+      .sort((a, b) => b.lv[0][key] / Math.max(1, G().costOf(b)) - a.lv[0][key] / Math.max(1, G().costOf(a)))[0] || null;
     // missing services: a small (!) opens which ones, how many homes lack them and a Go button
     const missRow = (a) => {
       const v = Math.round(a.miss || 0);
@@ -1606,7 +1647,8 @@
     body.innerHTML = `<div class="sh-head"><h2>${t('saves')}<small>${t('slotsN', { n: used })}</small></h2><button class="xbtn" data-x>${ic('close')}</button></div>
       ${replace ? `<p class="saves-note">${t('savesFull')}</p>` : ''}
       ${list.map((x, i) => {
-        if (!x.save && !x.live) return `<button class="save empty" data-newslot="${x.slot}"><span class="save-no">${i + 1}</span><span><b>${t('slotEmpty')}</b><small>${ic('plus')}${t('newCity')}</small></span></button>`;
+        // the free slots become one clear "new town" card at the end
+        if (!x.save && !x.live) return '';
         const d = x.live ? S() : x.save;
         const stage = L(LH.STAGES[d.stage || 0].name);
         const when = x.live ? t('openNow') : ago(d.lastSave);
@@ -1619,7 +1661,9 @@
             <div class="save-b"><span class="rn" data-rn="${x.slot}"><b>${esc(x.name)}</b><button class="xbtn sm" data-rename aria-label="${t('rename')}">${ic('pen')}</button></span>
             <small>${stage} · ${fmt(Math.floor(d.pop || 0))} ${t('people')} · ${t('day')} ${d.day || 1} · ${when}</small></div></div>
           <div class="actions">${act}</div></div>`;
-      }).join('')}`;
+      }).join('')}
+      ${(() => { const free = list.filter((x) => !x.save && !x.live), tr = LH.lang === 'tr'; if (!free.length || replace) return '';
+        return `<button class="save new11" data-newslot="${free[0].slot}"><span class="pl">${ic('plus')}</span><span class="tx"><b>${tr ? 'Yeni şehir kur' : 'Start a new town'}</b><small>${tr ? `${free.length} boş yuva · her şehrin kendi kaydı olur` : `${free.length} free ${free.length > 1 ? 'slots' : 'slot'} · every town keeps its own save`}</small></span>${ic('chev')}</button>`; })()}`;
     body.querySelector('[data-x]').onclick = () => closeSheet();
     body.onclick = (e) => {
       if (e.target.closest('[data-rename]')) { renameInline(e.target.closest('[data-rn]')); return; }

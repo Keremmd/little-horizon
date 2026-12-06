@@ -127,9 +127,10 @@
 
   // ---------- lifecycle -----------------------------------------------------------
   window.addEventListener('resize', () => R.resize());
+  window.addEventListener('pageshow', () => R.resize());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { G.save(); LH.audio.suspend(); }
-    else LH.audio.resume();
+    else { LH.audio.resume(); R.resize(); } // a fresh canvas on the way back: iOS may have dropped or shrunk the old one
   });
   window.addEventListener('pagehide', () => G.save());
   window.LH_onNativeBackground = () => G.save();
