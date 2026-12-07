@@ -1,5 +1,5 @@
 /* Little Horizon — v7 roads, rails and traffic. Loaded after city2.js, before main.js.
- *  - road types: tree-lined avenue, roundabout, junction with traffic lights, tunnel through hills and rock
+ *  - road types: tree-lined avenue, intercity road, roundabout, junction with traffic lights, tunnel through hills and rock
  *  - railway: rail tiles and level crossings; trains run between train stations joined by rail
  *  - watermill (the existing metro station now also takes cars off the roads)
  *  - traffic: busy towns with too few roads get jams; transit, roundabouts and lights ease them
@@ -18,6 +18,9 @@
   // defs
   // ======================================================================================
   B('avenue', 'roads', { stage: 2, cost: 45, quick: true, paint: true, road: true, name: N('Tree-lined Avenue', 'Ağaçlı Bulvar'), desc: N('A wide road with a green median and trees. Carries more traffic.', 'Ortası yeşil, kenarı ağaçlı geniş yol. Daha çok trafik taşır.'), lv: [{ hap: { r: 2, v: 2 } }] });
+  // intercity road: four lanes and a barrier, faster cars, no pavement; homes beside it still count as on a road,
+  // but its noise takes a little off their happiness (pol, like a workshop's noise)
+  B('highway', 'roads', { stage: 2, cost: 30, quick: true, paint: true, road: true, name: N('Intercity Road', 'Şehirlerarası Yol'), desc: N('Four lanes with a barrier in the middle. Cars go faster and it carries a lot of traffic, but homes right beside it find it a little noisy. No pavement.', 'Ortası bariyerli dört şeritli yol. Arabalar daha hızlı gider, çok trafik taşır; ama hemen yanındaki evler gürültüden biraz rahatsız olur. Kaldırımı yoktur.'), lv: [{ pol: { r: 1, v: 1 } }] });
   B('roundabout', 'roads', { stage: 2, cost: 140, quick: true, paint: true, road: true, name: N('Roundabout', 'Göbekli Kavşak'), desc: N('Keeps a busy junction flowing. Best where three or four roads meet.', 'Yoğun bir kavşağı akıcı tutar. Üç ya da dört yolun buluştuğu yere koy.'), lv: [{ hap: { r: 1, v: 1 } }] });
   B('signal', 'roads', { stage: 2, cost: 110, quick: true, paint: true, road: true, name: N('Traffic Lights', 'Işıklı Kavşak'), desc: N('A junction with traffic lights. Cars wait their turn.', 'Trafik ışıklı kavşak. Arabalar sırasını bekler.'), lv: [{}] });
   B('tunnel', 'roads', { stage: 2, cost: 240, quick: true, paint: true, road: true, onRock: true, name: N('Tunnel', 'Tünel'), desc: N('Takes a road through hills and rock. Only on hills and rocky ground.', 'Yolu tepelerin ve kayalıkların içinden geçirir. Sadece tepe ve kayalık zemine.'), lv: [{}] });
@@ -89,7 +92,7 @@
   // ======================================================================================
   // traffic
   // ======================================================================================
-  const CAP = { road: 30, avenue: 48, cobble: 16, bridge: 30, tunnel: 30, roundabout: 60, signal: 50, railcross: 22, parking: 12 };
+  const CAP = { road: 30, avenue: 48, highway: 64, cobble: 16, bridge: 30, tunnel: 30, roundabout: 60, signal: 50, railcross: 22, parking: 12 };
   const tr = { level: 0, ratio: 0, transit: 0, jf: 1, load: new Map(), key: '' };
   function compute(st) {
     if (!st || st.demo) { tr.level = 0; return tr; }
@@ -141,7 +144,7 @@
     tr.load = new Map();
     for (const r of roads) {
       const rel = avg ? (w.get(r.x + ',' + r.y) || 0) / avg : 0;
-      const kind = r.id === 'avenue' ? 0.7 : r.id === 'parking' ? 0.3 : 1;
+      const kind = r.id === 'avenue' ? 0.7 : r.id === 'highway' ? 0.5 : r.id === 'parking' ? 0.3 : 1;
       tr.load.set(r.x + ',' + r.y, Math.max(0, Math.min(1, tr.level * 1.25 * Math.min(1.8, rel) * kind * easeAt(r.x, r.y))));
     }
   }

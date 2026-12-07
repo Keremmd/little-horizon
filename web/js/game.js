@@ -97,7 +97,7 @@
   function markDirty() {
     dirty = true; fieldCache.clear();
     st.roadList = st.blist.filter((b) => LH.DEFS[b.id].road);
-    st.walkList = st.blist.filter((b) => LH.DEFS[b.id].road || b.id === 'path' || b.id === 'plaza');
+    st.walkList = st.blist.filter((b) => (LH.DEFS[b.id].road && b.id !== 'highway') || b.id === 'path' || b.id === 'plaza'); // nobody walks on an intercity road
     st.lines.forEach((l) => (l._path = null));
   }
   G.markDirty = () => markDirty();

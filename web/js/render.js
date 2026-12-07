@@ -2938,7 +2938,7 @@
     return busN;
   }
   function roadAt(x, y) { const b = LH.game && LH.game.at(x, y); return b && LH.DEFS[b.id].road ? b : null; }
-  function walkAt(x, y) { const b = LH.game && LH.game.at(x, y); if (!b) return false; const d = LH.DEFS[b.id]; return d.road || b.id === 'path' || b.id === 'plaza'; }
+  function walkAt(x, y) { const b = LH.game && LH.game.at(x, y); if (!b) return false; const d = LH.DEFS[b.id]; return (d.road && b.id !== 'highway') || b.id === 'path' || b.id === 'plaza'; } // no pavement on an intercity road
   function updateAgents(dt) {
     const st = LH.state;
     if (!st) return;
@@ -2966,7 +2966,7 @@
         // it came in from a side that has a road (straight on when it can), never through a kerb
         const ins = [0, 1, 2, 3].filter((k) => k !== (d + 2) % 4 && roadAt(r.x - DIRS[k][0], r.y - DIRS[k][1]));
         const din = ins.includes(d) ? d : ins.length ? ins[0] : d;
-        const c = { x: r.x, y: r.y, d, din, p: seen ? 0.1 : Math.random(), sp: tour || bus ? 0.4 : 0.55 + Math.random() * 0.4, c: tour ? '#8fc3d8' : bus ? '#e8b84a' : trash ? '#5c8f62' : CAR_COLS[Math.floor(Math.random() * CAR_COLS.length)], tour, bus, trash, a: seen ? 0 : 1, id: ++carSeq };
+        const c = { x: r.x, y: r.y, d, din, p: seen ? 0.1 : Math.random(), sp: tour || bus ? 0.4 : 0.55 + Math.random() * 0.4, c: tour ? '#8fc3d8' : bus ? '#e8b84a' : trash ? '#5c8f62' : CAR_COLS[Math.floor(Math.random() * CAR_COLS.length)], tour, bus, trash, a: seen ? 0 : 1, id: ++carSeq, hl: tour || bus || trash || Math.random() < 0.55 ? 0.3 : 0.12 };
         const [u, v] = carPos(c);
         if (!cars.some((o) => { const [ou, ov] = carPos(o); return Math.hypot(ou - u, ov - v) < 0.42; })) cars.push(c);
       }
@@ -2984,7 +2984,7 @@
     // drives through another one.
     const grid = new Map(), info = new Map();
     for (const c of cars) {
-      const [u, v] = carPos(c), q = Math.min(1, Math.max(0, c.p)), [u2, v2] = laneAt(c.x, c.y, c.din != null ? c.din : c.d, c.d, Math.min(1, q + 0.04)), [u0, v0] = q >= 0.96 ? laneAt(c.x, c.y, c.din != null ? c.din : c.d, c.d, q - 0.04) : [u, v];
+      const [u, v] = carPos(c), q = Math.min(1, Math.max(0, c.p)), [u2, v2] = laneAt(c.x, c.y, c.din != null ? c.din : c.d, c.d, Math.min(1, q + 0.04), c.hl), [u0, v0] = q >= 0.96 ? laneAt(c.x, c.y, c.din != null ? c.din : c.d, c.d, q - 0.04, c.hl) : [u, v];
       let hx = q >= 0.96 ? u - u0 : u2 - u, hy = q >= 0.96 ? v - v0 : v2 - v; const hl = Math.hypot(hx, hy) || 1; hx /= hl; hy /= hl;
       info.set(c, { u, v, hx, hy });
       const k = Math.floor(u) + ',' + Math.floor(v); (grid.get(k) || grid.set(k, []).get(k)).push(c);
@@ -3029,7 +3029,7 @@
       if (c.a != null && c.a < 1 && !c.out) c.a = Math.min(1, c.a + dt * 1.6);
       if (c.out) { c.a = (c.a == null ? 1 : c.a) - dt * 1.6; if (c.a <= 0) { cars.splice(i, 1); continue; } }
       const load = LH.traffic && !st.demo ? LH.traffic.loadAt(c.x, c.y) : 0;
-      let np = c.p + c.sp * sp * (1 - 0.6 * load);
+      let np = c.p + c.sp * sp * (1 - 0.6 * load) * (hwT(c.x, c.y) ? (c.hl < 0.2 ? 1.9 : 1.45) : 1); // faster on an intercity road, fastest in its fast lane
       if (c.hold > 0) { c.hold -= sp; np = c.p; if (c.hold <= 0) c.hold = 0; } // a bus letting people on
       else if (c.bus && sp > 0 && c.p < 0.5 && np >= 0.5 && c.stopK !== c.x + ',' + c.y && stopOnRoad(c.x, c.y)) {
         np = 0.5; c.hold = 1.8; c.stopK = c.x + ',' + c.y; c.boarded = (c.boarded || 0) + 1;
@@ -3243,18 +3243,22 @@
 
   // position on tile (x,y) for a vehicle that came in heading din and leaves heading dout, p 0..1 from edge to edge.
   // Turns follow a curve that stays in the vehicle's own lane instead of jumping to the other edge of the tile.
-  function laneAt(x, y, din, dout, p) {
-    const r = laneAt0(x, y, din, dout, p);
+  function laneAt(x, y, din, dout, p, hl) {
+    const r = laneAt0(x, y, din, dout, p, hl);
     if (!roundT(x, y)) return r;
     // on a roundabout, swing out around the island
     const cx = x + 0.5, cy = y + 0.5, dx = r[0] - cx, dy = r[1] - cy, d = Math.hypot(dx, dy) || 0.001, want = 0.16 + 0.17 * Math.sin(Math.PI * p);
     return d >= want ? r : [cx + (dx / d) * want, cy + (dy / d) * want];
   }
-  function laneAt0(x, y, din, dout, p) {
+  // an intercity road has two lanes each way: a car on it keeps to its own (hl: 0.3 the slow lane, 0.12 the fast one)
+  // between two intercity tiles, and slides to the town lane (0.16) across a tile where it joins another road
+  const hwT = (x, y) => { const b = LH.game && LH.game.at(x, y); return !!b && b.id === 'highway'; };
+  function laneAt0(x, y, din, dout, p, hl) {
     const lane = 0.16, cx = x + 0.5, cy = y + 0.5;
     const [ax, ay] = DIRS[din], [bx, by] = DIRS[dout];
-    const E = [cx - ax * 0.5 - ay * lane, cy - ay * 0.5 + ax * lane];
-    const X = [cx + bx * 0.5 - by * lane, cy + by * 0.5 + bx * lane];
+    const hw = hl && hwT(x, y), le = hw && hwT(x - ax, y - ay) ? hl : lane, lx = hw && hwT(x + bx, y + by) ? hl : lane;
+    const E = [cx - ax * 0.5 - ay * le, cy - ay * 0.5 + ax * le];
+    const X = [cx + bx * 0.5 - by * lx, cy + by * 0.5 + bx * lx];
     if (din === dout) return [E[0] + (X[0] - E[0]) * p, E[1] + (X[1] - E[1]) * p];
     const Q = (din + 2) % 4 === dout ? [cx + ax * 0.22, cy + ay * 0.22] : ax !== 0 ? [X[0], E[1]] : [E[0], X[1]];
     const a = (1 - p) * (1 - p), b = 2 * (1 - p) * p, c = p * p;
@@ -3264,7 +3268,7 @@
   R.busSnapshot = () => cars.filter((c) => c.bus).map((c) => ({ x: c.x, y: c.y, hold: +(c.hold || 0).toFixed(2), boarded: c.boarded || 0 })); // used by tests
   R.carSnapshot = (full) => cars.map((c) => (full ? [c.x, c.y, ...carPos(c), c.din, c.d, +c.p.toFixed(2), c.id, c.out ? 1 : 0, c.a == null ? 1 : +c.a.toFixed(2)] : [c.x, c.y, ...carPos(c)])); // used by tests
   const carDir = (c) => (c.p < 0.5 && c.din != null ? c.din : c.d);
-  function carPos(c) { return laneAt(c.x, c.y, c.din != null ? c.din : c.d, c.d, Math.min(1, Math.max(0, c.p))); }
+  function carPos(c) { return laneAt(c.x, c.y, c.din != null ? c.din : c.d, c.d, Math.min(1, Math.max(0, c.p)), c.hl); }
   function walkerPos(w) {
     const dx = DIRS[w.d][0], dy = DIRS[w.d][1];
     return [w.x + 0.5 + dx * (w.p - 0.5) - dy * w.side, w.y + 0.5 + dy * (w.p - 0.5) + dx * w.side];
@@ -3552,6 +3556,34 @@
         }
       }
       if (kind === 'railcross') { const r = rm || conn(x, y, isRailT); railArms(x, y, r[0] || r[1] || r[2] || r[3] ? r : m[0] || m[2] ? [0, 1, 0, 1] : [1, 0, 1, 0], paths, false); }
+    } else if (kind === 'highway') {
+      // intercity road: four lanes split by a low concrete barrier, guardrails on both edges, no pavement.
+      // A bend or a junction is one open square of asphalt. Two highways side by side are two roads, not a junction
+      // (only on the map: a build card passes rm and is drawn alone).
+      const live = rm === undefined;
+      const hwAt = (xx, yy) => { if (!live) return false; const o = LH.game.at(xx, yy); return !!o && o.id === 'highway'; };
+      const runU = (xx, yy) => hwAt(xx - 1, yy) || hwAt(xx + 1, yy), runV = (xx, yy) => hwAt(xx, yy - 1) || hwAt(xx, yy + 1);
+      const acrossU = live ? [[x, y - 1], [x, y + 1]].filter(([a, b]) => roadAt(a, b)) : [], acrossV = live ? [[x - 1, y], [x + 1, y]].filter(([a, b]) => roadAt(a, b)) : [];
+      const twinU = (m[0] || m[2]) && acrossU.length && acrossU.every(([a, b]) => hwAt(a, b) && runU(a, b));
+      const twinV = (m[1] || m[3]) && acrossV.length && acrossV.every(([a, b]) => hwAt(a, b) && runV(a, b));
+      const J = !twinU && !twinV && (m[0] || m[2]) && (m[1] || m[3]);
+      const aU = twinU || (!twinV && !J && (m[0] || m[2] || !(m[1] || m[3])));
+      const Q = (a0, a1, b0, b1) => (aU ? [[x + a0, y + b0], [x + a1, y + b0], [x + a1, y + b1], [x + a0, y + b1]] : [[x + b0, y + a0], [x + b1, y + a0], [x + b1, y + a1], [x + b0, y + a1]]);
+      addDiamond(paths.hwVerge, x, y, 0.4 / cam.z);
+      if (J) {
+        addQuad(paths.asphalt, [[x + 0.06, y + 0.06], [x + 0.94, y + 0.06], [x + 0.94, y + 0.94], [x + 0.06, y + 0.94]]);
+        for (let k = 0; k < 4; k++) if (m[k]) addQuad(paths.asphalt, k === 0 ? [[x + 0.9, y + 0.06], [x + 1, y + 0.06], [x + 1, y + 0.94], [x + 0.9, y + 0.94]] : k === 2 ? [[x, y + 0.06], [x + 0.1, y + 0.06], [x + 0.1, y + 0.94], [x, y + 0.94]] : k === 1 ? [[x + 0.06, y + 0.9], [x + 0.94, y + 0.9], [x + 0.94, y + 1], [x + 0.06, y + 1]] : [[x + 0.06, y], [x + 0.94, y], [x + 0.94, y + 0.1], [x + 0.06, y + 0.1]]);
+      } else {
+        addQuad(paths.asphalt, Q(0, 1, 0.06, 0.94));
+        if (cam.z > 0.4) {
+          const rail = (b) => { addQuad(paths.hwRail, Q(0, 1, b, b + 0.018)); for (let i = 0; i < 4; i++) addQuad(paths.hwPost, Q(0.1 + i * 0.25, 0.13 + i * 0.25, b + 0.004, b + 0.03)); };
+          const edge = (b) => addQuad(paths.hwLine, Q(0, 1, b, b + 0.016));
+          const dashes = (b) => { for (const [a0, a1] of [[0.08, 0.38], [0.58, 0.88]]) addQuad(paths.hwLine, Q(a0, a1, b, b + 0.016)); };
+          rail(0.03); rail(0.952); edge(0.1); edge(0.884); dashes(0.29); dashes(0.695);
+          addQuad(paths.hwYel, Q(0, 1, 0.43, 0.444)); addQuad(paths.hwYel, Q(0, 1, 0.556, 0.57));
+        }
+        addQuad(paths.hwBarS, Q(0, 1, 0.47, 0.53)); addQuad(paths.hwBarT, Q(0, 1, 0.44, 0.485)); // the barrier: its side, and its top lifted a little
+      }
     } else if (kind === 'roundabout') {
       addDiamond(paths.side, x, y, 0.4 / cam.z);
       addQuad(paths.asphalt, [[x + 0.04, y + 0.04], [x + 0.96, y + 0.04], [x + 0.96, y + 0.96], [x + 0.04, y + 0.96]]);
@@ -3625,13 +3657,14 @@
   }
   function newRoadPaths() {
     const o = {};
-    ['wear', 'patch', 'curb', 'curbFace', 'joint', 'edge', 'side', 'asphalt', 'dash', 'gravel', 'plaza', 'plazaIn', 'deck', 'deckSide', 'cobble', 'cobbleDot', 'parkSide', 'median', 'ballast', 'sleeper', 'steel'].forEach((k) => (o[k] = new Path2D()));
+    ['wear', 'patch', 'curb', 'curbFace', 'joint', 'edge', 'side', 'asphalt', 'dash', 'gravel', 'plaza', 'plazaIn', 'deck', 'deckSide', 'cobble', 'cobbleDot', 'parkSide', 'median', 'ballast', 'sleeper', 'steel', 'hwVerge', 'hwLine', 'hwYel', 'hwBarS', 'hwBarT', 'hwRail', 'hwPost'].forEach((k) => (o[k] = new Path2D()));
     o.parked = []; o.islands = []; o.puddles = []; o.leaves = []; o.fence = [];
     return o;
   }
   function fillRoadPaths(paths, raw) {
     const f = (hex, sh) => (raw ? hex : C(SNOW > 0 ? mixHex(hex, '#eef2f3', 0.42 * SNOW) : hex, sh));
     ctx.fillStyle = f('#d8d3c6'); ctx.fill(paths.side);
+    ctx.fillStyle = f('#b9c79a'); ctx.fill(paths.hwVerge); // the grass shoulder of an intercity road
     ctx.fillStyle = f('#c8c1b1'); ctx.fill(paths.joint);
     ctx.fillStyle = f('#c9c2b0', -0.05); ctx.fill(paths.parkSide);
     ctx.fillStyle = raw ? '#b4936c' : C('#cbbf9f', -0.25); ctx.fill(paths.deckSide);
@@ -3659,6 +3692,9 @@
     ctx.fillStyle = f('#b9ab93'); ctx.fill(paths.cobble);
     ctx.fillStyle = f('#cfc3ad'); ctx.fill(paths.cobbleDot);
     ctx.fillStyle = f('#f4f1e6'); ctx.fill(paths.dash);
+    ctx.fillStyle = f('#f7f5ee'); ctx.fill(paths.hwLine); ctx.fillStyle = f('#e8c35a'); ctx.fill(paths.hwYel);
+    ctx.fillStyle = f('#9c988d'); ctx.fill(paths.hwBarS); ctx.fillStyle = f('#e6e2d8'); ctx.fill(paths.hwBarT);
+    ctx.fillStyle = f('#5e6a72'); ctx.fill(paths.hwPost); ctx.fillStyle = f('#c3c9cf'); ctx.fill(paths.hwRail);
     ctx.fillStyle = f('#8fb36f'); ctx.fill(paths.median);
     ctx.fillStyle = f('#c9bea6'); ctx.fill(paths.ballast);
     ctx.fillStyle = raw ? '#8a6a4c' : C('#8a6a4c'); ctx.fill(paths.sleeper);
@@ -5494,6 +5530,7 @@
         fillRoadPaths(paths, true);
         if (id === 'bridge') { drawBridge({ x: 0, y: 0 }, 'front', { axis: 0, e0: 13, e1: 13, c: 13 }); OX = 0; OY = 0; }
         if (id === 'road') { OX = 0; OY = 0; ZS = 1; drawCar(0.5, 0.66, 0, '#e58f7a', true); }
+        if (id === 'highway') { OX = 0; OY = 0; ZS = 1; drawCar(0.5, 0.9, 0, '#7ea6c9', true); }
         if (id === 'tunnel') { OX = 0; OY = 0; drawTunnel({ x: 0, y: 0 }, true); }
         if (id === 'signal') { OX = 0; OY = 0; T = 2; drawSignal({ x: 0, y: 0 }); }
         if (id === 'avenue') { OX = 0; OY = 0; for (const [u, v] of [[0.5, 0.07], [0.5, 0.93]]) drawAvenueTree({ u, v, kind: 'oak' }); }
