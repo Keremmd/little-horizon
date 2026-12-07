@@ -2092,7 +2092,7 @@ body.night10 #qb14 .qs em, body.night10 #qb14 .qtray p { color: #dfe2ea; }
 .fx17 .coin { width: 12px; height: 12px; }
 .line.fx17row { align-items: center; }
 .line.fx17row .v { margin-left: auto; }
-.hl17 { background: #fff3ef; border-radius: 10px; box-shadow: inset 3px 0 0 #c9573f; padding-left: 8px !important; padding-right: 6px !important; }
+.hl17 { background: #fff3ef; border-radius: 10px; box-shadow: inset 0 0 0 1.5px rgba(201,87,63,.45); padding-left: 8px !important; padding-right: 6px !important; }
 .tip17 { margin: 8px 0 10px; padding: 10px 12px; border-radius: 14px; background: #e4ecf6; font: 600 12px/1.4 var(--sans); color: #2f4e72; display: flex; gap: 8px; align-items: center; }
 .tip17 > span { flex: 1; } .tip17 b { display: block; font-weight: 750; }
 .tip17 > .ic { width: 15px; height: 15px; flex: none; align-self: flex-start; margin-top: 1px; }
