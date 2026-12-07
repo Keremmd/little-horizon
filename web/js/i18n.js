@@ -110,6 +110,10 @@
   LH.addStrings('tr', { doneList: 'Tamamlananlar', missSvc: 'Eksik hizmetler', missWhy: 'Hangi hizmetler eksik?', mSch: 'Okul', mHea: 'Sağlık', mSaf: 'Karakol ya da itfaiye', missPart: 'Halkın %{p} kadarının yakınında yok', missAll: 'Hiçbir evin yakınında yok', missNote: 'Eksik olan evlerin yakınına kur. Yola bağlı olmalı.',
     fireBurning: 'Yanıyor · yaklaşık {s} sn kaldı', fireTruck: 'İtfaiye yolda', fireHand: 'Gönüllüler söndürüyor', fireSafe: 'Orman yangını birkaç ağacı yakar. Binalara asla sıçramaz.', fireDouse: 'Söndür', fireTip: 'Yakında itfaiye olursa yangınlar kendiliğinden söner.' });
   LH.addStrings('tr', { goThere: 'Git', searchBuild: 'Yapı ara', searchNone: 'Bu adla bir yapı yok.', favRecent: 'Favoriler', favEmpty: 'Bir yapının yıldızına dokun, burada dursun. Son kurduğun yapılar da burada görünür.', favAdd: 'Favori', favAdded: '{b} favorilere eklendi' });
-  const nav = (navigator.language || 'en').toLowerCase();
-  LH.setLang(nav.startsWith('tr') ? 'tr' : 'en');
+  // The phone's language: the iOS shell hands it over before the scripts run (it honours the
+  // per-app language in iOS Settings); in a browser, navigator.language. Turkish → Turkish,
+  // anything else → English. A language picked in the game's settings wins (main.js boot).
+  const nav = String(window.__LH_DEVICE_LANG__ || navigator.language || 'en').toLowerCase();
+  LH.deviceLang = nav.startsWith('tr') ? 'tr' : 'en';
+  LH.setLang(LH.deviceLang);
 })();

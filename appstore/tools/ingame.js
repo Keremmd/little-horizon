@@ -24,35 +24,35 @@ const { W, H, DPR } = S;
 // ui: 'none' hides every control; 'sheet' keeps the open sheet and hides the HUD
 const SCENES = [
   { n: '01', name: 'city', ui: 'none', cap: {
-    tr: ['Sakin bir şehir kurma oyunu', 'Küçük bir toprak parçası.\nKoca bir şehir.', ''],
-    en: ['A cozy city builder', 'A small plot of land.\nA whole city ahead.', ''] } },
+    tr: ['Sakin bir şehir kurma oyunu', 'Küçük bir toprak parçası.\nKoca bir şehir.', 'Hesap yok · internetsiz de oynanır'],
+    en: ['A cozy city builder', 'A small plot of land.\nA whole city ahead.', 'No account · plays offline'] } },
   { n: '02', name: 'build', ui: 'sheet', cap: {
-    tr: ['170+ yapı', 'Evini, sokağını,\nşehrini sen kur', 'Evler, kafeler, kuleler, parklar ve daha fazlası'],
-    en: ['170+ buildings', 'Build your homes,\nstreets and skyline', 'Homes, cafés, towers, parks and more'] } },
-  { n: '03', name: 'levels', ui: 'sheet', cap: {
+    tr: ['200+ yapı', 'Evini, sokağını,\nşehrini sen kur', 'Evler, kafeler, kuleler, parklar ve daha fazlası'],
+    en: ['200+ buildings', 'Build your homes,\nstreets and skyline', 'Homes, cafés, towers, parks and more'] } },
+  { n: '03', name: 'mayor', ui: 'sheet', cap: {
+    tr: ['Belediye başkanı', 'Şehrin seni\nseçsin', 'Seçimler, vaatler ve belediye kararları'],
+    en: ['Be the mayor', 'Win your city’s\nvote', 'Elections, promises and city policies'] } },
+  { n: '04', name: 'levels', ui: 'sheet', cap: {
     tr: ['Bina sistemi', 'Her bina seninle\nbüyür', 'Seviye atlat, rengini seç, hikâyesini keşfet'],
     en: ['Building system', 'Every building\ngrows with you', 'Level up, pick its colours, find its story'] } },
-  { n: '04', name: 'night', ui: 'none', dark: true, cap: {
+  { n: '05', name: 'night', ui: 'none', dark: true, cap: {
     tr: ['Gece ve gündüz', 'Şehrin geceleri\nde yaşıyor', 'Festivaller, havai fişekler, ışıl ışıl sokaklar'],
     en: ['Day & night', 'Your city lives\nafter dark too', 'Festivals, fireworks and glowing streets'] } },
-  { n: '05', name: 'economy', ui: 'sheet', cap: {
-    tr: ['Ekonomi', 'Üret, sat,\nşehrini büyüt', 'Üretim zincirleri, günlük pazar, banka ve borsa'],
-    en: ['Economy', 'Produce, trade\nand grow', 'Production chains, a daily market, a bank and a stock exchange'] } },
-  { n: '06', name: 'life', ui: 'none', cap: {
-    tr: ['Şehir hayatı', 'Lunapark, hayvanat\nbahçesi, tren hattı', 'Turistler gelir, şehir canlanır'],
-    en: ['City life', 'Theme parks, zoos\nand railways', 'Tourists arrive and your town comes alive'] } },
-  { n: '07', name: 'coast', ui: 'none', cap: {
-    tr: ['Kıyılar ve adalar', 'Sahiller, limanlar,\ndeniz fenerleri', '20 kıyı yapısı, ada ve fiyort haritaları'],
-    en: ['Coasts & islands', 'Beaches, harbours\nand lighthouses', '20 waterfront builds, island and fjord maps'] } },
-  { n: '08', name: 'winter', ui: 'none', cap: {
-    tr: ['Dört mevsim', 'Kar yağar,\nbacalar tüter', 'Yağmur, sis, gök gürültüsü ve gökkuşağı'],
-    en: ['Four seasons', 'Snow falls,\nchimneys smoke', 'Rain, fog, thunder and rainbows'] } },
-  { n: '09', name: 'widgets', ui: 'none', widgets: true, cap: {
+  { n: '06', name: 'economy', ui: 'sheet', cap: {
+    tr: ['Ekonomi', 'Üret, sat,\nşehrini büyüt', 'Üretim zincirleri, araştırma, banka ve borsa'],
+    en: ['Economy', 'Produce, trade\nand grow', 'Production chains, research, a bank and a stock exchange'] } },
+  { n: '07', name: 'goals', ui: 'sheet', cap: {
+    tr: ['Görevler', 'Mezradan\nmetropole', 'Hikâye, günlük görevler, başarımlar ve şans çarkı'],
+    en: ['Goals', 'From hamlet\nto metropolis', 'A story, daily tasks, achievements and a lucky wheel'] } },
+  { n: '08', name: 'coast', ui: 'none', cap: {
+    tr: ['Kıyılar ve adalar', 'Sahiller, limanlar,\ndeniz fenerleri', 'Kıyı yapıları, ada haritaları ve uzak adalara seferler'],
+    en: ['Coasts & islands', 'Beaches, harbours\nand lighthouses', 'Waterfront builds, island maps and voyages to far isles'] } },
+  { n: '09', name: 'winter', ui: 'none', cap: {
+    tr: ['Dört mevsim', 'Kar yağar,\nbacalar tüter', 'Bahar çiçekleri, yaz güneşi, sonbahar yaprakları'],
+    en: ['Four seasons', 'Snow falls,\nchimneys smoke', 'Spring blossom, summer sun, autumn leaves'] } },
+  { n: '10', name: 'widgets', ui: 'none', widgets: true, cap: {
     tr: ['Widget’lar', 'Şehrin ana\nekranında', 'Kartpostal, Şehrim, Bugün ve kilit ekranı'],
     en: ['Widgets', 'Your town on your\nHome Screen', 'Postcard, My City, Today and Lock Screen'] } },
-  { n: '10', name: 'offline', ui: 'none', cap: {
-    tr: ['Sadece oyun', 'Reklam yok.\nHesap yok.\nİnternet gerekmez.', 'Şehrin yalnızca senin cihazında yaşar'],
-    en: ['Just the game', 'No ads.\nNo account.\nNo internet needed.', 'Your city lives only on your device'] } },
 ];
 
 // ---------------------------------------------------------------- in-page helpers
@@ -102,9 +102,9 @@ function frame(u, v, z, fy) { const R = LH.render; R.cam.z = z; R.centerOn(u, v)
 
 const HIDE = {
   none: 'body > *:not(canvas#game){display:none !important}',
-  sheet: '#hud,#side,#nav,#toasts,#coach,#pbar,#scrim,#menu{display:none !important}',
-  short: '#hud,#side,#nav,#toasts,#coach,#pbar,#scrim,#menu{display:none !important} #sheet{max-height:62vh !important}',
-  shorter: '#hud,#side,#nav,#toasts,#coach,#pbar,#scrim,#menu{display:none !important} #sheet{max-height:55vh !important}',
+  sheet: '#hud,#side,#nav,#toasts,#coach,#pbar,#scrim,#menu,#chips10,#lg17,#inv10,#fix16,#ch17,#cov17{display:none !important}',
+  short: '#hud,#side,#nav,#toasts,#coach,#pbar,#scrim,#menu,#chips10,#lg17,#inv10,#fix16,#ch17,#cov17{display:none !important} #sheet{max-height:62vh !important}',
+  shorter: '#hud,#side,#nav,#toasts,#coach,#pbar,#scrim,#menu,#chips10,#lg17,#inv10,#fix16,#ch17,#cov17{display:none !important} #sheet{max-height:55vh !important}',
 };
 
 // ---------------------------------------------------------------- capture
@@ -139,21 +139,21 @@ async function capture(only) {
       await page.screenshot({ path: path.join(dir, sc.n + '.png') });
       console.log(' ', lang.id, sc.n, sc.name);
     };
-    const want = (n) => !only || only.includes(n);
     const set = (fn, arg) => page.evaluate(fn, arg);
     const sc = Object.fromEntries(SCENES.map((x) => [x.name, x]));
+    const want = (name) => !only || only.includes(name) || only.includes(sc[name].n);
 
-    if (want('01')) { // daytime hero: the town and its river
+    if (want('city')) { // daytime hero: the town and its river
       await ui('none');
       await set(() => { pageReset(); const s = LH.state; s.time = 15.8 * 60; s.season = 1; s.weather = { k: 'clear', until: 1e9 }; LH.render.cam.z = 1.1; LH.render.centerOn(8.5, 9.5); });
       await shot(sc.city, 2500);
     }
-    if (want('02')) { // build sheet on homes
+    if (want('build')) { // build sheet on homes
       await ui('sheet');
       await set(() => { pageReset(); const s = LH.state; s.time = 11 * 60; LH.render.cam.z = 1.15; LH.render.centerOn(9, 9.5); LH.ui.cat = 'homes'; LH.ui.openSheet('build'); });
       await shot(sc.build, 1800);
     }
-    if (want('03')) { // building info: levels, paint, story; the building itself sits between caption and sheet
+    if (want('levels')) { // building info: levels, paint, story; the building itself sits between caption and sheet
       await ui('shorter');
       await set(() => {
         pageReset(); const s = LH.state; s.time = 13 * 60;
@@ -162,48 +162,54 @@ async function capture(only) {
       });
       await shot(sc.levels, 1800);
     }
-    if (want('04')) { // night festival
+    if (want('night')) { // night festival
       await ui('none');
       await set(() => { pageReset(); const s = LH.state; s.time = 21.7 * 60; s.season = 1; s.weather = { k: 'clear', until: 1e9 }; LH.render.cam.z = 1.2; LH.render.centerOn(8, 9); });
       await page.waitForTimeout(2500);
       await set(() => { LH.game.startFestival(); LH.state.festNext = 0; if (LH.render.fireworkVolley) LH.render.fireworkVolley(8); });
       await shot(sc.night, 1300);
     }
-    if (want('05')) { // economy sheet scrolled down to the production chains, the farms above it
+    if (want('economy')) { // economy sheet scrolled down to the production chains, the farms above it
       await ui('short');
       await set(() => { pageReset(); const s = LH.state; s.season = 2; s.time = 14 * 60; frame(-3, 6, 1.25, 0.33); LH.ui.eTab = 'production'; LH.ui.openSheet('economy'); });
       await page.waitForTimeout(700);
       await set(() => { const body = document.getElementById('sheetBody'); body.scrollTop = body.scrollHeight; }); // the chains sit at the end
       await shot(sc.economy, 1200);
     }
-    if (want('06')) { // the funfair corner: amusement park, Ferris wheel, zoo and the train line
-      await ui('none');
+    if (want('mayor')) { // the election card over the town hall: third term, a promise half kept, the last vote won
+      await ui('shorter');
       await set(() => {
-        pageReset(); const s = LH.state; s.season = 1; s.time = 16.6 * 60; s.weather = { k: 'clear', until: 1e9 };
-        const f = s.blist.find((q) => q.id === 'funpark') || s.blist.find((q) => q.id === 'ferris');
-        if (f) frame(f.x + 1, f.y - 1, 1.3, 0.6);
+        pageReset(); const s = LH.state; s.season = 0; s.time = 10.5 * 60; s.weather = { k: 'clear', until: 1e9 };
+        const x = s.x || (s.x = {}), d = s.day;
+        x.elec = { next: d + 4, trust: 72, term: 3, offers: null, lock: null, mandate: d + 6, wins: 2, losses: 0, rival: 'Nermin Hanım',
+          prom: { id: 'parks', n: 3, base: 0, until: d + 3 }, res: { day: d - 6, term: 2, pct: 68, win: true, rival: 'Kadir Bey' } };
+        const parks = new Set(['park', 'bigpark', 'garden', 'zengarden', 'botanic', 'playground', 'picnic', 'hedgemaze', 'pond', 'fountain', 'plaza', 'gazebo', 'flowers', 'tulips', 'sunflowers', 'lavender', 'skygarden']); // civic.js PARKS
+        x.elec.prom.base = s.blist.filter((q) => parks.has(q.id)).length - 2; // two of the three opened
+        const h = s.blist.find((q) => q.id === 'cityhall');
+        if (h) { const sz = LH.DEFS.cityhall.size || 1; frame(h.x + sz / 2, h.y + sz / 2, 1.5, 0.37); }
+        LH.ui.openSheet('election'); document.getElementById('sheetBody').scrollTop = 0; // the economy shot leaves the sheet scrolled
       });
-      await shot(sc.life, 2500);
+      await shot(sc.mayor, 1800);
     }
-    if (want('07')) { // coast
+    if (want('coast')) { // coast
       await ui('none');
       await set(() => { pageReset(); const s = LH.state; s.season = 1; s.time = 12.5 * 60; s.weather = { k: 'clear', until: 1e9 }; const c = window.__coast || [6, 6]; frame(c[0] - 1, c[1] + 1, 1.35, 0.56); });
       await shot(sc.coast, 2500);
     }
-    if (want('08')) { // winter
+    if (want('winter')) { // winter
       await ui('none');
       await set(() => { pageReset(); const s = LH.state; s.time = 10.5 * 60; s.season = 3; s.snow = 1; s.weather = { k: 'snow', until: 1e9 }; LH.render.cam.z = 1.3; LH.render.centerOn(6, 7); });
       await shot(sc.winter, 4500);
     }
-    if (want('09')) { // widgets float over a soft golden-hour town
+    if (want('widgets')) { // widgets float over a soft golden-hour town
       await ui('none');
       await set(() => { pageReset(); const s = LH.state; s.season = 1; s.time = 17.6 * 60; s.weather = { k: 'clear', until: 1e9 }; LH.render.cam.z = 0.9; LH.render.centerOn(9, 10); });
       await shot(sc.widgets, 2500);
     }
-    if (want('10')) { // a calm autumn evening
-      await ui('none');
-      await set(() => { pageReset(); const s = LH.state; s.season = 2; s.time = 17.5 * 60; s.weather = { k: 'clear', until: 1e9 }; frame(4, 13, 1.25, 0.58); });
-      await shot(sc.offline, 2200);
+    if (want('goals')) { // the Goals sheet: stage card, rewards ready, the story; the town above it
+      await ui('short');
+      await set(() => { pageReset(); const s = LH.state; s.season = 0; s.time = 12 * 60; s.weather = { k: 'clear', until: 1e9 }; frame(9, 9, 1.2, 0.27); LH.ui.mTab = 'missions'; LH.ui.openSheet('missions'); document.getElementById('sheetBody').scrollTop = 0; });
+      await shot(sc.goals, 1800);
     }
     await ctx.close();
   }
@@ -258,7 +264,7 @@ async function compose(only) {
     const dir = path.join(OUT, lang.dir);
     fs.mkdirSync(dir, { recursive: true });
     for (const sc of SCENES) {
-      if (only && !only.includes(sc.n)) continue;
+      if (only && !only.includes(sc.n) && !only.includes(sc.name)) continue;
       if (!fs.existsSync(path.join(OUT, 'raw', lang.id, sc.n + '.png'))) { console.log('skip (no capture)', lang.id, sc.n); continue; }
       await pg.setContent(page(sc, lang));
       await pg.evaluate(() => document.fonts.ready);

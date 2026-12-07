@@ -1739,6 +1739,7 @@
   };
   function setLang(l) {
     LH.setLang(l);
+    G().meta().lang = LH.lang; G().saveMeta(); // the player's own pick: kept over the phone's language
     if (S()) S().settings.lang = l;
     applyText();
     refreshHUD();
@@ -2037,7 +2038,7 @@
     if (isNew) G().newGame(undefined, sid || 'main', slotId);
     else if (!G().load(slotId || sid)) G().newGame(undefined, sid || 'main', slotId);
     const s = S();
-    LH.setLang(s.settings.lang || LH.lang);
+    s.settings.lang = LH.lang; // the language follows the phone or the player's own pick, not the save
     applyText();
     LH.audio.setMusic(s.settings.music); LH.audio.setSfx(s.settings.sfx);
     R().gridOn = !!s.settings.grid;

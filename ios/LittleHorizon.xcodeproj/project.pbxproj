@@ -17,6 +17,7 @@
 		4C4800000000000000000035 /* preview-square.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 4C4800000000000000000033 /* preview-square.jpg */; };
 		4C4800000000000000000025 /* LittleHorizonWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4800000000000000000020 /* LittleHorizonWidget.swift */; };
 		4C4800000000000000000026 /* LittleHorizonWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4C4800000000000000000024 /* LittleHorizonWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		4C4800000000000000000043 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 4C4800000000000000000040 /* InfoPlist.strings */; };
 		4C480000000000000000003A /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 4C480000000000000000003C /* GoogleMobileAds */; };
 /* End PBXBuildFile section */
 
@@ -51,6 +52,8 @@
 		4C4800000000000000000004 /* web */ = {isa = PBXFileReference; lastKnownFileType = folder; name = web; path = ../web; sourceTree = SOURCE_ROOT; };
 		4C4800000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		4C4800000000000000000006 /* LittleHorizon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LittleHorizon.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C4800000000000000000041 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		4C4800000000000000000042 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		4C4800000000000000000036 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		4C4800000000000000000037 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		4C4800000000000000000032 /* preview-wide.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "preview-wide.jpg"; sourceTree = "<group>"; };
@@ -99,6 +102,7 @@
 				4C4800000000000000000003 /* Assets.xcassets */,
 				4C4800000000000000000005 /* Info.plist */,
 				4C4800000000000000000036 /* PrivacyInfo.xcprivacy */,
+				4C4800000000000000000040 /* InfoPlist.strings */,
 				4C4800000000000000000023 /* LittleHorizon.entitlements */,
 			);
 			path = LittleHorizon;
@@ -217,6 +221,7 @@
 				4C4800000000000000000009 /* Assets.xcassets in Resources */,
 				4C480000000000000000000A /* web in Resources */,
 				4C4800000000000000000038 /* PrivacyInfo.xcprivacy in Resources */,
+				4C4800000000000000000043 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -231,6 +236,18 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		4C4800000000000000000040 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				4C4800000000000000000041 /* en */,
+				4C4800000000000000000042 /* tr */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin PBXSourcesBuildPhase section */
 		4C4800000000000000000011 /* Sources */ = {

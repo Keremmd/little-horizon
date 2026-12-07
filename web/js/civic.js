@@ -9,6 +9,7 @@
   const LH = window.LH, G = LH.game, UI = LH.ui, R = LH.render, A = LH.ART;
   const N = (en, tr) => ({ en, tr });
   const tr = () => LH.lang === 'tr', L = (o) => LH.L(o), fmt = (n) => LH.fmt(n);
+  const pc = (v) => (tr() ? `%${v}` : `${v}%`); // %55 in Turkish, 55% in English
   const K = () => UI.kit, ic = (n) => UI.kit.ic(n);
   const S = () => LH.state;
   const X = () => { const st = S(); st.x = st.x || {}; return st.x; };
@@ -197,7 +198,7 @@
     const lockNames = (res.locked || []).map((id) => { const p = LH.POLICIES.find((q) => q.id === id); return p ? L(p.name) : id; });
     const el = dlg(`<div class="sd-card elx"><p class="sd-kick">${tr() ? `${res.term}. dönem seçim sonucu` : `Election result · term ${res.term}`}</p>
       <h3 class="elx-h">${res.win ? (tr() ? 'Yeniden seçildin!' : 'You were re-elected!') : (tr() ? 'Seçimi kaybettin' : 'You lost the election')}</h3>
-      <div class="elx-vote"><div class="ev-row"><span>${tr() ? 'Sen' : 'You'}</span><b>%${you}</b></div><div class="ev-bar"><i class="me" style="--w:${you}%"></i><i class="them" style="--w:${them}%"></i></div><div class="ev-row"><span>${res.rival}</span><b>%${them}</b></div></div>
+      <div class="elx-vote"><div class="ev-row"><span>${tr() ? 'Sen' : 'You'}</span><b>${pc(you)}</b></div><div class="ev-bar"><i class="me" style="--w:${you}%"></i><i class="them" style="--w:${them}%"></i></div><div class="ev-row"><span>${res.rival}</span><b>${pc(them)}</b></div></div>
       ${res.win ? `<ul class="elx-gain"><li>${K().coin}<span>+${short(res.gold)} ${tr() ? 'altın kutlama bütçesi' : 'gold for the celebration'}</span></li><li>${ic('up')}<span>${tr() ? `${TERM} gün boyunca tüm gelir +%5` : `All income +5% for ${TERM} days`}</span></li></ul>`
         : `<ul class="elx-gain bad"><li>${ic('lock')}<span>${tr() ? `${TERM} gün kilitli: ${lockNames.join(', ')}` : `Locked for ${TERM} days: ${lockNames.join(', ')}`}</span></li><li>${ic('info')}<span>${tr() ? 'Mutluluğu ve güveni artırırsan bir sonraki seçimi kazanabilirsin.' : 'Raise happiness and trust to win the next one.'}</span></li></ul>`}
       <button class="btn primary big" data-ok>${tr() ? 'Tamam' : 'OK'}</button></div>`);
@@ -219,8 +220,8 @@
     const meter = (v, cls) => `<span class="meter ${cls || ''}"><span style="width:${v}%"></span></span>`;
     body.innerHTML = `<div class="sh-head"><h2>${tr() ? 'Seçim' : 'Election'}</h2><button class="xbtn" data-x>${ic('close')}</button></div>
       <div class="elx-card"><div class="ec-top"><div><small>${tr() ? `${e.term}. dönem` : `Term ${e.term}`}</small><h3>${left ? (tr() ? `Seçime ${left} gün` : `${left} days to go`) : (tr() ? 'Seçim bugün' : 'Election today')}</h3></div>
-        <div class="ec-poll ${poll >= 50 ? 'up' : 'down'}"><small>${tr() ? 'Anket' : 'Poll'}</small><b>%${poll}</b></div></div>
-        <div class="kpi"><div><small>${tr() ? 'Güven' : 'Trust'}</small><b>%${Math.round(e.trust)}</b>${meter(e.trust)}</div><div><small>${tr() ? 'Mutluluk' : 'Happiness'}</small><b>%${Math.round(st.happy)}</b>${meter(st.happy, 'amber')}</div></div>
+        <div class="ec-poll ${poll >= 50 ? 'up' : 'down'}"><small>${tr() ? 'Anket' : 'Poll'}</small><b>${pc(poll)}</b></div></div>
+        <div class="kpi"><div><small>${tr() ? 'Güven' : 'Trust'}</small><b>${pc(Math.round(e.trust))}</b>${meter(e.trust)}</div><div><small>${tr() ? 'Mutluluk' : 'Happiness'}</small><b>${pc(Math.round(st.happy))}</b>${meter(st.happy, 'amber')}</div></div>
         <p class="ec-rival">${ic('person')}${tr() ? `Rakip aday: <b>${e.rival}</b>` : `Rival: <b>${e.rival}</b>`}</p></div>
       ${p ? `<div class="group"><h3>${tr() ? 'Vaadin' : 'Your promise'}</h3><div class="elx-prom ${p.done ? 'ok' : p.failed ? 'bad' : ''}"><span class="eo-ic">${ic(p.done ? 'check' : promDef(p.id).icon)}</span><div><b>${promText(p)}</b>
           <small>${p.done ? (tr() ? 'Tutuldu · güven +15' : 'Kept · trust +15') : p.failed ? (tr() ? 'Tutulmadı · güven −15' : 'Broken · trust −15') : (tr() ? `${Math.max(0, p.until - st.day + 1)} gün kaldı` : `${Math.max(0, p.until - st.day + 1)} days left`)}</small>
@@ -229,7 +230,7 @@
         : !p ? `<p class="voy-intro">${tr() ? `Seçimden ${CAMPAIGN} gün önce kampanya başlar ve bir vaat seçersin.` : `The campaign starts ${CAMPAIGN} days before the vote; then you pick a promise.`}</p>` : ''}
       ${e.mandate > st.day ? `<div class="status ok">${ic('up')}${tr() ? `Güçlü yetki: tüm gelir +%5 (${e.mandate - st.day} gün)` : `Strong mandate: all income +5% (${e.mandate - st.day} days)`}</div>` : ''}
       ${e.lock && st.day < e.lock.until ? `<div class="status warn">${ic('lock')}${tr() ? `Kilitli politikalar (${e.lock.until - st.day} gün): ` : `Locked policies (${e.lock.until - st.day} days): `}${e.lock.ids.map((id) => L((LH.POLICIES.find((q) => q.id === id) || {}).name)).join(', ')}</div>` : ''}
-      ${e.res ? `<div class="group"><h3>${tr() ? 'Son seçim' : 'Last election'}</h3><div class="line"><span class="k">${e.res.win ? (tr() ? 'Kazandın' : 'Won') : (tr() ? 'Kaybettin' : 'Lost')} · ${e.res.rival}</span><b>%${e.res.pct}</b></div>
+      ${e.res ? `<div class="group"><h3>${tr() ? 'Son seçim' : 'Last election'}</h3><div class="line"><span class="k">${e.res.win ? (tr() ? 'Kazandın' : 'Won') : (tr() ? 'Kaybettin' : 'Lost')} · ${e.res.rival}</span><b>${pc(e.res.pct)}</b></div>
         <div class="line"><span class="k">${tr() ? 'Kazanılan / kaybedilen' : 'Won / lost'}</span><b>${e.wins || 0} / ${e.losses || 0}</b></div></div>` : ''}
       <p class="fine">${tr() ? 'Oy oranı mutluluğun ve güvenin ortalamasıdır; tutulan vaat oy kazandırır, tutulmayan kaybettirir. %50 ve üstü kazanır.' : 'The vote is the average of happiness and trust; a kept promise wins votes, a broken one loses them. 50% or more wins.'}</p>`;
     body.querySelector('[data-x]').onclick = () => UI.closeSheet();
@@ -505,7 +506,7 @@
       const adReady = LH.ads && LH.ads.ready();
       const pigBtn = !inCity ? `<button class="btn sm" disabled>${tr() ? 'Şehirde' : 'In a city'}</button>`
         : pg.full ? (adReady ? `<button class="btn sm primary" data-pig>${ic('play')}${tr() ? 'Kır' : 'Break'}</button>` : `<button class="btn sm" disabled><span class="spin"></span></button>`)
-          : `<button class="btn sm" disabled>%${Math.floor((pg.v / pg.cap) * 100)}</button>`;
+          : `<button class="btn sm" disabled>${pc(Math.floor((pg.v / pg.cap) * 100))}</button>`;
       const spins = !inCity ? 0 : (!w.free ? 1 : 0); // one spin a day, never more: the golden wheel is an ad bonus, not a spin of its own
       const html = `<div class="cv-row">
         <div class="cv-card pigc ${pg && pg.full ? 'full' : ''}">${pigSvg(pg ? pg.v / pg.cap : 0)}<div class="cv-t"><small>${tr() ? 'Kumbara' : 'Piggy bank'}</small><b>${pg ? `${short(pg.v)} / ${short(pg.cap)}` : '—'}</b>

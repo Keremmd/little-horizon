@@ -142,7 +142,7 @@
       <h2 class="np-head">${ld.text}</h2>
       <p class="np-lede">${t(pick(['npLede1', 'npLede2', 'npLede3'], iss.n, 5), { c: esc(iss.city) })}</p>
       <div class="np-stats"><div><small>${t('npPop')}</small><b>${fmt(iss.pop)}</b>${delta(iss.dpop)}</div><div><small>${t('npEarned')}</small><b>${coin}${fmt(iss.earned)}</b></div>
-        <div><small>${t('npHappy')}</small><b>%${iss.hap}</b></div><div><small>${t('npBuilt')}</small><b>${iss.built}</b></div></div>
+        <div><small>${t('npHappy')}</small><b>${LH.lang === 'tr' ? `%${iss.hap}` : `${iss.hap}%`}</b></div><div><small>${t('npBuilt')}</small><b>${iss.built}</b></div></div>
       <div class="np-cols"><div class="np-col"><h4>${t('npBites')}</h4><ul>${bites.slice(0, 4).join('')}</ul></div>
         <div class="np-col side"><div class="np-box"><h4>${t('npWx')}</h4><p><span class="np-e">${W(iss.wx).e}</span>${L(W(iss.wx).name)}</p><small>${t('npTom', { w: `${W(iss.tw).e} ${L(W(iss.tw).name)}` })}</small></div>
           ${mk ? `<div class="np-box"><h4>${t('npMarket')}</h4><p><span class="np-sw" style="background:${mk.c}"></span>${L(mk.name)}</p><small>${t('npMk')}</small></div>` : ''}</div></div>

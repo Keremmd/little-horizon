@@ -1,40 +1,48 @@
 Little Horizon, sakin akşamlar için yapılmış sıcacık bir izometrik şehir kurma oyunu. Küçük bir toprak parçasıyla başla; yolları çiz, evleri, kafeleri ve parkları yerleştir, mezradan köye, kasabadan metropole büyü.
 
-Kovalanacak sayaçlar yok, reklam yok, hesap yok. Şehrin yalnızca senin cihazında yaşar ve oyun internetsiz de çalışır.
+Kovalanacak sayaçlar yok, hesap yok. Şehrin yalnızca senin cihazında yaşar ve oyun internetsiz de oynanır. Reklam yalnızca sen istersen çıkar: altın için kısa bir video izlemek tamamen isteğe bağlı.
 
 ŞEHRİNİ KUR
-• 112 yapı: evler, kafeler, okullar, kuleler, parklar, simgeler ve süslemeler
-• Mezra, Köy, Kasaba, Şehir ve Metropol: her aşamada yeni yapılar açılır
+• 200+ yapı: evler, kafeler, okullar, kuleler, parklar, simgeler ve süslemeler
+• Mezra, Köy, Kasaba, Şehir, Metropol ve ötesi: her aşamada yeni yapılar açılır
+• Binalar seviye atlar; rengini seç, hikâyesini keşfet
+• Düzenleme modu: yapıları kaldır, depoya koy, başka yere yerleştir
 • Arazi düzenle: tepe yükselt, göl kaz, ormanı aç
-• 17 kıyı yapısı: sahiller, iskeleler, deniz fenerleri, marinalar
+
+BELEDİYE BAŞKANI SENSİN
+• Her 10 günde bir seçim: anket, güven ve rakip aday
+• Kampanyada bir vaat ver; tutarsan oy kazanırsın
+• Belediye kararları: arabasız pazar, gece pazarı, ücretsiz otobüs ve daha fazlası
+• Okullar, sağlık, güvenlik, çöp toplama: şehrin ihtiyaçlarını karşıla
 
 YAŞAYAN BİR ŞEHİR
 • Gece ve gündüz: akşam pencereler yanar, sokak lambaları parlar
 • Dört mevsim: ilkbahar çiçekleri, yaz sahilleri, sonbahar yaprakları, kar ve tüten bacalar
-• Arabalar, otobüs hatları, tekneler, martılar ve ateş böcekleri
+• Otobüs ve tramvay hatları, tren, otogar, tekneler ve kruvaziyer limanı
 • Festivaller: balonlar, müzik ve gece havai fişekleri
 
 ÜRET VE TİCARET YAP
-• 4 üretim zinciri: buğdaydan una, üzümden şaraba, balıktan konserveye, keresteden mobilyaya
-• Her gün değişen pazar talebi ve ticaret limanı
-• 10 araştırma ile şehrini geliştir
+• Üretim zincirleri: buğdaydan una, üzümden şaraba, balıktan konserveye, keresteden mobilyaya
+• Her gün değişen pazar, ticaret limanı, banka ve borsa
+• 25 araştırma ile şehrini geliştir
+• İskeleden uzak adalara seferler: getirdikleri hediyelikler yalnızca orada bulunur
 
 KÜÇÜK SÜRPRİZLER
 • Haritada hazineler, kayıp kediler ve şişede mektuplar
-• Kayan yıldıza dokun, dilek tut
-• 9 komşuluk seti: uyumlu binaları yan yana kur, bonus kazan
-• Şehrin anıları: önemli anlar günüyle bir defterde birikir
+• Kayan yıldıza dokun, dilek tut; her gün bedava şans çarkı
+• 23 mahalle seti: uyumlu binaları yan yana kur, bonus kazan
+• Şehrin gazetesi ve anıları: önemli anlar günüyle bir defterde birikir
 
 HEDEFLER VE HİKÂYE
-• 18 bölümlük sıcak bir hikâye
-• 71 görev, 56 başarım, günlük ve haftalık görevler
-• 5 senaryo: ada, orman, kuraklık ve daha fazlası
+• Sıcak bir hikâye ve şehrin sakinleri
+• 129 görev, 99 başarım, günlük görevler ve haftalık meydan okuma
+• Senaryolar: ada, orman, kuraklık, fiyort, takımadalar, vaha ve daha fazlası
 
 WIDGET’LAR
 • Kartpostal: şehrinin gerçek görüntüsü ana ekranında
-• Bugün: günlük görevlerin, serin ve günün pazarı
+• Şehrim ve Bugün: nüfus, hedef, günlük görevlerin ve serin
 • Kilit ekranı widget’ları
 
-Tüm müzik ve sesler oyunun içinde üretilir. Türkçe ve İngilizce.
+Tüm müzik ve sesler oyunun içinde üretilir. Türkçe ve İngilizce; oyun telefonunun diliyle açılır, ayarlardan değiştirebilirsin.
 
 Little Horizon’u oynadığın için teşekkürler. Fikirlerini Hakkında ekranından bana yazabilirsin!

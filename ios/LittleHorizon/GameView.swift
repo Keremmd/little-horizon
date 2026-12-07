@@ -455,6 +455,11 @@ struct GameView: UIViewRepresentable {
         let info = Bundle.main.infoDictionary ?? [:]
         let version = "\(info["CFBundleShortVersionString"] as? String ?? "1.0") (\(info["CFBundleVersion"] as? String ?? "1"))"
         if let lit = jsLiteral(version) { boot += "window.__LH_VERSION__ = \(lit);" }
+        // The phone's language for this app (Settings › Little Horizon › Language wins, then the
+        // device language list). Turkish phones start the game in Turkish, every other one in English.
+        let pref = (Bundle.main.preferredLocalizations.first ?? Locale.preferredLanguages.first ?? "en").lowercased()
+        let devLang = pref.hasPrefix("tr") ? "tr" : "en"
+        boot += "window.__LH_DEVICE_LANG__ = '\(devLang)';"
         let saves = GameBridge.shared.loadSaves()
         if let lit = jsLiteral(saves) { boot += "window.__LH_SAVES__ = \(lit);" }
         if let main = saves["main"], let lit = jsLiteral(main) { boot += "window.__LH_SAVE__ = \(lit);" }

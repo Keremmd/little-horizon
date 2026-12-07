@@ -1,40 +1,48 @@
 Little Horizon is a cozy isometric city builder made for slow evenings. Start with a small plot of land, lay roads, place homes, cafés and parks, and grow from a hamlet into a metropolis.
 
-No timers to chase, no ads, no account. Your city lives only on your device, and the game works fully offline.
+No timers to chase, no account. Your city lives only on your device, and the game plays fully offline. Ads appear only if you ask: watching a short video for gold is entirely optional.
 
 BUILD YOUR TOWN
-• 112 buildings: homes, cafés, schools, towers, parks, landmarks and decorations
-• Hamlet, Village, Town, City and Metropolis: every stage unlocks new buildings
+• 200+ buildings: homes, cafés, schools, towers, parks, landmarks and decorations
+• Hamlet, Village, Town, City, Metropolis and beyond: every stage unlocks new buildings
+• Buildings level up; pick their colours and find their stories
+• Edit mode: pick buildings up, keep them in storage and place them somewhere else
 • Shape the land: raise hills, dig lakes, clear forests
-• 17 waterfront builds: beaches, piers, lighthouses and marinas
+
+BE THE MAYOR
+• An election every 10 days: polls, trust and a rival candidate
+• Make a promise during the campaign; keep it to win votes
+• City policies: car-free Sundays, a night market, free buses and more
+• Schools, health, safety and rubbish collection: look after what your town needs
 
 A CITY THAT LIVES
 • Day and night: windows glow and street lamps light up after sunset
 • Four seasons: spring blossoms, summer beaches, autumn leaves, snow and smoking chimneys
-• Cars, bus lines, boats, seagulls and fireflies
+• Bus and tram lines, trains, a coach station, boats and a cruise port
 • Festivals with balloons, music and fireworks at night
 
 PRODUCE AND TRADE
-• 4 production chains: wheat to flour, grapes to wine, fish to cans, timber to furniture
-• A market that changes every day, and a trade port
-• 10 discoveries to research
+• Production chains: wheat to flour, grapes to wine, fish to cans, timber to furniture
+• A market that changes every day, a trade port, a bank and a stock exchange
+• 25 discoveries to research
+• Voyages from the pier to far islands, bringing back souvenirs found nowhere else
 
 LITTLE SURPRISES
 • Hidden treasures, lost kittens and messages in bottles
-• Tap a shooting star and make a wish
-• 9 neighbourhood sets: build the right places together for a bonus
-• Your city’s memories, kept day by day in a journal
+• Tap a shooting star and make a wish; spin a free lucky wheel every day
+• 23 neighbourhood sets: build the right places together for a bonus
+• The town newspaper and your city’s memories, kept day by day in a journal
 
 GOALS AND STORY
-• A warm 18-chapter story
-• 71 missions, 56 achievements, daily and weekly tasks
-• 5 scenarios: an island, a forest, a drought and more
+• A warm story and the people of your town
+• 129 missions, 99 achievements, daily tasks and a weekly challenge
+• Scenarios: an island, a forest, a drought, a fjord, an archipelago, an oasis and more
 
 WIDGETS
 • Postcard: a real picture of your city on your Home Screen
-• Today: your daily tasks, streak and the market of the day
+• My City and Today: population, your goal, daily tasks and your streak
 • Lock Screen widgets
 
-All music and sounds are generated inside the game. Available in English and Turkish.
+All music and sounds are generated inside the game. Available in English and Turkish; the game opens in your phone’s language and you can switch in Settings.
 
 Thank you for playing Little Horizon. Tell me what you think from the About screen!

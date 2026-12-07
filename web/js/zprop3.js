@@ -75,7 +75,7 @@
     const grp = body.querySelector('.group');
     grp.insertAdjacentHTML('beforebegin', `<div class="land3"><div class="lmap"><img alt="" src="${c.toDataURL()}"></div>
       <div class="lbar">${seg.map(([v, , cc]) => `<i style="flex:${v.toFixed(1)};background:${cc}"></i>`).join('')}</div>
-      <div class="lkey">${seg.map(([v, nm, cc]) => `<span><i style="background:${cc}"></i>${nm} <b>%${Math.round(v)}</b></span>`).join('')}</div></div>`);
+      <div class="lkey">${seg.map(([v, nm, cc]) => `<span><i style="background:${cc}"></i>${nm} <b>${LH.lang === 'tr' ? `%${Math.round(v)}` : `${Math.round(v)}%`}</b></span>`).join('')}</div></div>`);
     grp.querySelectorAll('.line').forEach((ln, i) => { if (i > 0) ln.remove(); });
   });
 

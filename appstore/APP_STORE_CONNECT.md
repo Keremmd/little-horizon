@@ -17,8 +17,8 @@ Senin yapman gerekenler yalnızca hesap ve karar gerektiren adımlar; onları **
 | Web denetçisi yalnızca Debug derlemesinde açık | `GameView.swift` |
 | Oyun içinde Hakkında ekranı, değerlendirme isteği, destek ve gizlilik bağlantıları | `web/js/about.js` |
 | App Store metinleri (TR + EN) | `appstore/metadata/` |
-| 6.9" ekran görüntüleri (1320×2868), 9'ar adet (TR + EN) | `appstore/screenshots/tr`, `appstore/screenshots/en-US` |
-| Alternatif set: tam ekran oyun içi görüntüler, 10'ar adet (TR + EN) | `appstore/screenshots/ingame/tr`, `appstore/screenshots/ingame/en-US` |
+| 6.9" ekran görüntüleri (1320×2868), 10'ar adet (TR + EN): **yüklenecek set**, tam ekran oyun içi görüntüler | `appstore/screenshots/ingame/tr`, `appstore/screenshots/ingame/en-US` |
+| Eski çerçeveli set, 9'ar adet: GÜNCEL DEĞİL ("Reklam yok" yazıyor, yeni özellikler yok); yükleme | `appstore/screenshots/tr`, `appstore/screenshots/en-US` |
 | Gizlilik ve destek sayfaları | `docs/` (GitHub Pages) |
 | Ekip/paket kimliği ayarlama ve arşivleme betikleri | `ios/scripts/` |
 
@@ -167,7 +167,7 @@ Oyun takip izni (ATT) istemez; reklamlar IDFA olmadan gösterilir.
 
 | Alan | Kaynak |
 |---|---|
-| Ekran görüntüleri, **6.9" iPhone** | `appstore/screenshots/en-US/*.png` ve TR yerelleştirmesinde `appstore/screenshots/tr/*.png`. 1→9 sırasıyla sürükle. Apple küçük iPhone boyutlarını bunlardan otomatik üretir. |
+| Ekran görüntüleri, **6.9" iPhone** | `appstore/screenshots/ingame/en-US/*.png` ve TR yerelleştirmesinde `appstore/screenshots/ingame/tr/*.png`. 01→10 sırasıyla sürükle. Apple küçük iPhone boyutlarını bunlardan otomatik üretir. |
 | Tanıtım metni | `promotional_text.txt` |
 | Açıklama | `description.txt` |
 | Anahtar kelimeler | `keywords.txt` |

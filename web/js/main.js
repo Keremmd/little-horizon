@@ -162,8 +162,10 @@
 
   // ---------- boot -------------------------------------------------------------------
   function boot() {
-    const saved = G.peekSettings();
-    if (saved && saved.lang) LH.setLang(saved.lang);
+    // the game opens in the phone's language unless the player picked one in the game
+    // (meta.lang is written only by the language buttons)
+    const picked = G.meta().lang;
+    LH.setLang(picked || LH.deviceLang || 'en');
     R.init(cv);
     UI.init();
     // A living city behind the menu: the saved one if present, otherwise a fresh demo seed
