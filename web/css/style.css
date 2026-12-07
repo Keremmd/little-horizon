@@ -1582,9 +1582,17 @@ body.ttl .menu-title::before { content: ''; pointer-events: none; position: abso
 body.ttl .menu-title h1 .wordmark { width: min(340px, 86vw); filter: drop-shadow(0 2px 18px rgba(255,255,255,.95)); animation: ttlwipe 1.3s cubic-bezier(.6,0,.2,1) both var(--ttlt); }
 body.ttl .menu-title p { font-size: 16px; font-weight: 600; color: #3b4038; max-width: 300px; margin-top: 8px; }
 body.ttl-full .menu-title p { display: none; }
-.ttl-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 10px; }
-.ttl-chips span { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 14px; background: rgba(255,255,255,.62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 10.5px; font-weight: 700; color: #4a5a4d; box-shadow: 0 2px 8px rgba(30,40,50,.08); }
-.ttl-chips .ic { width: 11px; height: 11px; color: #4a6f53; }
+/* the title's three facts as postage stamps: perforated edge (a grid of holes, covered inside by the paper), a thin frame, a slight tilt */
+.ttl-chips { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
+.ttl-chips .st { position: relative; width: 72px; height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: radial-gradient(circle at 3px 3px, transparent 1.8px, #fbf6ea 2.2px) 0 0 / 6px 6px; filter: drop-shadow(0 2px 4px rgba(60,45,20,.2)); }
+.ttl-chips .st::before { content: ''; position: absolute; inset: 3px; background: #fbf6ea; }
+.ttl-chips .st::after { content: ''; position: absolute; inset: 6px; border: 1px solid rgba(74,111,83,.4); }
+.ttl-chips .st > * { position: relative; z-index: 1; }
+.ttl-chips .st:nth-child(1) { transform: rotate(-3deg); }
+.ttl-chips .st:nth-child(2) { transform: rotate(2deg) translateY(-2px); }
+.ttl-chips .st:nth-child(3) { transform: rotate(-1.5deg); }
+.ttl-chips .st b { font: italic 600 16px/1 var(--serif); color: #4a6f53; }
+.ttl-chips .st small { font: 700 8px/1 var(--sans); letter-spacing: .5px; text-transform: uppercase; color: #6b6556; }
 body.ttl .menu-actions { gap: 12px; animation: ttlup .9s cubic-bezier(.2,.8,.2,1) both calc(var(--ttlt) + .6s); }
 body.ttl #mNew.primary { position: relative; overflow: hidden; height: 66px; border-radius: 22px; font-size: 18px; background: linear-gradient(180deg, #5a8763, #3f6b4c); color: #fff; box-shadow: 0 10px 26px rgba(47,80,57,.38), inset 0 1px 0 rgba(255,255,255,.25); }
 .ttl-cta { display: inline-flex; align-items: center; gap: 10px; position: relative; z-index: 1; }

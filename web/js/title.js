@@ -15,9 +15,10 @@
   const scen = document.getElementById('mScen'); if (scen && row) { row.insertBefore(scen, row.firstChild); scen.classList.remove('big'); }
   const title = menu.querySelector('.menu-title');
   const n = LH.DEF_LIST.filter((d) => !d.tool && !d.road && d.cat !== 'roads').length;
-  const chips = () => `<span>${K.ic('check')}${tr() ? 'İnternetsiz oynanır' : 'Plays offline'}</span>
-    <span>${K.ic('cube')}${n}+ ${tr() ? 'yapı' : 'buildings'}</span>
-    <span>${K.ic('sun')}${tr() ? 'Mevsimler, gece-gündüz' : 'Seasons, day & night'}</span>`;
+  // three postage stamps under the title: a number and what it counts
+  const nScen = () => (LH.SCENARIOS || []).filter((x) => x.id !== 'main').length;
+  const stamp = (big, small) => `<span class="st"><b>${big}</b><small>${small}</small></span>`;
+  const chips = () => stamp(`${n}+`, tr() ? 'yapı' : 'buildings') + stamp('4', tr() ? 'mevsim' : 'seasons') + stamp(nScen(), tr() ? 'senaryo' : 'scenarios');
   title.insertAdjacentHTML('beforeend', `<div class="ttl-chips">${chips()}</div>`);
   const nb = document.getElementById('mNew');
   // with no city yet New game is the call to action; with a save Continue leads and New game keeps its plain label
