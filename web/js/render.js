@@ -4435,6 +4435,7 @@
 
     // screen-space effects
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sky();
     drawCloudShadows(dt);
     if (env.rain) drawRain(dt, (WX && WX.rain) || 1);
     else if (WX && WX.snow) drawSnow(dt, WX.snow);
@@ -4646,6 +4647,11 @@
       const c = shadows[i];
       c.a += (on ? 1 : -1) * dt * 0.25; c.a = Math.min(1, c.a);
       c.x += 14 * dt; c.y -= 4 * dt;
+      if (SKY) { // shadows lie on the ground: they move with the map too
+        c.x += (SKY.a - 1) * (c.x - W / 2) + SKY.dx; c.y += (SKY.a - 1) * (c.y - H / 2) + SKY.dy;
+        if (c.x + c.r < 0) c.x += W + 2 * c.r;
+        if (c.y + c.r < 0) c.y += H + 2 * c.r; else if (c.y - c.r > H) c.y -= H + 2 * c.r;
+      }
       if (c.a <= 0 || c.x - c.r > W) { shadows.splice(i, 1); continue; }
       const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r);
       g.addColorStop(0, `rgba(40,55,70,${0.13 * c.a})`); g.addColorStop(1, 'rgba(40,55,70,0)');
@@ -5209,6 +5215,27 @@
   R.bubbleAt = function (sx, sy) { for (const b of R.bubbles) if (Math.hypot(b.x - sx, b.y - sy) < 22) return b.uid; return null; };
   // screen-space weather
   const flakes = [];
+  // Petals, leaves and snow hang in the air over the town: when the camera pans or zooms they
+  // move with the map (as anything in the world does) instead of staying glued to the glass and
+  // seeming to follow the player. sky() turns the camera change since the last frame into a
+  // screen move: p' = a * (p - centre) + centre + d. Off one edge, a flake comes in at the other.
+  const skyCam = { x: null, y: 0, z: 1 };
+  let SKY = null;
+  function sky() {
+    SKY = null;
+    if (skyCam.x != null && (skyCam.x !== cam.x || skyCam.y !== cam.y || skyCam.z !== cam.z)) {
+      const a = cam.z / skyCam.z, dx = (skyCam.x - cam.x) * cam.z, dy = (skyCam.y - cam.y) * cam.z;
+      if (Math.abs(dx) < W * 2 && Math.abs(dy) < H * 2 && a > 0.5 && a < 2) SKY = { a, dx, dy }; // a jump across the map: leave them be
+    }
+    skyCam.x = cam.x; skyCam.y = cam.y; skyCam.z = cam.z;
+  }
+  function skyMove(f, par) {
+    if (!SKY) return;
+    const k = par == null ? 1 : par;
+    f.x += ((SKY.a - 1) * (f.x - W / 2) + SKY.dx) * k; f.y += ((SKY.a - 1) * (f.y - H / 2) + SKY.dy) * k;
+    if (f.x < -10) f.x += W + 20; else if (f.x > W + 10) f.x -= W + 20;
+    if (f.y < -10) f.y += H + 20; else if (f.y > H + 10) f.y -= H + 20;
+  }
   // spring petals and autumn leaves drifting across the screen on calm days
   const drift = [];
   function drawDrift(dt, season) {
@@ -5216,6 +5243,7 @@
     while (drift.length < n) drift.push({ x: Math.random() * W, y: Math.random() * H, s: 14 + Math.random() * 16, r: 1.6 + Math.random() * 1.6, ph: Math.random() * 6, c: Math.random() });
     const cols = season === 0 ? ['#f6c9d4', '#fbe3e8', '#f2b4c4'] : ['#d98a3a', '#c9662f', '#e0ac4a', '#a65b2e'];
     for (const f of drift) {
+      skyMove(f);
       f.y += f.s * dt; f.x += (Math.sin(T * 0.9 + f.ph) * 14 + 8) * dt;
       if (f.y > H + 6 || f.x > W + 6) { f.y = -6; f.x = Math.random() * W - 20; }
       leaf4(f, season, cols[Math.floor(f.c * cols.length)]);
@@ -5244,6 +5272,7 @@
     if (flakes.length > n) flakes.length = n;
     for (const f of flakes) {
       if (f.z == null) f.z = Math.random();
+      skyMove(f, 0.55 + f.z * 0.45); // far flakes move a little less: depth
       f.y += f.s * dt * (wind ? 2 : 1); f.x += (Math.sin(T * (0.6 + f.z) + f.ph) * (6 + f.z * 12) + wind * (0.6 + f.z * 0.6)) * dt;
       if (f.y > H || f.x > W + 6) { f.y = wind ? Math.random() * H : -6; f.x = wind ? -6 : Math.random() * W; }
       const a = 0.45 + f.z * 0.5;
