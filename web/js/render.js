@@ -4536,10 +4536,19 @@
     GHOSTING = true;
     // the building floats above its spot and bobs, its shadow where it will land
     const hv = 12 + Math.sin(T * 3) * 3, [cx, cy] = P(G.x + s / 2, G.y + s / 2, 0);
-    ctx.fillStyle = `rgba(30,50,30,${(0.22 - hv * 0.008).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(cx, cy, s * RX * 0.62, s * RY * 0.62, 0, 0, 7); ctx.fill();
-    ctx.save(); ctx.translate(0, -hv); drawBuilding({ id: G.def.id, x: G.x, y: G.y, lv: G.lv || 0, uid: 7 }, 0.86); ctx.restore();
+    // motion trial 2: the dashed spot snaps to the tile, the floating building glides after it
+    let gdx = 0, gdy = 0;
+    if (LH.motion2 && !(LH.reduceMotion && LH.reduceMotion())) {
+      const now = performance.now(), g = R._glide || (R._glide = { u: G.x, v: G.y, t: now, def: null });
+      if (g.def !== G.def || Math.abs(g.u - G.x) + Math.abs(g.v - G.y) > 6) { g.u = G.x; g.v = G.y; g.def = G.def; }
+      const k = 1 - Math.exp(-Math.min(0.1, (now - g.t) / 1000) * 20); g.t = now;
+      g.u += (G.x - g.u) * k; g.v += (G.y - g.v) * k;
+      const [ax, ay] = P(g.u, g.v, 0), [bx, by] = P(G.x, G.y, 0); gdx = ax - bx; gdy = ay - by;
+    }
+    ctx.fillStyle = `rgba(30,50,30,${(0.22 - hv * 0.008).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(cx + gdx, cy + gdy, s * RX * 0.62, s * RY * 0.62, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(gdx, gdy - hv); drawBuilding({ id: G.def.id, x: G.x, y: G.y, lv: G.lv || 0, uid: 7 }, 0.86); ctx.restore();
     ctx.strokeStyle = ok ? 'rgba(255,255,255,0.8)' : 'rgba(255,220,215,0.8)'; ctx.lineWidth = 1.4 / cam.z;
-    for (const [a, b] of [[0, 0], [s, 0], [0, s], [s, s]]) { const [x1, y1] = P(G.x + a, G.y + b, 0); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1, y1 - hv); ctx.stroke(); }
+    for (const [a, b] of [[0, 0], [s, 0], [0, s], [s, s]]) { const [x1, y1] = P(G.x + a, G.y + b, 0); ctx.beginPath(); ctx.moveTo(x1 + gdx, y1 + gdy); ctx.lineTo(x1 + gdx, y1 + gdy - hv); ctx.stroke(); }
     GHOSTING = false;
   }
 

@@ -1,0 +1,11 @@
+/* Motion trial, round 2 (zmotion2.js) */
+.m-coin { position: fixed; left: 0; top: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; z-index: 80; pointer-events: none; }
+/* a segmented control: the selected pill slides under the labels */
+.m-seg { position: relative; }
+.m-seg > button { position: relative; z-index: 1; }
+.m-seg > button.on { background: transparent !important; box-shadow: none !important; }
+.m-pill { position: absolute; left: 0; z-index: 0; pointer-events: none; }
+/* switches: the knob springs across */
+.toggle::after { transition: transform .36s var(--m-spring); }
+.toggle.m-from-off::after { transform: none !important; transition: none !important; }
+.toggle.m-from-on::after { transform: translateX(20px) !important; transition: none !important; }

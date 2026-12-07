@@ -52,13 +52,19 @@
   };
   ['pointerup', 'pointercancel'].forEach((ev) => document.addEventListener(ev, release, true));
 
+  // Safari does not always repaint an element with a mask-image (the faded right edge of the
+  // category chips) after its opacity animates, and leaves it half see-through. Such a row is
+  // not faded itself: its children come in instead, with the same timing.
+  const masked = (el) => { const cs = getComputedStyle(el); const m = cs.maskImage || cs.webkitMaskImage; return !!m && m !== 'none'; };
+  LH.motionIn = (el, frames, opt) => (masked(el) ? [...el.children] : [el]).forEach((t) => t.animate(frames, opt));
+
   // ---------- sheet contents: the panel leads, the contents follow ---------------------------
   let lastSig = '';
   UI.sheetHooks.push((kind, arg, first) => {
     const body = $('#sheetBody');
     if (first) {
       const kids = [...body.children].filter((c) => c.offsetHeight > 0).slice(0, 7);
-      kids.forEach((el, i) => el.animate(
+      kids.forEach((el, i) => LH.motionIn(el,
         RM() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
         { duration: RM() ? 160 : 260, delay: RM() ? 0 : 60 + i * 45, easing: IN, fill: 'backwards' }));
     }
