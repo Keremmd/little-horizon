@@ -106,7 +106,7 @@
     if (!city) { btn = `<button class="btn big" disabled>${k.ic('play')}${tr() ? 'Reklam izle' : 'Watch an ad'}</button>`; note = tr() ? 'Bir şehir açınca izleyebilirsin.' : 'Open a city to watch.'; }
     else if (st === 'ready') btn = `<button class="btn primary big" data-ad>${k.ic('play')}${tr() ? `Reklam izle · ${n + 1}/${NEED}` : `Watch ad · ${n + 1}/${NEED}`}</button>`;
     else if (st === 'showing' || st === 'loading' || st === 'idle') btn = `<button class="btn primary big" disabled><span class="spin"></span>${tr() ? 'Reklam hazırlanıyor' : 'Getting an ad ready'}</button>`;
-    else { btn = `<button class="btn big" data-ad-retry>${tr() ? 'Tekrar dene' : 'Try again'}</button>`; note = tr() ? 'Şu an reklam yok. İnternete bağlı olduğundan emin ol.' : 'No ad right now. Check that you are online.'; }
+    else { btn = `<button class="btn big" data-ad-retry>${tr() ? 'Tekrar dene' : 'Try again'}</button>`; note = navigator.onLine === false ? (tr() ? 'İnternet yok. Bağlanınca reklam izleyebilirsin.' : 'You are offline. Connect to watch an ad.') : (tr() ? 'Şu an gösterilecek reklam yok, biraz sonra tekrar dene.' : 'No ad to show right now. Try again in a little while.'); }
     const html = `<div class="adcard">
       <div class="ad-top"><span class="ad-ic">${k.ic('play')}</span>
         <div><small>${tr() ? 'Ücretsiz altın' : 'Free gold'}</small><h3>${tr() ? `${NEED} reklam izle` : `Watch ${NEED} ads`}</h3></div>

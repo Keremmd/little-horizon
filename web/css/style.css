@@ -1378,6 +1378,7 @@ html[lang=en] #res small.n34::after { content: "/min"; }
 .st42 .shop-off2 p b { font-size: 13.5px; color: var(--ink); } .st42 .shop-off2 p small { font-size: 12px; font-weight: 600; color: var(--muted); }
 .st42 .shop-off2 .so-ic { background: #e6e2d8; color: #7a766b; }
 .st42 .shop-off2 .btn { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(43,45,42,.12); }
+.poff5 { font-size: 12px; font-weight: 700; opacity: .8; }
 .shim5 { display: block; width: 64px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, rgba(255,255,255,.25) 0%, rgba(255,255,255,.6) 40%, rgba(255,255,255,.25) 80%); background-size: 200% 100%; animation: shim5 1.4s linear infinite; }
 @keyframes shim5 { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .st42 .pack .pprice, .st42 [data-buy] { opacity: 1 !important; }
@@ -2131,3 +2132,27 @@ body.night10 #qb14 .qs em, body.night10 #qb14 .qtray p { color: #dfe2ea; }
 .pr17 s { color: var(--muted); font-weight: 600; }
 .sum17 { color: var(--ink); } .sum17.poor { color: var(--red); }
 .sum17 .coin { width: 12px; height: 12px; vertical-align: -1px; }
+
+/* ---- round 18: pre-launch review ------------------------------------------------------------- */
+/* 10: nothing readable under 11px (Apple's floor); count badges stay small */
+#zLvl { font-size: 11px; }
+#goalCard.g35 .gtext small { font-size: 11px; letter-spacing: .2px; }
+.alb, .set-parts span, #res small.n34, .card .new, .card .sz5, .card .cost .infl, .mrow .mid .keyb, #lg17 .ends { font-size: 11px; }
+.land10 .tx em, #qb14 .qs em { font-size: 11px; }
+/* 8: iPhone SE / mini (375pt): the goal fits on two lines, words break instead of being cut, the search shows its icon and a short hint */
+@media (max-width: 380px) {
+  #goalCard { gap: 6px; padding: 0 8px 0 5px; }
+  #goalCard .gring, #goalCard .gring .ring { width: 30px; height: 30px; }
+  #goalCard.g35 .gline, #goalCard .gline { font-size: 12px; overflow-wrap: anywhere; hyphens: auto; }
+  #goalCard.g35 .gtext small { font-size: 10px; letter-spacing: .2px; }
+  .bsearch { padding: 0 6px 0 10px; gap: 6px; }
+  .bsearch input { font-size: 15px; }
+}
+/* 11: the rubbish line in Economy › Infrastructure: what is made and collected on top, the warning and the fix below */
+.inf7 .line.tr18 { flex-wrap: wrap; row-gap: 6px; align-items: center; }
+.inf7 .line.tr18 > .k { flex: 1 0 100%; }
+.inf7 .line.tr18 > b { flex: 1; min-width: 0; text-align: left; font-size: 13px; }
+.inf7 .line.tr18 > .fx17 { margin-left: 8px; flex: none; }
+/* 12: the "Pull up" hint sits on a soft fade of the sheet colour, so it no longer cuts through text; gone after the first pull-up */
+.more10::before { content: ""; position: absolute; z-index: -1; left: calc(50% - 50vw); width: 100vw; bottom: calc(-10px - var(--sb)); height: calc(var(--sb) + 64px); background: linear-gradient(rgba(248,246,240,0), var(--paper) 55%); pointer-events: none; }
+.more10.seen18 { display: none !important; }

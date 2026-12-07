@@ -59,7 +59,7 @@ There are no timers to chase, and the game never needs the internet. Ads appear 
 **Grow**
 - 7 stages, from Hamlet to Horizon City.
 - 104 missions, 78 achievements, 25 research projects and an endless city level.
-- Production chains (wheat → flour, grapes → wine, fish → cans, wood → furniture, stone from a quarry on rock → marble, milk → cheese, and honey that sells as it comes), a daily market and a trade port.
+- Production chains (wheat → flour, grapes → grape juice, fish → cans, wood → furniture, stone from a quarry on rock → marble, milk → cheese, and honey that sells as it comes), a daily market and a trade port.
 - A bank that pays interest on the treasury and a stock exchange whose income rises and falls each day.
 - Tourism, citizen requests and calm events such as a lost cat or a small fire.
 - Traffic: in a big town with too few roads, cars queue and people get unhappy. Bus lines, the metro, linked train stations, roundabouts and traffic lights ease it. A Traffic view colours every road by how busy it is.

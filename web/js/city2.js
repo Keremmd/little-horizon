@@ -120,7 +120,7 @@
     { id: 'tourism', e: '📸', stage: 2, cost: 80, fx: { tour: 1.25 }, name: N('Visit Campaign', 'Tanıtım Kampanyası'), desc: N('Tourists +25%.', 'Turistler +%25.') },
     { id: 'family', e: '👶', stage: 1, cost: 40, fx: { growth: 1.3, happy: 1 }, name: N('Family Support', 'Aile Desteği'), desc: N('Homes fill 30% faster, +1 happiness.', 'Evler %30 daha hızlı dolar, +1 mutluluk.') },
     { id: 'lights', e: '💡', stage: 3, cost: 70, fx: { happy: 2, tour: 1.1 }, name: N('Festive Lights', 'Şehir Işıklandırması'), desc: N('+2 happiness, tourists +10%.', '+2 mutluluk, turistler +%10.') },
-    { id: 'tax', e: '🏦', stage: 3, cost: 0, fx: { all: 1.08, happy: -4 }, name: N('Business Tax', 'İşletme Vergisi'), desc: N('All income +8%, −4 happiness. Free.', 'Tüm gelir +%8, −4 mutluluk. Ücretsiz.') },
+    { id: 'tax', e: '🏦', stage: 3, cost: 0, fx: { all: 1.08, happy: -4 }, name: N('Business Tax', 'İşletme Vergisi'), desc: N('All income +8%, −4 happiness.', 'Tüm gelir +%8, −4 mutluluk.') },
   ]);
   const polCost = (p) => Math.round((p.cost * G.evScale()) / 5) * 5;
   life.polCost = polCost;

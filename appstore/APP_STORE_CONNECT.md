@@ -89,13 +89,13 @@ https://appstoreconnect.apple.com → **Uygulamalar** → **+** → **Yeni Uygul
 | Küfür, kaba mizah | Yok |
 | Korku | Yok |
 | Tıbbi bilgi | Yok (hastane yalnızca bir bina) |
-| **Alkol, tütün, uyuşturucu atıfları** | **Seyrek/Hafif.** Oyunda bağ, şaraphane, "Şarap" malı ve sahil barı var. Dürüst cevap budur. |
+| Alkol, tütün, uyuşturucu atıfları | **Yok.** 2026-12-07’de alkol geçen adlar değiştirildi: Şarap → Üzüm Suyu, Şarap İmalathanesi → Üzüm Suyu Fabrikası, Plaj Barı → Plaj Büfesi. Bağ (üzüm bağı) kalıyor, alkol değil. |
 | Kumar, simüle kumar, ganimet kutusu | Yok. Sürpriz hediyeler para ile alınmaz. Günlük şans çarkı var, ama günde bir ücretsiz çevrilir (bir kez daha reklamla), gerçek parayla çevrilmez ve ödülleri yalnızca oyun içi. Daha temkinli olmak istersen "Seyrek/Hafif" seç. |
 | Sınırsız web erişimi | Hayır. Hakkında ekranındaki bağlantılar Safari'de açılır. |
 | Kullanıcı içeriği, sohbet | Yok |
 | Reklam | Var: Mağaza'da isteğe bağlı ödüllü video (Google AdMob) |
 
-> **Karar senin:** Alkol atfı yüzünden yaş sınırı 4+'tan yukarı çıkabilir. 4+ istersen şarabı "üzüm suyu", şaraphaneyi "meyve suyu atölyesi", sahil barını "sahil büfesi" yapabilirim. Söylemen yeterli.
+> Alkol adları kaldırıldığı için bu anketle oyun **4+** çıkmalı.
 
 ## 6. Fiyat ve Bulunabilirlik
 

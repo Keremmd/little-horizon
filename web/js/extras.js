@@ -31,14 +31,14 @@
   def('sawmill').goods = { k: 'wood', n: 5 };
   LH.GOODS = {
     wheat: { name: N('Wheat', 'Buğday'), c: '#e3cf7f' }, flour: { name: N('Flour', 'Un'), c: '#efe7d6' },
-    grape: { name: N('Grapes', 'Üzüm'), c: '#8d5a8a' }, wine: { name: N('Wine', 'Şarap'), c: '#7d2f45' },
+    grape: { name: N('Grapes', 'Üzüm'), c: '#8d5a8a' }, wine: { name: N('Grape Juice', 'Üzüm Suyu'), c: '#7d2f45' },
     fish: { name: N('Fish', 'Balık'), c: '#7ea6c9' }, cans: { name: N('Canned fish', 'Konserve'), c: '#c9cfd2' },
     wood: { name: N('Timber', 'Kereste'), c: '#b38b62' }, furniture: { name: N('Furniture', 'Mobilya'), c: '#8a5a48' },
   };
   B('flourmill', 'industry', { stage: 1, cost: 700, proc: { in: 'wheat', out: 'flour', cap: 10, price: 10 }, name: N('Flour Mill', 'Un Fabrikası'),
     desc: N('Turns wheat from farms into flour.', 'Çiftliklerin buğdayını una çevirir.'), lv: [{ jobs: 5, pw: 2, pol: { r: 1, v: 1 } }, { jobs: 7, pw: 3, up: 900, cap: 16 }] });
-  B('winery', 'industry', { stage: 2, cost: 1400, proc: { in: 'grape', out: 'wine', cap: 12, price: 16 }, name: N('Winery', 'Şarap İmalathanesi'),
-    desc: N('Barrels of the local vintage.', 'Yerel bağın fıçıları.'), lv: [{ jobs: 6, pw: 2, wa: 2 }, { jobs: 8, pw: 3, wa: 2, up: 1800, cap: 18 }] });
+  B('winery', 'industry', { stage: 2, cost: 1400, proc: { in: 'grape', out: 'wine', cap: 12, price: 16 }, name: N('Juice Press', 'Üzüm Suyu Fabrikası'),
+    desc: N('Fresh grape juice from the local vines.', 'Yerel bağların taze üzüm suyu.'), lv: [{ jobs: 6, pw: 2, wa: 2 }, { jobs: 8, pw: 3, wa: 2, up: 1800, cap: 18 }] });
   B('cannery', 'industry', { stage: 2, cost: 1300, proc: { in: 'fish', out: 'cans', cap: 15, price: 12 }, name: N('Cannery', 'Konserve Fabrikası'),
     desc: N('Fresh fish, sealed and shipped.', 'Taze balık, kutulanıp gönderilir.'), lv: [{ jobs: 8, pw: 3, wa: 2, pol: { r: 2, v: 2 } }, { jobs: 10, pw: 4, wa: 2, up: 1700, cap: 22, pol: { r: 2, v: 2 } }] });
   B('furniture', 'industry', { stage: 2, cost: 1500, proc: { in: 'wood', out: 'furniture', cap: 15, price: 14 }, name: N('Furniture Workshop', 'Mobilya Atölyesi'),
@@ -122,7 +122,7 @@
     { who: 'riza', stage: 1, text: N('Ahoy! Captain Rıza here. The fishermen want proper piers.', 'Selam! Ben Kaptan Rıza. Balıkçılar düzgün bir iskele istiyor.'), g: { t: 'count', id: 'pier', n: 3 }, title: N('Build 3 pier tiles', '3 kare iskele yap'), reward: { gold: 400 } },
     { who: 'ayten', stage: 1, text: N('Our wheat sells for pennies. A flour mill would change everything.', 'Buğdayımız yok pahasına gidiyor. Bir un fabrikası her şeyi değiştirir.'), g: { t: 'count', id: 'flourmill', n: 1 }, title: N('Build a flour mill', 'Un fabrikası kur'), reward: { gold: 600 } },
     { who: 'riza', stage: 2, text: N('With a trade port, our goods can sail far away — at full price!', 'Bir ticaret limanı olursa mallarımız uzaklara gider, hem de tam fiyata!'), g: { t: 'count', id: 'tradeport', n: 1 }, title: N('Build a trade port', 'Ticaret limanı kur'), reward: { gold: 2000 } },
-    { who: 'ayten', stage: 2, text: N('The vines are heavy with grapes. Let us make wine!', 'Asmalar üzümle dolu. Hadi şarap yapalım!'), g: { t: 'count', id: 'winery', n: 1 }, title: N('Build a winery', 'Şarap imalathanesi kur'), reward: { gold: 1200 } },
+    { who: 'ayten', stage: 2, text: N('The vines are heavy with grapes. Let us press some juice!', 'Asmalar üzümle dolu. Hadi üzüm suyu yapalım!'), g: { t: 'count', id: 'winery', n: 1 }, title: N('Build a juice press', 'Üzüm suyu fabrikası kur'), reward: { gold: 1200 } },
     { who: 'defne', stage: 2, text: N('A proud town deserves walls and towers. Build the castle!', 'Gururlu bir kasaba surları ve kuleleri hak eder. Kaleyi inşa et!'), g: { t: 'count', id: 'castle', n: 1 }, title: N('Build the Castle', 'Kaleyi inşa et'), reward: { gold: 3500 } },
     { who: 'can', stage: 2, text: N('Professor Can, at your service. Give me a library and I will give you the future.', 'Profesör Can, emrinizdeyim. Bana bir kütüphane verin, ben size geleceği vereyim.'), g: { t: 'count', id: 'library', n: 1 }, title: N('Build a library', 'Bir kütüphane kur'), reward: { gold: 900 } },
     { who: 'can', stage: 2, text: N('Now choose what to research. Every discovery helps the whole town.', 'Şimdi ne araştıracağını seç. Her buluş bütün kasabaya yarar.'), g: { t: 'research', n: 1 }, title: N('Finish a research', 'Bir araştırma tamamla'), reward: { gold: 1200 } },

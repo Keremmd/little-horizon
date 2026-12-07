@@ -190,7 +190,7 @@
   // WATERFRONT (beach and sea)
   const WF = (o) => Object.assign(o, { tab: 'water' });
   B('beach', 'decor', WF({ cost: 80, quick: true, onSand: true, name: N('Beach', 'Plaj'), desc: N('Umbrellas and loungers. Sand only.', 'Şemsiyeler ve şezlonglar. Sadece kumda.'), lv: [{ hap: { r: 3, v: 4 } }] }));
-  B('beachbar', 'shops', WF({ stage: 1, cost: 350, onSand: true, noRoad: true, name: N('Beach Bar', 'Plaj Barı'), desc: N('Cold drinks with sand between your toes.', 'Ayak parmaklarında kum, elde soğuk içecek.'),
+  B('beachbar', 'shops', WF({ stage: 1, cost: 350, onSand: true, noRoad: true, name: N('Beach Kiosk', 'Plaj Büfesi'), desc: N('Ice-cold lemonade with sand between your toes.', 'Ayak parmaklarında kum, elde buz gibi limonata.'),
     lv: [{ jobs: 3, inc: 70, wa: 1, hap: { r: 3, v: 3 } }, { jobs: 4, inc: 110, wa: 1, up: 550, hap: { r: 3, v: 4 } }] }));
   B('lifeguard', 'decor', WF({ stage: 1, cost: 220, onSand: true, name: N('Lifeguard Tower', 'Cankurtaran Kulesi'), desc: N('Safe swimming for everyone.', 'Herkes için güvenli yüzme.'), lv: [{ hap: { r: 4, v: 4 } }] }));
   B('volley', 'decor', WF({ stage: 1, cost: 260, onSand: true, name: N('Beach Volleyball', 'Plaj Voleybolu'), desc: N('Sunset matches on the sand.', 'Gün batımında kumda maçlar.'), lv: [{ hap: { r: 3, v: 5 } }] }));
@@ -231,8 +231,9 @@
   const M = [];
   function MS(stage, id, req, g, title, reward) { M.push(Object.assign({ stage, req: !!req, title }, g, { of: g.id, id, reward })); }
   // Stage 0 — Hamlet
-  MS(0, 'm0a', 1, { t: 'roads', n: 24 }, N('Grow the road network to 24 tiles', 'Yol ağını 24 kareye çıkar'), { gold: 120 });
+  // homes first: the story card and the Build hint ask for houses in the first minute, so the goal card does too
   MS(0, 'm0b', 1, { t: 'count', id: 'house', n: 5 }, N('Build your first five houses', 'İlk beş evini inşa et'), { gold: 250 });
+  MS(0, 'm0a', 1, { t: 'roads', n: 24 }, N('Grow the road network to 24 tiles', 'Yol ağını 24 kareye çıkar'), { gold: 120 });
   MS(0, 'm0c', 1, { t: 'count', id: 'cafe', n: 1 }, N('Open a café', 'Bir kafe aç'), { gold: 150 });
   MS(0, 'm0d', 0, { t: 'nature', n: 5 }, N('Plant 5 trees or gardens', '5 ağaç veya bahçe dik'), { gold: 100, unlock: 'cherry' });
   MS(0, 'm0e', 0, { t: 'count', id: 'farm', n: 1 }, N('Start a farm', 'Bir çiftlik kur'), { gold: 120 });

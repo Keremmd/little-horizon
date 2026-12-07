@@ -20,7 +20,7 @@
     { id: 'campus', e: '🎓', r: 6, g: [['school', 'kindergarten'], ['library'], ['park', 'bigpark', 'garden', 'fountain']], bonus: { rp: 2, hap: 2 },
       name: N('Campus', 'Kampüs'), desc: N('+2 research points/min, homes nearby +2 happiness.', '+2 AP/dk, yakındaki evler +2 mutluluk.') },
     { id: 'wine', e: '🍇', r: 6, g: [['vineyard'], ['winery'], ['cafe', 'restaurant']], bonus: { inc: 0.2, tour: 5 },
-      name: N('Wine Estate', 'Bağ Evi'), desc: N('Vineyard, winery and café +20%, attraction +5.', 'Bağ, şaraphane ve kafe +%20, çekicilik +5.') },
+      name: N('Vineyard Estate', 'Bağ Evi'), desc: N('Vineyard, juice press and café +20%, attraction +5.', 'Bağ, üzüm suyu fabrikası ve kafe +%20, çekicilik +5.') },
     { id: 'culture', e: '🎭', r: 5, g: [['museum', 'cinema', 'opera'], ['fountain', 'statue', 'goldstatue', 'clocktower'], ['plaza']], bonus: { hap: 4, tour: 15 },
       name: N('Culture Square', 'Kültür Meydanı'), desc: N('Homes nearby +4 happiness, attraction +15.', 'Yakındaki evler +4 mutluluk, çekicilik +15.') },
     { id: 'winter', e: '❄️', r: 7, g: [['chalet'], ['skilift', 'icerink'], ['hotspring', 'pension']], bonus: { inc: 0.25, tour: 10 },

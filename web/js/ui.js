@@ -339,7 +339,18 @@
     nqObs.observe(box, { childList: true });
     const hud = box.parentNode;
     let was = false, tm = 0;
-    const place = () => { const sh = $('#sheet'); if (sh) box.style.setProperty('--nqTop', Math.round(sh.getBoundingClientRect().top) + 'px'); };
+    // just above the sheet; when a tall sheet leaves no room there (the toast would cover the goal card and the clock),
+    // at the bottom of the screen instead, over the end of the sheet and clear of its title and close button
+    const place = () => {
+      const sh = $('#sheet'); if (!sh) return;
+      let top = sh.getBoundingClientRect().top;
+      const r2 = $('#row2'), rb = r2 && r2.getBoundingClientRect();
+      if (rb && rb.height && rb.bottom > 0 && top - box.offsetHeight - 8 < rb.bottom + 4) {
+        const sb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0;
+        top = innerHeight - sb - 6;
+      }
+      box.style.setProperty('--nqTop', Math.round(top) + 'px');
+    };
     const sync = () => {
       const on = nqSheet(); if (on === was) return; was = on;
       if (on) {
@@ -667,7 +678,7 @@
     UI.bq = '';
     body.innerHTML = `
       <div class="sh-head"><h2>${t('build')}</h2><span class="money">${coin}<span data-live="gold">${fmt(s.gold)}</span></span><button class="xbtn" data-x>${ic('close')}</button></div>
-      <div class="brow12"><label class="bsearch">${ic('search')}<input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${t('searchBuild')}" aria-label="${t('searchBuild')}"><button class="bclear" data-clear hidden aria-label="${t('close')}">${ic('close')}</button></label>
+      <div class="brow12"><label class="bsearch">${ic('search')}<input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${innerWidth < 381 ? (LH.lang === 'tr' ? 'Ara' : 'Search') : t('searchBuild')}" aria-label="${t('searchBuild')}"><button class="bclear" data-clear hidden aria-label="${t('close')}">${ic('close')}</button></label>
       <button class="edit10" data-edit>${ic('move')}<span>${LH.lang === 'tr' ? 'Düzenle' : 'Edit'}</span>${G().inv().length ? `<em>${G().inv().length}</em>` : ''}</button>${UI.planBtn ? UI.planBtn() : ''}</div>
       ${UI.planBanner ? UI.planBanner() : ''}
       <div class="chips"><button data-cat="fav" class="fav ${UI.cat === 'fav' ? 'on' : ''}">${ic('star')}${t('favRecent')}</button>${LH.CATS.map((c) => `<button data-cat="${c.id}" class="${UI.cat === c.id ? 'on' : ''}"><span class="d" style="background:${c.dot}"></span>${L(c.name)}</button>`).join('')}
@@ -1791,7 +1802,7 @@
         <span class="ab-ver">${t('version', { v: appVersion() })}</span>
       </div>
       <div class="group"><h3>${t('aboutGame')}</h3><p class="ab-text">${L(A.game || { en: '', tr: '' })}</p>
-        <div class="ab-pills">${pill('🚫', 'pNoAds')}${pill('🔒', 'pNoData')}${pill('✈️', 'pOffline')}${pill('🎵', 'pMusic')}</div></div>
+        <div class="ab-pills">${pill('🎬', 'pNoAds')}${pill('👤', 'pNoData')}${pill('✈️', 'pOffline')}${pill('🎵', 'pMusic')}</div></div>
       <div class="group"><h3>${t('aboutDev')}</h3>
         <div class="ab-dev"><div class="ab-mono">${A.initials || ''}</div>${A.dev && A.dev !== A.initials || A.role ? `<div>${A.dev !== A.initials ? `<b>${A.dev || ''}</b>` : ''}${A.role ? `<small>${L(A.role)}</small>` : ''}</div>` : ''}</div>
         ${LH.iap && LH.iap.owns('lh.supporter') ? `<p class="ab-thanks">${ic('heart')}${t('supThanks')}</p>` : ''}

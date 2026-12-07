@@ -108,7 +108,8 @@
       body.classList.add('st42');
       const off = body.querySelector('.shop-off2');
       if (off) { off.querySelector('p').innerHTML = `<b>${tr() ? 'Mağaza çevrimdışı' : 'Store is offline'}</b><small>${tr() ? 'Fiyatlar bağlanınca görünür.' : 'Prices appear once you are online.'}</small>`; off.querySelector('.so-ic').innerHTML = ic('link'); }
-      body.querySelectorAll('.poff').forEach((p) => { p.innerHTML = '<span class="shim5"></span>'; });
+      // still loading: a shimmer; offline: say plainly when the price will show (an empty shimmering button looked broken)
+      body.querySelectorAll('.poff').forEach((p) => { p.innerHTML = off ? `<span class="poff5">${tr() ? 'Bağlanınca' : 'When online'}</span>` : '<span class="shim5"></span>'; });
     }
     {
       const house = (LH.DEFS.house && LH.DEFS.house.cost) || 120, school = (LH.DEFS.school && LH.DEFS.school.cost) || 800;

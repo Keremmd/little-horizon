@@ -138,7 +138,9 @@
   const sheet = $('#sheet');
   const more = document.createElement('button'); more.type = 'button'; more.className = 'more10'; sheet.appendChild(more);
   let infoUid = null;
-  const expand = () => { if (!document.body.classList.contains('half10')) return; document.body.classList.remove('half10'); requestAnimationFrame(() => { UI.sheetTall = !!UI.sheet && sheet.offsetHeight > innerHeight * 0.55; }); };
+  // after the first pull-up the hint is not needed again (it sat on top of the building's text)
+  const SEEN = 'lhMoreSeen';
+  const expand = () => { if (!document.body.classList.contains('half10')) return; document.body.classList.remove('half10'); try { localStorage.setItem(SEEN, '1'); } catch (e) { /* ignore */ } more.classList.add('seen18'); requestAnimationFrame(() => { UI.sheetTall = !!UI.sheet && sheet.offsetHeight > innerHeight * 0.55; }); };
   more.addEventListener('click', () => { K.sfx('tap'); expand(); });
   $('#sheetBody').addEventListener('scroll', (e) => { if (e.target.scrollTop > 24) expand(); }, { passive: true });
   { // the grab handle: drag up to open fully
@@ -155,6 +157,7 @@
     if (!arg || arg.uid === infoUid) return; // a rerender of the same sheet keeps its height
     infoUid = arg.uid;
     more.innerHTML = `${ic('chev')}<span>${tr() ? 'Yukarı çek · tüm bilgiler' : 'Pull up · all details'}</span>`; K.hydrateIcons(more);
+    let seen = false; try { seen = localStorage.getItem(SEEN) === '1'; } catch (e) { /* ignore */ } more.classList.toggle('seen18', seen);
     document.body.classList.add('half10');
     const d = LH.DEFS[arg.id]; if (!d) return;
     const hud = $('#row2'), top = (hud ? hud.getBoundingClientRect().bottom : 120) + 8, sheetTop = innerHeight * 0.5;
