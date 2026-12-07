@@ -10,7 +10,9 @@
   LH.short = function (n) {
     // [shown from, divide by, word]: thousands only kick in at 100 000 so 12 345 stays exact
     const a = Math.abs(n), loc = tr() ? 'tr-TR' : 'en-US', S = tr() ? [[1e12, 1e12, ' Tn'], [1e9, 1e9, ' Mr'], [1e6, 1e6, ' Mn'], [1e5, 1e3, ' B']] : [[1e12, 1e12, 'T'], [1e9, 1e9, 'B'], [1e6, 1e6, 'M'], [1e5, 1e3, 'K']];
-    for (const [from, v, suf] of S) if (a >= from) return (n / v).toLocaleString(loc, { maximumFractionDigits: a / v >= 100 ? 0 : 1 }) + suf;
+    const out = (v, suf) => (n / v).toLocaleString(loc, { maximumFractionDigits: a / v >= 100 ? 0 : 1 }) + suf;
+    // 999 940 910 would round to "1.000 Mn": it is "1 Mr" then
+    for (let i = 0; i < S.length; i++) { const [from, v, suf] = S[i]; if (a >= from) return a / v >= 999.5 && i ? out(S[i - 1][1], S[i - 1][2]) : out(v, suf); }
     return Math.round(n).toLocaleString(loc);
   };
 
