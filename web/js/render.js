@@ -3877,7 +3877,7 @@
       const cost = Wd().plotCost(px, py);
       const plot = Wd().getPlot(px, py);
       ctx.save();
-      ctx.translate(x, y); ctx.scale(s, s);
+      ctx.translate(x, y); ctx.scale(s, s); ctx.textBaseline = 'alphabetic'; // other drawing earlier in the frame may leave it on 'middle'
       ctx.font = '600 12px ui-rounded, -apple-system, system-ui, sans-serif';
       const name = LH.L(LH.BIOMES[plot.biome].name);
       const txt = LH.fmt(cost);
@@ -3906,7 +3906,7 @@
       const [x, y] = P(d.u, d.v, 0);
       if (x < VR.wl - 200 || x > VR.wr + 200 || y < VR.wt - 100 || y > VR.wb + 100) continue;
       const s = (1 / cam.z) * 0.95;
-      ctx.save(); ctx.translate(x, y - 30 / cam.z); ctx.scale(s, s);
+      ctx.save(); ctx.translate(x, y - 30 / cam.z); ctx.scale(s, s); ctx.textBaseline = 'alphabetic';
       ctx.font = '700 13px ui-rounded, -apple-system, system-ui, sans-serif';
       const pal = d.pal && (d.pal.w || d.pal.r), dw = pal ? 24 : 0, w = ctx.measureText(d.name).width + 26 + dw;
       ctx.fillStyle = 'rgba(40,45,40,0.14)'; roundRect(-w / 2, -12, w, 26, 13); ctx.fill();
@@ -3927,7 +3927,7 @@
       const [x, y] = P(d.u, d.v, 0);
       if (x < VR.wl - 160 || x > VR.wr + 160 || y < VR.wt - 80 || y > VR.wb + 80) continue;
       const s = (1 / cam.z) * 0.9;
-      ctx.save(); ctx.translate(x, y - 6 / cam.z); ctx.scale(s, s);
+      ctx.save(); ctx.translate(x, y - 6 / cam.z); ctx.scale(s, s); ctx.textBaseline = 'alphabetic';
       ctx.font = '700 11.5px ui-rounded, -apple-system, system-ui, sans-serif';
       const w = ctx.measureText(d.name).width + 22;
       ctx.fillStyle = env.night > 0.5 ? 'rgba(52,66,58,0.9)' : 'rgba(250,247,238,0.94)'; roundRect(-w / 2, -11, w, 21, 10.5); ctx.fill();
@@ -4288,7 +4288,7 @@
       ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.roundRect(px0, py0 + 2 * k, pw, phh, phh / 2); ctx.fill();
       ctx.fillStyle = '#fffdf7'; ctx.beginPath(); ctx.roundRect(px0, py0, pw, phh, phh / 2); ctx.fill();
       ctx.beginPath(); ctx.moveTo(x - 5 * k, py0 + 0.5 * k); ctx.lineTo(x, py0 - 5 * k); ctx.lineTo(x + 5 * k, py0 + 0.5 * k); ctx.fill();
-      ctx.fillStyle = '#2f3a33'; ctx.textBaseline = 'middle'; ctx.fillText(nm, px0 + 11 * k, py0 + phh / 2 + 0.5 * k);
+      ctx.fillStyle = '#2f3a33'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(nm, px0 + 11 * k, py0 + phh / 2 + 0.5 * k);
       for (let i = 0; i < lvN && lvN > 1; i++) { ctx.fillStyle = i < lv ? '#e0a43a' : '#e4ddcc'; ctx.beginPath(); ctx.arc(px0 + 11 * k + tw + 8 * k + i * 7 * k, py0 + phh / 2, 2.4 * k, 0, 7); ctx.fill(); }
       ctx.restore();
     }
@@ -4403,7 +4403,7 @@
       const s = 1 / Math.max(0.6, cam.z);
       ctx.save(); ctx.translate(f.x, f.y - f.life * 18); ctx.scale(s, s);
       ctx.globalAlpha = Math.min(1, (1.4 - f.life) * 2);
-      ctx.font = '700 11px ui-rounded, -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.font = '700 11px ui-rounded, -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       const pop = f.life < 0.18 ? 0.7 + (f.life / 0.18) * 0.38 : f.life < 0.3 ? 1.08 - ((f.life - 0.18) / 0.12) * 0.08 : 1; ctx.scale(pop, pop);
       const coin = /^[+−-]?\d/.test(f.text) && f.color !== '#c0584a', tw = ctx.measureText(f.text).width, w = tw + (coin ? 22 : 14);
       ctx.fillStyle = 'rgba(40,45,40,0.16)'; roundRect(-w / 2, -11, w, 17, 8.5); ctx.fill();

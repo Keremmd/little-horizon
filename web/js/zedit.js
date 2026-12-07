@@ -66,6 +66,21 @@
     return true;
   };
 
+  // building the usual way takes the same pieces from the inventory first, for free; gold only once they run out.
+  // canPlace then prices it as the inventory does (only trees in the way), and place puts the stored piece down.
+  const invFirst = (id, ignore) => ignore == null && !!LH.state && G.invCount(id) > 0;
+  const _canPlace = G.canPlace, _place = G.place;
+  G.canPlace = function (id, x, y, ignore) { return invFirst(id, ignore) ? _canPlace.call(this, id, x, y, {}) : _canPlace.apply(this, arguments); };
+  G.place = function (id, x, y, opt) {
+    if (!invFirst(id) || (opt && opt.noInv)) return _place.apply(this, arguments);
+    const r = G.unstash(id, x, y);
+    if (r.ok) {
+      changed();
+      if (!G.invCount(id)) UI.toast(`${ic('move')} ${tr() ? `Envanterdeki ${LH.L(LH.DEFS[id].name).toLocaleLowerCase('tr')} bitti · sonrakiler altınla` : `No ${LH.L(LH.DEFS[id].name).toLowerCase()} left in the inventory · the next ones cost gold`}`, '', 2200);
+    }
+    return r;
+  };
+
   // the bar: title and hint in edit mode, the count left while putting pieces down
   UI.editBar = function (bar, sub, ok) {
     if (UI.mode === 'edit') {
@@ -74,6 +89,11 @@
       sub.className = 'psub';
       sub.textContent = UI.editArea ? T('Draw an area — everything in it is picked up', 'Alan çiz — içindeki her şey envantere') : T('Tap or drag over pieces to pick them up', 'Toplamak için dokun ya da üstünden sürükle');
       ok.hidden = false; ok.disabled = false; ok.querySelector('span').textContent = T('Done', 'Bitti');
+    } else if (UI.mode === 'place' && !UI.fromInv && !UI.fromPlan && UI.def && G.invCount(UI.def.id)) {
+      // the usual build, but pieces are waiting in the inventory: those go first, for free
+      const n = G.invCount(UI.def.id);
+      bar.querySelector('.ptitle').innerHTML = `${esc(LH.L(UI.def.name))} <span class="inv10n">×${n}</span>`;
+      if (!sub.classList.contains('bad')) { const was = UI.def.quick ? ' · ' + sub.textContent : ''; sub.className = 'psub good'; sub.textContent = T('From the inventory, free', 'Envanterden, ücretsiz') + was; }
     } else if (UI.mode === 'place' && UI.fromInv && UI.def) {
       const n = G.invCount(UI.def.id);
       bar.querySelector('.ptitle').innerHTML = `${esc(LH.L(UI.def.name))} <span class="inv10n">×${n}</span>`;

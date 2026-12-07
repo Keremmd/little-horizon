@@ -69,7 +69,7 @@
   const overMap = (x, y) => { const el = document.elementFromPoint(x, y); return !!el && (el.id === 'game' || el.tagName === 'CANVAS'); };
   const tileAt = (d, x, y) => { const [u, v] = R.screenToTile(x, y - 34); return [Math.floor(u - (d.size - 1) / 2), Math.floor(v - (d.size - 1) / 2)]; };
   function start(d) {
-    if (G.costOf(d) > LH.state.gold && !d.quick) { K.sfx('error'); UI.toast(LH.t('tooPoor'), 'bad', 1500); return false; }
+    if (G.costOf(d) > LH.state.gold && !d.quick && !G.invCount(d.id)) { K.sfx('error'); UI.toast(LH.t('tooPoor'), 'bad', 1500); return false; }
     UI.sym13 = 0; remember(d.id); UI.startPlacing(d); return true;
   }
   // the moves are followed on the window: the strip hides itself once placing starts
@@ -137,6 +137,18 @@
       K.sfx('error'); UI.toast(LH.t(g.chk.reason), 'bad', 1600);
     }
   }
+
+  // ---- build cards: how many of it wait in the inventory (they are used first, for free) ------------------
+  const prevCards = UI.cardsHook;
+  UI.cardsHook = function (wrap) {
+    if (prevCards) prevCards.apply(this, arguments);
+    if (!G.invCount) return;
+    wrap.querySelectorAll('.card[data-id]').forEach((c) => {
+      const n = G.invCount(c.dataset.id), th = c.querySelector('.th');
+      if (n && th && !th.querySelector('.inv14')) th.insertAdjacentHTML('beforeend', `<span class="inv14" title="${T('In the inventory', 'Envanterde')}">${ic('move')}×${n}</span>`);
+    });
+    K.hydrateIcons(wrap);
+  };
 
   // ---- a switch in Settings -------------------------------------------------------------------------
   const prevSettings = UI.RENDERERS.settings;
