@@ -822,6 +822,7 @@
           ok.disabled = !c.ok;
         } else { sub.textContent = t('tapToPlace'); ok.disabled = true; }
       }
+      if (UI.mode === 'place' && UI.barExtra) UI.barExtra(def, g, sub);
     } else if (UI.mode === 'bulldoze') {
       const b = UI.bdTarget, tr = LH.lang === 'tr';
       bar.querySelector('.ptitle').innerHTML = `${t('bulldoze')}<span class="rf">${b && b.bt > 0 ? (tr ? '%90 geri gelir' : '90% comes back') : (tr ? 'yarısı geri gelir' : 'half comes back')}</span>`;
@@ -1186,6 +1187,10 @@
       case 'plots': case 'biome': case 'biomesAll': return 'land';
       case 'research': return 'econ:research';
       case 'income': case 'earned': case 'exports': return 'econ:overview';
+      case 'finds': return 'find';
+      case 'claims': return 'tab:missions';
+      case 'upgrades': return 'up';
+      case 'requests': return 'req';
       default: return null;
     }
   }
@@ -1203,6 +1208,7 @@
       if (d && !G().unlocked(d)) toast(G().banned(d) ? t('banned') : d.unlock ? t('missionReward') : t('needsStage', { s: L(LH.STAGES[d.stage].name) }), '', 2600);
     } else if (k === 'land') { closeSheet(true); $('#nav [data-nav="land"]').click(); }
     else if (k === 'econ') { closeSheet(true); UI.eTab = v; openSheet('economy'); }
+    else if (UI.goMore && UI.goMore(k, v)) return;
   }
   UI.goTo = goTo;
   // a small medal: ribbon, rim and a star, in gold, silver or bronze
@@ -1627,7 +1633,8 @@
     body.querySelector('[data-x]').onclick = () => closeSheet();
     body.onclick = (e) => {
       const v = e.target.closest('[data-v]');
-      if (v) { R().view = v.dataset.v; sfx('tap'); closeSheet(true); if (v.dataset.v !== 'none') { const nm = v.querySelector('.vt b'), sm = v.querySelector('.vt small'); toast(nm ? `${ic('layers')} <span class="nqt"><span>${nm.textContent}</span>${sm ? `<small>${sm.textContent}</small>` : ''}</span>` : `${ic('layers')} ${v.textContent.trim()}`); } }
+      // the layer's name and legend stay on screen in a bar of their own while it is on (zfeat17.js)
+      if (v) { R().view = v.dataset.v; sfx('tap'); closeSheet(true); }
       if (e.target.closest('[data-grid]')) { R().gridOn = !R().gridOn; S().settings.grid = R().gridOn; sfx('tap'); rerender(); }
     };
   };
