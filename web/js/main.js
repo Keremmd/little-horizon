@@ -85,9 +85,11 @@
         gesture.started = true;
         const st = R.screenToTile(p.sx, p.sy);
         UI.paintStartF = R.screenToTileF(p.sx, p.sy); // which side of a road the finger started on (zfeat13.js)
+        UI.paintF = UI.paintStartF; // and which kerb of a street a lamp or a bench goes on (ui.js tryQuick)
         UI.paint(st[0], st[1], true);
         lastPaint = st; gesture.s0 = st;
       }
+      UI.paintF = R.screenToTileF(e.clientX, e.clientY);
       paintTo(tile);
       edge = { x: e.clientX, y: e.clientY };
     }

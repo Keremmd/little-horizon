@@ -52,7 +52,23 @@
   // a bench and a street lamp may share one tile: the second one is a "sub" (st.subAt), the tile grid keeps the first
   const PAIR = new Set(['bench', 'lamp', 'glasslamp']);
   // a: what is on the tile, b: what joins it. A bus stop can also stand on the kerb of a road tile.
-  G.pairable = (a, b) => (PAIR.has(a) && PAIR.has(b) && (a === 'bench') !== (b === 'bench')) || (a === 'road' && b === 'busstop');
+  // A lamp or a bench can also stand on the pavement of a street (b.ks: which kerb), so it takes no tile of its own
+  const KERB_HOST = new Set(['road', 'avenue', 'cobble', 'signal']);
+  G.kerbItem = (id) => PAIR.has(id);
+  G.kerbHost = (id) => KERB_HOST.has(id);
+  G.pairable = (a, b) => (PAIR.has(a) && PAIR.has(b) && (a === 'bench') !== (b === 'bench')) || (a === 'road' && b === 'busstop') || (KERB_HOST.has(a) && PAIR.has(b));
+  // the kerbs of a street tile: the sides with no road next to them ('u+' is the +x edge, 'v+' the +y edge)
+  const KSIDE = [['v+', 0, 1], ['u+', 1, 0], ['v-', 0, -1], ['u-', -1, 0]]; // the two that face the camera first
+  G.kerbSides = (x, y) => KSIDE.filter(([, dx, dy]) => { const o = G.at(x + dx, y + dy); return !(o && LH.DEFS[o.id].road); }).map((k) => k[0]);
+  // hint: where the finger is inside the tile (0–1 each way); the kerb nearest to it wins
+  G.kerbHint = null;
+  G.kerbPick = function (x, y, hint) {
+    const fs = G.kerbSides(x, y);
+    if (!fs.length) return null;
+    if (!hint) return fs[0];
+    const dist = { 'u+': 1 - hint[0], 'u-': hint[0], 'v+': 1 - hint[1], 'v-': hint[1] };
+    return fs.slice().sort((a, b) => dist[a] - dist[b])[0];
+  };
   G.roadStop = (b) => !!(b && b.id === 'busstop' && b.sub && G.at(b.x, b.y) && LH.DEFS[G.at(b.x, b.y).id].road);
   G.subAt = (x, y) => (st && st.subAt ? st.subAt.get(x + ',' + y) : null) || null;
   function register(b) {
@@ -159,7 +175,7 @@
   function serialize() {
     return JSON.stringify({
       v: 2, seed: st.seed, gold: st.gold, pop: st.pop, happy: st.happy, time: st.time, day: st.day, speed: st.speed, stage: st.stage,
-      plots: [...st.plots], cleared: [...st.cleared], sub: st.blist.filter((b) => b.sub).map((b) => b.uid), b: st.blist.map((b) => (b.paint ? [b.id, b.x, b.y, b.lv || 0, b.uid, Math.ceil(b.bt || 0), b.btT || 0, b.paid || 0, b.paint] : [b.id, b.x, b.y, b.lv || 0, b.uid, Math.ceil(b.bt || 0), b.btT || 0, b.paid || 0])), nextUid: st.nextUid,
+      plots: [...st.plots], cleared: [...st.cleared], sub: st.blist.filter((b) => b.sub).map((b) => b.uid), ks: Object.fromEntries(st.blist.filter((b) => b.ks).map((b) => [b.uid, b.ks])), b: st.blist.map((b) => (b.paint ? [b.id, b.x, b.y, b.lv || 0, b.uid, Math.ceil(b.bt || 0), b.btT || 0, b.paid || 0, b.paint] : [b.id, b.x, b.y, b.lv || 0, b.uid, Math.ceil(b.bt || 0), b.btT || 0, b.paid || 0])), nextUid: st.nextUid,
       missions: st.missions, ach: st.ach, unlocks: [...st.unlocks], stats: Object.assign({}, st.stats, { biomes: [...st.stats.biomes], seasons: [...st.stats.seasons] }),
       tax: st.tax, simT: st.simT, nextEvent: st.nextEvent, events: st.events, hist: st.hist, net: st.econ.net || 0, lastSave: Date.now(),
       tutorial: st.tutorial, settings: st.settings, scenario: st.scenario, world: st.world, rivers: st.rivers || undefined, terra: [...st.terra], requests: st.requests, reqNext: st.reqNext,
@@ -223,8 +239,8 @@
     st.stats.biomes = new Set(ss.biomes || ['meadow']);
     st.stats.seasons = new Set(ss.seasons || ['spring']);
     st.album = new Set(d.album || []);
-    const subs = new Set(d.sub || []);
-    for (const [id, x, y, lv0, uid, bt, btT, paid, paint] of d.b || []) { if (!LH.DEFS[id] || !Number.isFinite(x) || !Number.isFinite(y)) continue; const lv = Math.max(0, Math.min(LH.DEFS[id].lv.length - 1, lv0 | 0)); const nb = { id, x, y, lv, uid: uid || st.nextUid++, bt: bt || 0, btT: btT || 0, paid: paid || 0 }; if (paint && typeof paint === 'object') nb.paint = { w: paint.w, r: paint.r }; if (uid && subs.has(uid)) nb.sub = 1; register(nb); }
+    const subs = new Set(d.sub || []), kss = d.ks || {};
+    for (const [id, x, y, lv0, uid, bt, btT, paid, paint] of d.b || []) { if (!LH.DEFS[id] || !Number.isFinite(x) || !Number.isFinite(y)) continue; const lv = Math.max(0, Math.min(LH.DEFS[id].lv.length - 1, lv0 | 0)); const nb = { id, x, y, lv, uid: uid || st.nextUid++, bt: bt || 0, btT: btT || 0, paid: paid || 0 }; if (paint && typeof paint === 'object') nb.paint = { w: paint.w, r: paint.r }; if (uid && subs.has(uid)) nb.sub = 1; if (uid && nb.sub && typeof kss[uid] === 'string') nb.ks = kss[uid]; register(nb); }
     st.season = seasonOf(st.day);
     markDirty();
     step(true);
@@ -342,13 +358,16 @@
       return { ok: true, cost, clear: 0, to };
     }
     if (def.unique && !ignore && (st.blist.some((b) => b.id === id) || G.invCount(id))) return { ok: false, reason: 'unique' };
-    let clear = 0, pair = null;
+    let clear = 0, pair = null, ks = null;
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
       const tx = x + i, ty = y + j;
       if (!W.unlockedAt(tx, ty)) return { ok: false, reason: 'locked' };
       const o = G.at(tx, ty);
       if (o && o !== ignore) {
-        if (s === 1 && G.pairable(o.id, id) && !(o.bt > 0) && !G.subAt(tx, ty)) pair = o; // a bench next to a lamp on the same tile
+        if (s === 1 && G.pairable(o.id, id) && !(o.bt > 0) && !G.subAt(tx, ty)) {
+          pair = o; // a bench next to a lamp on the same tile, or a lamp on the pavement of a street
+          if (KERB_HOST.has(o.id) && PAIR.has(id) && !(ks = G.kerbPick(tx, ty, G.kerbHint))) return { ok: false, reason: 'noKerb' }; // a junction has no pavement left
+        }
         else return { ok: false, reason: 'occupied' };
       }
       const t = W.typeAt(tx, ty);
@@ -373,7 +392,7 @@
     }
     const cost = ignore ? clear : G.costOf(def) + clear;
     if (st.gold < cost) return { ok: false, reason: 'tooPoor', cost, clear };
-    return pair ? { ok: true, cost, clear, pair } : { ok: true, cost, clear };
+    return pair ? { ok: true, cost, clear, pair, ks } : { ok: true, cost, clear };
   };
   // every copy of the same building makes the next one a little dearer (small things and landmarks excepted)
   G.costGrowth = function (def) {
@@ -413,6 +432,7 @@
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) if (LH.world.tile(x + i, y + j).nat) st.cleared.add(x + i + ',' + (y + j));
     const b = { id, x, y, lv: 0, uid: st.nextUid++, born: opt.quiet ? 0 : performance.now() };
     if (chk.pair) b.sub = 1;
+    if (chk.ks) b.ks = chk.ks; else delete b.ks;
     if (!opt.free) { b.paid = chk.cost - (chk.clear || 0); G.addXP(def.road ? 0 : def.quick ? 1 : Math.round(3 + def.cost / 50)); }
     const bt = opt.quiet ? 0 : G.buildTime(def);
     if (bt) { b.bt = bt; b.btT = bt; }
@@ -458,7 +478,7 @@
   };
   G.demolish = function (b) {
     const def = LH.DEFS[b.id];
-    if (def.road) { const sb = G.subAt(b.x, b.y); if (sb && sb.id === 'busstop') G.demolish(sb); } // no stop without its road
+    if (def.road) { const sb = G.subAt(b.x, b.y); if (sb && (sb.id === 'busstop' || PAIR.has(sb.id))) G.demolish(sb); } // no stop (or kerb lamp, bench) without its road
     let spent = b.paid || def.cost;
     for (let l = 1; l <= (b.lv || 0); l++) spent += def.lv[l].up || 0;
     const refund = Math.floor(spent * (b.bt > 0 ? 0.9 : 0.5));
@@ -527,6 +547,7 @@
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) if (LH.world.tile(x + i, y + j).nat) st.cleared.add(x + i + ',' + (y + j));
     b.x = x; b.y = y; b.born = performance.now();
     if (chk.pair) b.sub = 1;
+    if (chk.ks) b.ks = chk.ks; else delete b.ks;
     register(b);
     markDirty();
     LH.render.puff(x, y, s);
@@ -541,7 +562,7 @@
     if (!b || !st.byUid.has(b.uid)) return { ok: false };
     if (b.bt > 0) return { ok: false, reason: 'stillBuilding' };
     const def = LH.DEFS[b.id];
-    if (def.road) { const sb = G.subAt(b.x, b.y); if (sb && (sb.id === 'busstop' || sb.id === 'tramstop')) G.stash(sb); } // the kerb stop goes with its road
+    if (def.road) { const sb = G.subAt(b.x, b.y); if (sb && (sb.id === 'busstop' || sb.id === 'tramstop' || PAIR.has(sb.id))) G.stash(sb); } // the kerb stop, lamp or bench goes with its road
     unregister(b);
     if (b.id === 'busstop' || b.id === 'tramstop') { st.lines.forEach((l) => (l.stops = l.stops.filter((u) => u !== b.uid))); st.lines = st.lines.filter((l) => l.stops.length >= 2); }
     st.requests = st.requests.filter((r) => r.uid !== b.uid);
@@ -565,6 +586,7 @@
     if (o.paid) b.paid = o.paid;
     if (o.paint) b.paint = o.paint;
     if (chk.pair) b.sub = 1;
+    if (chk.ks) b.ks = chk.ks; else delete b.ks;
     register(b);
     markDirty();
     LH.render.puff(x, y, s);

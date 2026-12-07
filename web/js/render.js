@@ -2518,11 +2518,29 @@
   function pairShift(b) {
     const st = LH.state, G = LH.game;
     if (!st || !G || !G.subAt || !KERB.has(b.id)) return 0;
-    if (R.ghost && b.uid === 7) { const o = G.at(b.x, b.y); return o && G.pairable(o.id, b.id) ? 0.2 : 0; } // the ghost of the second item
+    if (R.ghost && b.uid === 7) { const o = G.at(b.x, b.y); return o && !LH.DEFS[o.id].road && G.pairable(o.id, b.id) ? 0.2 : 0; } // the ghost of the second item
     if (st.byUid.get(b.uid) !== b) return 0;
-    if (b.sub) return 0.2;
+    if (b.sub) return roadAt(b.x, b.y) ? 0 : 0.2; // on a street's pavement it stands alone
     return G.subAt(b.x, b.y) ? -0.2 : 0;
   }
+  // a lamp or a bench standing on the pavement of a street tile (game.js: b.sub on a road, b.ks the kerb it chose).
+  // It sits in the pavement band, 0.11 in from the tile edge, and faces the road like one beside it does.
+  const KERB_RD = 0.41, OPP = { 'u+': 'u-', 'u-': 'u+', 'v+': 'v-', 'v-': 'v+' };
+  function roadKerb(b) {
+    const G = LH.game;
+    if (!G || !G.kerbItem || !G.kerbItem(b.id)) return null;
+    const host = roadAt(b.x, b.y);
+    if (!host || host === b || !G.kerbHost(host.id)) return null;
+    const ghost = R.ghost && b.uid === 7;
+    if (!ghost && !b.sub) return null;
+    const fs = G.kerbSides(b.x, b.y);
+    // a road built next to it later can take its kerb: then it moves to a kerb that is still free
+    const side = (b.ks && fs.includes(b.ks) ? b.ks : ghost ? G.kerbPick(b.x, b.y, null) : fs[0] || b.ks) || 'v+';
+    let du = side === 'u+' ? KERB_RD : side === 'u-' ? -KERB_RD : 0, dv = side === 'v+' ? KERB_RD : side === 'v-' ? -KERB_RD : 0;
+    if (host.id === 'avenue') { if (side[0] === 'u') dv += 0.26; else du += 0.26; } // the avenue's tree stands mid-kerb: beside it
+    return { side, du, dv, dir: OPP[side] };
+  }
+  R.roadKerb = roadKerb;
   // a bus stop on a road tile: a small shelter on the kerb that faces away from the road, the back edges first
   function stopSide(x, y) {
     for (const [sd, dx, dy] of [['v-', 0, -1], ['u-', -1, 0], ['v+', 0, 1], ['u+', 1, 0]]) if (!roadAt(x + dx, y + dy)) return sd;
@@ -2551,14 +2569,17 @@
   }
   R.roadStopSide = stopSide;
   R.pickPair = function (a, c, sx, sy) {
+    if (LH.DEFS[a.id].road) return c; // a lamp or a bench on a street: the street has nothing to show
     const side = kerbSide(a.x, a.y), d = (b) => { const [du, dv] = kerbOff(side, pairShift(b)); const [x, y] = R.tileToScreen(a.x + 0.5 + du, a.y + 0.5 + dv, 6); return Math.hypot(x - sx, y - sy); };
     return d(c) < d(a) ? c : a;
   };
   function kerbParts(key, parts, side, sh) {
-    const k = key + side + (sh || '');
+    const [du, dv] = kerbOff(side, sh);
+    return shiftParts(key + side + (sh || ''), parts, side, du, dv);
+  }
+  function shiftParts(k, parts, side, du, dv) {
     let out = kerbCache.get(k);
     if (out) return out;
-    const [du, dv] = kerbOff(side, sh);
     out = parts.map((p) => {
       const q = Object.assign({}, p, side ? { dir: side } : {});
       if (q.u != null) q.u += du; if (q.v != null) q.v += dv;
@@ -2729,10 +2750,11 @@
     // soft contact shadow
     const s = def.size;
     const rstop = b.id === 'busstop' && roadAt(b.x, b.y) && roadAt(b.x, b.y) !== b;
-    const kerb = KERB.has(b.id) ? kerbSide(b.x, b.y) : null, psh = pairShift(b);
+    const rk = roadKerb(b);
+    const kerb = rk ? rk.dir : KERB.has(b.id) ? kerbSide(b.x, b.y) : null, psh = rk ? 0 : pairShift(b);
     if (rstop) { /* stands on the pavement of the road, no plot shadow */ }
     else if (KERB.has(b.id)) { // a small shadow under the item itself, not a whole plot
-      const [du, dv] = kerbOff(kerb, psh);
+      const [du, dv] = rk ? [rk.du, rk.dv] : kerbOff(kerb, psh);
       const [sx, sy] = P(0.5 + du, 0.5 + dv);
       ctx.fillStyle = 'rgba(40,50,35,0.14)';
       ctx.beginPath(); ctx.ellipse(OX + sx, OY + sy, 6, 3, 0, 0, 7); ctx.fill();
@@ -2743,7 +2765,8 @@
       ctx.moveTo(OX + a[0], OY + a[1]); ctx.lineTo(OX + bb[0], OY + bb[1]); ctx.lineTo(OX + c2[0], OY + c2[1]); ctx.lineTo(OX + d[0], OY + d[1]); ctx.closePath(); ctx.fill();
     }
     let parts = rstop ? roadStopParts(stopSide(b.x, b.y)) : artOf(b.id, b.lv || 0);
-    if (!rstop && (kerb || psh)) parts = kerbParts(b.id + (b.lv || 0), parts, kerb, psh);
+    if (rk) parts = shiftParts(b.id + (b.lv || 0) + 'rk' + rk.side + rk.du + rk.dv, parts, rk.dir, rk.du, rk.dv);
+    else if (!rstop && (kerb || psh)) parts = kerbParts(b.id + (b.lv || 0), parts, kerb, psh);
     if (!rstop && b.id === 'busstop' && LH.game && LH.game.at) parts = stopFacing(b, parts);
     const fi = !kerb && !rstop && b.id !== 'busstop' && FACED.has(def.cat) && LH.game && LH.game.at ? faceInfo(b, def) : null;
     if (fi && (fi.face !== 'v' || fi.row || fi.corner)) parts = xformParts(b.id, b.lv || 0, parts, fi, s);
@@ -4147,7 +4170,7 @@
           for (const [u, v] of spots) objs.push({ d: b.x + b.y + u + v, k: 13, u: b.x + u, v: b.y + v, kind: 'oak' });
         }
       }
-      else objs.push({ d: b.x + b.y + 2 * s - 1 - 0.01 * s * s + (b.sub ? 0.002 : 0), k: 0, b });
+      else { const rk = b.sub ? roadKerb(b) : null; objs.push({ d: b.x + b.y + 2 * s - 1 - 0.01 * s * s + (b.sub ? 0.002 : 0) + (rk ? rk.du + rk.dv : 0), k: 0, b }); } // on a street's back kerb it stands behind the traffic
     }
     updateBridges(lst);
     const lamps = drawRoads(roadList);

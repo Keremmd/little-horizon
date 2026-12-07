@@ -885,7 +885,13 @@
       if (spot) setGhost(spot[0], spot[1]); else setGhost(g.x, g.y);
     } else { sfx('error'); toast(t(r.reason), 'bad'); }
   }
+  // a lamp or a bench on a street goes on the kerb nearest to the finger (game.js kerbPick)
   function tryQuick(x, y, fromDrag) {
+    const f = [UI.paintF, UI.tapF].find((q) => q && Math.floor(q[0]) === x && Math.floor(q[1]) === y);
+    G().kerbHint = f ? [f[0] - x, f[1] - y] : null;
+    try { return tryQuick0(x, y, fromDrag); } finally { G().kerbHint = null; }
+  }
+  function tryQuick0(x, y, fromDrag) {
     const def = UI.def;
     if (UI.fromInv) return UI.invPlace(x, y, fromDrag);
     const r = G().canPlace(def.id, x, y);
@@ -923,7 +929,9 @@
     if (UI.mode === 'edit') return UI.editPaint(x, y, first);
     if (UI.mode === 'grid') return UI.gridPaint(x, y, first);
     if (UI.mode === 'bulldoze') {
-      const b = G().at(x, y);
+      let b = G().at(x, y);
+      const kb = b && LH.DEFS[b.id].road && G().subAt(x, y);
+      if (kb && G().kerbItem(kb.id)) b = kb; // a lamp or a bench on the pavement goes first, the street stays
       if (b) {
         const d = LH.DEFS[b.id];
         if (d.quick || d.cat === 'roads') { const rf = G().demolish(b); sfx('demolish'); haptic('light'); R().floater(x, y, '+' + rf, '#4a6f53'); refreshHUD(); return true; }
@@ -937,6 +945,7 @@
   };
   UI.tap = function (sx, sy) {
     if (LH.audio) LH.audio.unlock();
+    UI.tapF = R().screenToTileF(sx, sy); UI.paintF = null;
     const [x, y] = R().screenToTile(sx, sy);
     const s = S();
     if (UI.modeTap && UI.modeTap(x, y, sx, sy)) return; // zfeat13.js
