@@ -1627,7 +1627,7 @@
     body.querySelector('[data-x]').onclick = () => closeSheet();
     body.onclick = (e) => {
       const v = e.target.closest('[data-v]');
-      if (v) { R().view = v.dataset.v; sfx('tap'); closeSheet(true); if (v.dataset.v !== 'none') toast(`${ic('layers')} ${v.textContent.trim()}`); }
+      if (v) { R().view = v.dataset.v; sfx('tap'); closeSheet(true); if (v.dataset.v !== 'none') { const nm = v.querySelector('.vt b'), sm = v.querySelector('.vt small'); toast(nm ? `${ic('layers')} <span class="nqt"><span>${nm.textContent}</span>${sm ? `<small>${sm.textContent}</small>` : ''}</span>` : `${ic('layers')} ${v.textContent.trim()}`); } }
       if (e.target.closest('[data-grid]')) { R().gridOn = !R().gridOn; S().settings.grid = R().gridOn; sfx('tap'); rerender(); }
     };
   };
