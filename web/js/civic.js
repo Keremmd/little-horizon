@@ -506,11 +506,11 @@
       const pigBtn = !inCity ? `<button class="btn sm" disabled>${tr() ? 'Şehirde' : 'In a city'}</button>`
         : pg.full ? (adReady ? `<button class="btn sm primary" data-pig>${ic('play')}${tr() ? 'Kır' : 'Break'}</button>` : `<button class="btn sm" disabled><span class="spin"></span></button>`)
           : `<button class="btn sm" disabled>%${Math.floor((pg.v / pg.cap) * 100)}</button>`;
-      const spins = !inCity ? 0 : (!w.free ? 1 : 0) + (!w.ad ? 1 : 0);
+      const spins = !inCity ? 0 : (!w.free ? 1 : 0); // one spin a day, never more: the golden wheel is an ad bonus, not a spin of its own
       const html = `<div class="cv-row">
         <div class="cv-card pigc ${pg && pg.full ? 'full' : ''}">${pigSvg(pg ? pg.v / pg.cap : 0)}<div class="cv-t"><small>${tr() ? 'Kumbara' : 'Piggy bank'}</small><b>${pg ? `${short(pg.v)} / ${short(pg.cap)}` : '—'}</b>
           <span>${pg && pg.full ? (tr() ? 'Doldu! Bir reklamla kır.' : 'Full! Break it with an ad.') : (tr() ? 'Gelirinin bir kısmı buraya düşer.' : 'A share of your income drops in.')}</span></div>${pigBtn}</div>
-        <button class="cv-card whc" data-wheel ${inCity ? '' : 'disabled'}><div class="whm">${wheelSvg(120)}</div><div class="cv-t"><small>${tr() ? 'Şans çarkı' : 'Lucky wheel'}</small><b>${spins ? (tr() ? `${spins} çevirme hakkı` : `${spins} spin${spins > 1 ? 's' : ''} left`) : (tr() ? 'Yarın yine' : 'Tomorrow')}</b><span>${tr() ? 'Altın, AP ya da süs' : 'Gold, RP or decor'}</span></div>${spins && !w.free ? '<i class="cv-dot"></i>' : ''}</button></div>`;
+        <button class="cv-card whc" data-wheel ${inCity ? '' : 'disabled'}><div class="whm">${wheelSvg(120)}</div><div class="cv-t"><small>${tr() ? 'Şans çarkı' : 'Lucky wheel'}</small><b>${spins ? (tr() ? 'Bugünkü hakkın hazır' : "Today's spin is ready") : (tr() ? 'Yarın yine' : 'Tomorrow')}</b><span>${tr() ? 'Altın, AP ya da süs' : 'Gold, RP or decor'}</span></div>${spins && !w.free ? '<i class="cv-dot"></i>' : ''}</button></div>`;
       const ad = body.querySelector('.adcard'), anchor = ad || body.querySelector('.fpack');
       if (anchor) anchor.insertAdjacentHTML(ad ? 'afterend' : 'beforebegin', html);
       const pb = body.querySelector('[data-pig]'); if (pb) pb.onclick = (e) => { e.stopPropagation(); k.sfx('select'); civic.breakPiggy(); };

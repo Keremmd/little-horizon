@@ -266,7 +266,7 @@
   MS(2, 'm2l', 0, { t: 'count', id: 'fishfarm', n: 2 }, N('Run 2 fish farms', '2 balık çiftliği işlet'), { gold: 500 });
   // Stage 3 — City
   MS(3, 'm3a', 1, { t: 'pop', n: 1000 }, N('Reach a population of 1,000', '1.000 nüfusa ulaş'), { gold: 1500 });
-  MS(3, 'm3b', 1, { t: 'happy', n: 85, minPop: 600 }, N('Reach 85% happiness', '%85 mutluluğa ulaş'), { gold: 1500 });
+  MS(3, 'm3b', 1, { t: 'happy', n: 80, minPop: 600 }, N('Reach 80% happiness', '%80 mutluluğa ulaş'), { gold: 1500 });
   MS(3, 'm3c', 1, { t: 'plots', n: 6 }, N('Own 6 territories', '6 araziye sahip ol'), { gold: 1200 });
   MS(3, 'm3d', 0, { t: 'count', id: 'office', n: 3 }, N('Build 3 office towers', '3 ofis binası yap'), { gold: 1200 });
   MS(3, 'm3e', 0, { t: 'count', id: 'hotel', n: 1 }, N('Open a hotel', 'Bir otel aç'), { gold: 1000 });
