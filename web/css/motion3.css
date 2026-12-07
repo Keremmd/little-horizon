@@ -1,0 +1,2 @@
+/* Motion pass 3 (zmotion3.js): sparks off a favourite star */
+.m-spark { position: fixed; left: 0; top: 0; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: var(--gold, #e2b14a); z-index: 80; pointer-events: none; }

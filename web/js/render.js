@@ -2720,6 +2720,8 @@
       }
       else { b.born = 0; b._pf = 0; }
     }
+    // a building marked for the bulldozer trembles: it is about to go (zmotion3.js, N)
+    if (LH.motion2 && R.highlight === b && LH.ui && LH.ui.mode === 'bulldoze' && !(LH.reduceMotion && LH.reduceMotion())) OX += Math.sin(T * 38) * 0.9;
     const building = b.bt > 0;
     if (building) zs = Math.max(0.07, 1 - b.bt / (b.btT || b.bt));
     ZS = zs;

@@ -157,7 +157,10 @@
     if (halfH && UI.sheet) {
       const h0 = halfH; halfH = 0;
       const h1 = sheet.offsetHeight;
-      if (h1 > h0 + 8) sheet.animate([{ maxHeight: h0 + 'px' }, { maxHeight: h1 + 'px' }], { duration: RM() ? 120 : 360, easing: IN });
+      // the sheet is already at full height; it starts drawn down by the difference and slides up.
+      // A transform only (no height animation): animating max-height made every frame lay the page
+      // out again and the sheet stuttered on the phone while its contents scrolled.
+      if (h1 > h0 + 8) sheet.animate([{ transform: `translateY(${h1 - h0}px)` }, { transform: 'none' }], { duration: RM() ? 120 : 340, easing: IN });
     }
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
