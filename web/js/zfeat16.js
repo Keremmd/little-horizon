@@ -157,21 +157,14 @@
     }, 1000);
   });
 
-  // ---- 9 where you are in the build strip -----------------------------------------------------------------
+  // ---- 9 the build strip fades at its right edge while more cards follow ------------------------------------
+  // (the "1–3 / 30 buildings · swipe →" line above it was removed at the user's request, 2026-12-07)
   const prevCards = UI.cardsHook;
   UI.cardsHook = function (wrap) {
     if (prevCards) prevCards.apply(this, arguments);
-    const cards = wrap.querySelectorAll('.card[data-id]'); if (!cards.length) return;
-    let c = wrap.previousElementSibling && wrap.previousElementSibling.classList.contains('cnt16') ? wrap.previousElementSibling : null;
-    if (!c) { c = document.createElement('div'); c.className = 'cnt16'; wrap.parentNode.insertBefore(c, wrap); }
+    if (!wrap.querySelector('.card[data-id]')) return;
     wrap.classList.add('fade16');
-    const upd = () => {
-      const r = wrap.getBoundingClientRect(); let a = 0, b = 0;
-      cards.forEach((x, i) => { const q = x.getBoundingClientRect(); if (q.right > r.left + 8 && q.left < r.right - 8 && q.width) { if (!a) a = i + 1; b = i + 1; } });
-      const n = cards.length, end = wrap.scrollLeft + wrap.clientWidth >= wrap.scrollWidth - 4;
-      c.innerHTML = `<span><b>${a && b && n > 1 ? (a === b ? a : `${a}–${b}`) : n}</b>${n > 1 ? ` / ${n}` : ''} ${T(n === 1 ? 'building' : 'buildings', 'yapı')}</span>${end ? '' : `<span>${T('swipe →', 'kaydır →')}</span>`}`;
-      wrap.classList.toggle('end16', end);
-    };
+    const upd = () => wrap.classList.toggle('end16', wrap.scrollLeft + wrap.clientWidth >= wrap.scrollWidth - 4);
     requestAnimationFrame(upd);
     if (!wrap.dataset.c16) { wrap.dataset.c16 = 1; wrap.addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true }); }
   };
