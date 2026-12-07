@@ -77,6 +77,16 @@
     changed();
   };
 
+  // where the law asks for consent (EEA, UK), Settings offers the form again (GameView.swift, Google UMP)
+  ads.onPrivacy = function (req) { ads.privacy = !!req; if (UI.sheet === 'settings') UI.rerender(); };
+  const prevSettings = UI.RENDERERS && UI.RENDERERS.settings;
+  if (prevSettings) UI.RENDERERS.settings = function (body) {
+    prevSettings.apply(this, arguments);
+    if (!ads.privacy) return;
+    const hp = body.querySelector('[data-hap]'), line = hp && hp.closest('.line'); if (!line) return;
+    line.insertAdjacentHTML('afterend', `<div class="line"><span class="k">${tr() ? 'Reklam gizlilik seçenekleri' : 'Ad privacy options'}</span><button class="btn sm" data-adpriv>${tr() ? 'Aç' : 'Open'}</button></div>`);
+    body.querySelector('[data-adpriv]').onclick = () => post({ type: 'ads.privacy' });
+  };
   LH.ads = ads;
 
   // ---- the shop card ----------------------------------------------------------------------------

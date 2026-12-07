@@ -189,6 +189,7 @@
   G.hasSave = function (s) { return !!readSave(s || G.meta().last || 'main'); };
   G.peekSettings = function () { const d = readSave(G.meta().last || 'main') || readSave('main'); return d && d.settings; };
   G.peek = (s) => readSave(s);
+  const num = (v, def) => (typeof v === 'number' && Number.isFinite(v) ? v : def); // a damaged save never puts NaN into the sim
   G.load = function (s) {
     s = s || G.meta().last || 'main';
     const d = readSave(s);
@@ -201,7 +202,7 @@
     LH.world.setRivers(st.rivers);
     LH.world.setSeed(d.seed);
     Object.assign(st, {
-      gold: d.gold, pop: d.pop, happy: d.happy, time: d.time, day: d.day, speed: d.speed || 1, stage: d.stage || 0,
+      gold: num(d.gold, 0), pop: num(d.pop, 0), happy: num(d.happy, 50), time: num(d.time, 8 * 60) % 1440, day: Math.max(1, num(d.day, 1) | 0), speed: d.speed || 1, stage: d.stage || 0,
       nextUid: d.nextUid || 1, missions: d.missions || {}, ach: d.ach || {}, tax: d.tax || 1, simT: d.simT || 0, nextEvent: d.nextEvent || 160,
       events: (d.events || []).filter((e) => e.until > (d.simT || 0)), hist: d.hist || st.hist, tutorial: d.tutorial || 0,
       requests: d.requests || [], reqNext: d.reqNext || 60, story: d.story || st.story, daily: d.daily || null,
@@ -223,7 +224,7 @@
     st.stats.seasons = new Set(ss.seasons || ['spring']);
     st.album = new Set(d.album || []);
     const subs = new Set(d.sub || []);
-    for (const [id, x, y, lv, uid, bt, btT, paid, paint] of d.b || []) { if (!LH.DEFS[id]) continue; const nb = { id, x, y, lv, uid: uid || st.nextUid++, bt: bt || 0, btT: btT || 0, paid: paid || 0 }; if (paint && typeof paint === 'object') nb.paint = { w: paint.w, r: paint.r }; if (uid && subs.has(uid)) nb.sub = 1; register(nb); }
+    for (const [id, x, y, lv0, uid, bt, btT, paid, paint] of d.b || []) { if (!LH.DEFS[id] || !Number.isFinite(x) || !Number.isFinite(y)) continue; const lv = Math.max(0, Math.min(LH.DEFS[id].lv.length - 1, lv0 | 0)); const nb = { id, x, y, lv, uid: uid || st.nextUid++, bt: bt || 0, btT: btT || 0, paid: paid || 0 }; if (paint && typeof paint === 'object') nb.paint = { w: paint.w, r: paint.r }; if (uid && subs.has(uid)) nb.sub = 1; register(nb); }
     st.season = seasonOf(st.day);
     markDirty();
     step(true);

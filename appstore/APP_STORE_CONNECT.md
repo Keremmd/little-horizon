@@ -10,7 +10,8 @@ Senin yapman gerekenler yalnızca hesap ve karar gerektiren adımlar; onları **
 | Yalnızca iPhone, dikey ekran, iOS 16+ | Xcode projesi |
 | Sürüm 1.0, yapı numarası 1 (widget ile aynı) | `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` |
 | Şifreleme beyanı (`ITSAppUsesNonExemptEncryption = NO`) | `ios/LittleHorizon/Info.plist` |
-| Gizlilik bildirimi (Privacy Manifest): takip yok, veri toplanmaz | `PrivacyInfo.xcprivacy` (uygulama + widget) |
+| Gizlilik bildirimi (Privacy Manifest): oyunun kendisi veri toplamaz; Google reklam kiti kendi bildirimini getirir | `PrivacyInfo.xcprivacy` (uygulama + widget) |
+| Ödüllü reklam (Google AdMob) ve Avrupa için izin formu (Google UMP) | `GameView.swift` (`RewardedAds`), `web/js/ads.js` |
 | Kategori: Simülasyon oyunu; telif satırı | Info.plist ayarları |
 | 1024 px uygulama simgesi (alfa kanalı yok) | `Assets.xcassets/AppIcon` |
 | Web denetçisi yalnızca Debug derlemesinde açık | `GameView.swift` |
@@ -89,9 +90,10 @@ https://appstoreconnect.apple.com → **Uygulamalar** → **+** → **Yeni Uygul
 | Korku | Yok |
 | Tıbbi bilgi | Yok (hastane yalnızca bir bina) |
 | **Alkol, tütün, uyuşturucu atıfları** | **Seyrek/Hafif.** Oyunda bağ, şaraphane, "Şarap" malı ve sahil barı var. Dürüst cevap budur. |
-| Kumar, simüle kumar, ganimet kutusu | Yok (sürpriz hediyeler para ile alınmaz) |
+| Kumar, simüle kumar, ganimet kutusu | Yok. Sürpriz hediyeler para ile alınmaz. Günlük şans çarkı var, ama günde bir ücretsiz çevrilir (bir kez daha reklamla), gerçek parayla çevrilmez ve ödülleri yalnızca oyun içi. Daha temkinli olmak istersen "Seyrek/Hafif" seç. |
 | Sınırsız web erişimi | Hayır. Hakkında ekranındaki bağlantılar Safari'de açılır. |
-| Kullanıcı içeriği, sohbet, reklam | Yok |
+| Kullanıcı içeriği, sohbet | Yok |
+| Reklam | Var: Mağaza'da isteğe bağlı ödüllü video (Google AdMob) |
 
 > **Karar senin:** Alkol atfı yüzünden yaş sınırı 4+'tan yukarı çıkabilir. 4+ istersen şarabı "üzüm suyu", şaraphaneyi "meyve suyu atölyesi", sahil barını "sahil büfesi" yapabilirim. Söylemen yeterli.
 
@@ -122,7 +124,7 @@ Kod hazır (`web/js/store.js` + `ios/LittleHorizon/GameView.swift` içindeki `IA
    - Her ürüne TR ve EN **görünen ad + açıklama** gir (metinler `ios/LittleHorizon.storekit` dosyasında hazır).
    - Her ürüne bir **inceleme ekran görüntüsü** ekle: oyunda altına dokunup açılan *Mağaza* ekranı yeterli.
 3. **İlk sürümle birlikte gönder:** Sürüm sayfasında *In-App Purchases and Subscriptions* bölümünde 8 ürünü seç. Apple ilk satın alımları uygulamayla beraber inceler.
-4. **Gizlilik:** "Veri Toplanmaz" etiketi değişmez. Ödemeyi Apple işliyor ve bize hiçbir veri gelmiyor. `docs/privacy.html` buna göre güncellendi; sayfayı tekrar yayınla.
+4. **Gizlilik:** Ödemeyi Apple işliyor ve bize hiçbir veri gelmiyor. Reklamlar yüzünden gizlilik etiketi artık "Veri Toplanmaz" değil, 7. adıma bak.
 5. **Deneme:**
    - Xcode'da *Run* ile çalıştır. Paylaşılan şema `ios/LittleHorizon.storekit` dosyasını kullanır, gerçek para çekilmez.
    - TestFlight'ta Sandbox hesabıyla dene: App Store Connect → Users and Access → Sandbox.
@@ -136,16 +138,30 @@ Oyundaki karşılıkları:
 - **Geri yükleme:** Ayarlar'daki "Satın alımları geri yükle" (Apple bunu zorunlu tutuyor) Kurucu Paketi'ni, görünüm paketlerini ve Destekçi'yi geri getirir. Altınlar tüketilebilir olduğu için geri gelmez.
 - **Aynı satın alımın iki kez sayılması:** Her işlem numarası saklanıyor, aynı satın alım iki kez sayılmaz. İşlem, oyun kaydedildikten sonra kapatılır.
 
-Reklam bilerek eklenmedi:
-- Reklam SDK'sı internet bağlantısı ve takip izni (ATT) ister.
-- "Veri Toplanmaz" etiketini bozar.
-- Çevrimdışı, sakin oyun hissine ters düşer.
+## 6c. Reklamlar (Google AdMob) [SEN]
+
+Mağaza'da "3 reklam izle, altın kazan" kartı var. Kod hazır; yayından önce şunlar gerekli:
+
+1. https://admob.google.com adresinde hesap aç, iOS uygulamasını ekle ve bir **Ödüllü (Rewarded)** reklam birimi oluştur.
+2. `ios/LittleHorizon/Info.plist` içinde iki satırı kendi kimliklerinle değiştir. Şu an Google'ın **test** kimlikleri duruyor; bunlarla yayınlarsan reklamlar "Test Ad" olarak görünür ve para kazanmazsın.
+   - `GADApplicationIdentifier` → `ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY`
+   - `LHRewardedAdUnitID` → `ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ`
+3. AdMob → **Gizlilik ve mesajlar** → **GDPR** mesajı oluştur ve yayınla. Oyun bu formu Avrupa'daki oyunculara ilk reklamdan önce kendisi gösterir. Gerekli olan ülkelerde Ayarlar'da "Reklam gizlilik seçenekleri" satırı çıkar.
+4. AdMob, geliştirici sitende `app-ads.txt` dosyası ister. App Store'daki "Pazarlama URL'si" alanına yazdığın alan adının köküne koy.
+5. İsteğe bağlı: Google'ın güncel SKAdNetwork listesini `Info.plist` → `SKAdNetworkItems` altına ekle. Şu an yalnızca Google'ın kendi kimliği var; liste uzarsa reklam geliri artar.
+
+Oyun takip izni (ATT) istemez; reklamlar IDFA olmadan gösterilir.
 
 ## 7. Uygulama Gizliliği
 
-- Gizlilik politikası URL'si: 3. adımdaki adres.
-- **Veri toplama:** "Hayır, bu uygulamadan veri toplamıyoruz" seç. Sonuç: **Veri Toplanmaz**.
-  (Oyunda analiz, reklam, hesap ya da ağ isteği yok; `PrivacyInfo.xcprivacy` ile tutarlı.)
+- Gizlilik politikası URL'si: 3. adımdaki adres. `docs/privacy.html` reklamları anlatacak şekilde güncellendi.
+- **Veri toplama:** Oyunun kendisi veri toplamaz, ama Google reklam kiti toplar. Bu yüzden "Evet, veri topluyoruz" seç. Google'ın "Prepare for Apple's App Store data disclosure requirements" sayfasındaki tabloyu esas al; kabaca şunlar işaretlenir:
+  - **Konum → Yaklaşık konum** (IP'den): Üçüncü taraf reklamcılık, analiz
+  - **Tanımlayıcılar → Cihaz kimliği**: Üçüncü taraf reklamcılık, analiz
+  - **Kullanım verileri → Ürün etkileşimi, Reklam verileri**: Üçüncü taraf reklamcılık, analiz
+  - **Tanılama → Çökme verileri, Performans verileri, Diğer tanılama verileri**: Analiz
+  - Hiçbiri kimliğine bağlı değil. ATT istemediğimiz için "takip için kullanılır" işaretlenmez.
+- Yaş derecelendirmesi anketinde reklam sorusuna **Evet** de.
 
 ## 8. Sürüm sayfası (1.0)
 
@@ -166,9 +182,10 @@ Reklam bilerek eklenmedi:
 **İnceleme notu (App Review'a), kopyala:**
 
 ```
-Little Horizon is a fully offline, single-player city builder. No account or login is required and the
-app makes no network requests. Links on the About screen (support, privacy policy, email, GitHub,
-LinkedIn) open in Safari or Mail.
+Little Horizon is an offline, single-player city builder. No account or login is required. The only
+network use is in the Shop: In-App Purchase prices from the App Store and optional rewarded video ads
+(Google AdMob) for the "watch 3 ads, earn gold" card. The game does not request App Tracking
+Transparency permission. Links on the About screen (support, privacy policy) open in Safari.
 
 Widgets: Postcard, My City, Today and Lock Screen widgets read data the game shares through an App Group
 on the device. The Postcard picture is updated when the app moves to the background. Tapping a widget
@@ -216,6 +233,6 @@ Sürüm sayfasında **İncelemeye Ekle** → **Gönder**. İnceleme genelde 24-4
 | 2.3.3 Ekran görüntüleri gerçek uygulamayı göstermeli | Görüntüler oyundan çekildi; çerçeve ve başlık ekli. |
 | 4.2 Minimum işlevsellik (web sarmalayıcı uyarısı) | Oyun tamamen yerel ve çevrimdışı; widget'lar, dokunsal geri bildirim ve App Group gibi yerel özellikler var. Web sitesi göstermiyor. |
 | 5.1.1 Gizlilik politikası | `docs/privacy.html` |
-| 5.1.2 Veri kullanımı | Veri toplanmaz; Privacy Manifest uyumlu. |
+| 5.1.2 Veri kullanımı | Oyun veri toplamaz; reklam kitinin topladıkları gizlilik etiketinde ve politikada yazıyor. |
 | 3.1.1 Uygulama içi satın alma | Dijital ürünler yalnızca StoreKit ile satılıyor; dış ödeme bağlantısı yok; "Satın alımları geri yükle" düğmesi Ayarlar ve Mağaza'da var. |
 | 1.5 Geliştirici iletişim bilgisi | Destek sayfası ve Hakkında ekranında e-posta var. |

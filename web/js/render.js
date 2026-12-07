@@ -1,6 +1,14 @@
 /* Little Horizon — isometric canvas renderer */
 (function () {
   const LH = (window.LH = window.LH || {});
+  // a negative radius throws and stops the rest of the frame; clamp it so one odd shape can never blank the map
+  (function () {
+    const C = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+    if (!C || C.__lhSafe) return; C.__lhSafe = true;
+    const ell = C.ellipse, arc = C.arc;
+    C.ellipse = function (x, y, rx, ry, r, a0, a1, ccw) { return ell.call(this, x, y, rx > 0 ? rx : 0, ry > 0 ? ry : 0, r, a0, a1, ccw); };
+    C.arc = function (x, y, rad, a0, a1, ccw) { return arc.call(this, x, y, rad > 0 ? rad : 0, a0, a1, ccw); };
+  })();
   const HW = 32, HH = 16, RX = 45.25, RY = 22.63;
   const Wd = () => LH.world;
   let cv, ctx, W = 0, H = 0, dpr = 1;
@@ -1876,7 +1884,7 @@
       }
       case 'ripple': {
         const [x, y] = P(p.u, p.v, 0);
-        const k = (T * 0.5 + BID * 0.37 + p.u) % 1;
+        const k = (((T * 0.5 + BID * 0.37 + p.u) % 1) + 1) % 1;
         ctx.strokeStyle = `rgba(255,255,255,${0.5 * (1 - k)})`; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.ellipse(OX + x, OY + y, (p.r || 0.3) * RX * (0.5 + k), (p.r || 0.3) * RY * (0.5 + k), 0, 0, 7); ctx.stroke();
         return;
@@ -5081,7 +5089,7 @@
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
     if (left < 20) ctx.globalAlpha = Math.max(0.2, left / 20);
     // glow ring on the ground
-    const pulse = (T * 0.8 + f.x * 0.1) % 1;
+    const pulse = (((T * 0.8 + f.x * 0.1) % 1) + 1) % 1; // f.x can be negative: keep it in 0..1
     ctx.strokeStyle = `rgba(255,236,170,${0.8 * (1 - pulse)})`; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.ellipse(0, 0, 6 + pulse * 10, (6 + pulse * 10) * 0.5, 0, 0, 7); ctx.stroke();
     ctx.fillStyle = 'rgba(40,45,40,0.18)'; ctx.beginPath(); ctx.ellipse(0, 0, 7, 3.2, 0, 0, 7); ctx.fill();

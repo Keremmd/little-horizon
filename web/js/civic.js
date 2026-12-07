@@ -201,7 +201,7 @@
       ${res.win ? `<ul class="elx-gain"><li>${K().coin}<span>+${short(res.gold)} ${tr() ? 'altın kutlama bütçesi' : 'gold for the celebration'}</span></li><li>${ic('up')}<span>${tr() ? `${TERM} gün boyunca tüm gelir +%5` : `All income +5% for ${TERM} days`}</span></li></ul>`
         : `<ul class="elx-gain bad"><li>${ic('lock')}<span>${tr() ? `${TERM} gün kilitli: ${lockNames.join(', ')}` : `Locked for ${TERM} days: ${lockNames.join(', ')}`}</span></li><li>${ic('info')}<span>${tr() ? 'Mutluluğu ve güveni artırırsan bir sonraki seçimi kazanabilirsin.' : 'Raise happiness and trust to win the next one.'}</span></li></ul>`}
       <button class="btn primary big" data-ok>${tr() ? 'Tamam' : 'OK'}</button></div>`);
-    requestAnimationFrame(() => el.querySelector('.ev-bar').classList.add('go'));
+    requestAnimationFrame(() => { const bar = el.querySelector('.ev-bar'); if (bar) bar.classList.add('go'); }); // another dialog may have taken its place this frame
     K().sfx(res.win ? 'stage' : 'error'); K().haptic(res.win ? 'heavy' : 'medium');
     el.querySelector('[data-ok]').onclick = () => { el.hidden = true; K().sfx('tap'); UI.refreshHUD(); };
   }

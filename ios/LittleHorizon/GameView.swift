@@ -5,6 +5,9 @@ import StoreKit
 #if canImport(GoogleMobileAds)
 import GoogleMobileAds
 #endif
+#if canImport(UserMessagingPlatform)
+import UserMessagingPlatform
+#endif
 #if canImport(WidgetKit)
 import WidgetKit
 #endif
@@ -154,6 +157,8 @@ final class GameBridge: NSObject, WKScriptMessageHandler {
             Task { @MainActor in RewardedAds.shared.load() }
         case "ads.show":
             Task { @MainActor in RewardedAds.shared.show() }
+        case "ads.privacy":
+            Task { @MainActor in RewardedAds.shared.privacyOptions() }
         case "haptic":
             switch body["style"] as? String ?? "light" {
             case "medium": medium.impactOccurred()
@@ -166,9 +171,25 @@ final class GameBridge: NSObject, WKScriptMessageHandler {
         }
     }
 
+    /// Leaving the app: ask the page to save, and keep the app awake a moment so the file is written
+    /// before iOS suspends it.
     func flushSave() {
-        webView?.evaluateJavaScript("window.LH && LH.game && LH.game.save && LH.game.save(); window.LH && LH.widgetSnap && LH.widgetSnap();", completionHandler: nil)
+        var task = UIBackgroundTaskIdentifier.invalid
+        task = UIApplication.shared.beginBackgroundTask(withName: "save") {
+            UIApplication.shared.endBackgroundTask(task); task = .invalid
+        }
+        webView?.evaluateJavaScript("window.LH && LH.game && LH.game.save && LH.game.save(); window.LH && LH.widgetSnap && LH.widgetSnap();") { [weak self] _, _ in
+            // give the save message a moment to arrive, wait for the write queue, then let iOS suspend
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                self?.io.async {
+                    DispatchQueue.main.async { if task != .invalid { UIApplication.shared.endBackgroundTask(task); task = .invalid } }
+                }
+            }
+        }
     }
+
+    /// Waits until every queued save has been written.
+    func drainWrites() { io.sync {} }
 
     /// littlehorizon://daily, ://goal, ://economy, ://memories or ://city from a widget tap.
     /// The game keeps the link until a city is open; retry while the page is still loading.
@@ -306,6 +327,11 @@ final class RewardedAds: NSObject {
         if loading || unitID.isEmpty { if unitID.isEmpty { state("fail") }; return }
         loading = true
         Task {
+            // Google's consent form first, where the law asks for one (EEA, UK, Switzerland); elsewhere it is skipped
+            await gatherConsent()
+            #if canImport(UserMessagingPlatform)
+            if !ConsentInformation.shared.canRequestAds { loading = false; state("fail"); return }
+            #endif
             if !started { started = true; _ = await MobileAds.shared.start() }
             do {
                 let next = try await RewardedAd.load(with: unitID, request: Request())
@@ -330,6 +356,30 @@ final class RewardedAds: NSObject {
         ad.present(from: root) { [weak self] in self?.earned = true }
         #else
         done(false)
+        #endif
+    }
+
+    private var consentDone = false
+    private func gatherConsent() async {
+        #if canImport(UserMessagingPlatform)
+        if consentDone { return }
+        consentDone = true
+        let info = ConsentInformation.shared
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            info.requestConsentInfoUpdate(with: RequestParameters()) { _ in c.resume() }
+        }
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            ConsentForm.loadAndPresentIfRequired(from: topController()) { _ in c.resume() }
+        }
+        // the page shows "Ad privacy options" in Settings only where a way back to the form is required
+        call("LH.ads.onPrivacy", info.privacyOptionsRequirementStatus == .required)
+        #endif
+    }
+
+    /// Settings › Ad privacy options: the consent form again, so the choice can be changed.
+    func privacyOptions() {
+        #if canImport(UserMessagingPlatform)
+        ConsentForm.presentPrivacyOptionsForm(from: topController()) { _ in }
         #endif
     }
 
@@ -382,14 +432,25 @@ private func jsLiteral(_ value: Any) -> String? {
     return s
 }
 
-struct GameView: UIViewRepresentable {
-    func makeUIView(context: Context) -> WKWebView {
-        let config = WKWebViewConfiguration()
-        config.mediaTypesRequiringUserActionForPlayback = []
-        config.allowsInlineMediaPlayback = true
+/// Reloads the page if iOS stops the web content process (memory pressure, long time in the background).
+/// Without this the screen stays blank. The saves on disk are read again first, so the page never starts
+/// from the saves it was first opened with.
+final class WebKeeper: NSObject, WKNavigationDelegate {
+    static let shared = WebKeeper()
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        GameBridge.shared.drainWrites()
+        let content = webView.configuration.userContentController
+        content.removeAllUserScripts()
+        content.addUserScript(GameView.bootScript())
+        if let index = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web") {
+            webView.loadFileURL(index, allowingReadAccessTo: index.deletingLastPathComponent())
+        }
+    }
+}
 
-        let content = WKUserContentController()
-        content.add(WeakHandler(GameBridge.shared), name: "lh")
+struct GameView: UIViewRepresentable {
+    /// Saves, meta and the version, handed to the page before its scripts run.
+    static func bootScript() -> WKUserScript {
         var boot = "window.__LH_NATIVE__ = true;"
         let info = Bundle.main.infoDictionary ?? [:]
         let version = "\(info["CFBundleShortVersionString"] as? String ?? "1.0") (\(info["CFBundleVersion"] as? String ?? "1"))"
@@ -398,7 +459,17 @@ struct GameView: UIViewRepresentable {
         if let lit = jsLiteral(saves) { boot += "window.__LH_SAVES__ = \(lit);" }
         if let main = saves["main"], let lit = jsLiteral(main) { boot += "window.__LH_SAVE__ = \(lit);" }
         if let meta = GameBridge.shared.loadMeta(), let lit = jsLiteral(meta) { boot += "window.__LH_META__ = \(lit);" }
-        content.addUserScript(WKUserScript(source: boot, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        return WKUserScript(source: boot, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+    }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.mediaTypesRequiringUserActionForPlayback = []
+        config.allowsInlineMediaPlayback = true
+
+        let content = WKUserContentController()
+        content.add(WeakHandler(GameBridge.shared), name: "lh")
+        content.addUserScript(GameView.bootScript())
         config.userContentController = content
 
         let web = WKWebView(frame: .zero, configuration: config)
@@ -411,6 +482,7 @@ struct GameView: UIViewRepresentable {
         #if DEBUG
         if #available(iOS 16.4, *) { web.isInspectable = true }
         #endif
+        web.navigationDelegate = WebKeeper.shared
         GameBridge.shared.webView = web
 
         if let index = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web") {
