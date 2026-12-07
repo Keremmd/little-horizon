@@ -214,17 +214,16 @@
     R().sparkle(f.x, f.y, 1);
     R().floater(f.x, f.y, '+' + fmt(r.gold), '#4a6f53');
     if (r.letter) letterCard(r.letter, r.gold);
-    else toast(`${r.kd.e} ${L(r.kd.name)} · ${coin}+${fmt(r.gold)}`, 'good', 2600);
+    else toast(`${r.kd.e} ${L(r.kd.name)} · ${coin}+${fmt(r.gold)}`, 'good', 2600, { group: 'find', gold: r.gold, name: L(r.kd.name), e: r.kd.e });
     refreshHUD();
   }
   function letterCard(letter, gold) {
     const el = document.createElement('div');
     el.className = 'event letter';
     el.innerHTML = `<h4>🍾 ${t('letter')}</h4><p>${L(letter)}</p><div class="row"><span class="lg">${coin}+${fmt(gold)}</span><button class="btn" data-a="ok">${t('close')}</button></div>`;
-    $('#toasts').appendChild(el);
+    notify(el, { ms: 9000, pri: 1 });
     const kill = () => { el.classList.add('out'); setTimeout(() => el.remove(), 320); };
     el.addEventListener('click', kill);
-    setTimeout(kill, 9000);
   }
 
   const UI = (LH.ui = { mode: 'idle', def: null, cat: 'homes', sheet: null, moving: null });
@@ -250,14 +249,145 @@
   UI.applyText = applyText;
 
   // ---------- toasts ---------------------------------------------------------------
-  function toast(html, kind, ms) {
+  // One notification at a time (design canvas section 15, item 2). Toasts and the event, letter and streak cards
+  // wait in one line under the clock. Dots under the one on screen show how many wait, and a thin bar shows how
+  // long it stays. Alike ones are merged into one ("Finds · +120 ×3"). Urgent ones (red: a fire, the treasury in
+  // the red) and the answer to a tap jump the line; the one they push aside comes back after them.
+  const NQ = { items: [], cur: null, seq: 0, tap: 0 };
+  ['pointerup', 'keydown'].forEach((ev) => document.addEventListener(ev, () => (NQ.tap = performance.now()), true));
+  const nqPick = () => NQ.items.reduce((b, it) => (!b || it.pri > b.pri || (it.pri === b.pri && it.seq < b.seq) ? it : b), null);
+  function nqDots() {
+    const box = $('#toasts'); let d = $('#nqDots');
+    if (!d) { d = document.createElement('div'); d.id = 'nqDots'; d.setAttribute('aria-hidden', 'true'); }
+    if (d.parentNode !== box) box.appendChild(d);
+    const n = NQ.cur ? NQ.items.length : 0;
+    d.hidden = !n;
+    if (n) d.innerHTML = '<i class="on"></i>' + '<i></i>'.repeat(Math.min(n, 4)) + (n > 4 ? `<b>+${n - 4}</b>` : '');
+  }
+  function nqBar(it, ms) {
+    let b = it.el.querySelector(':scope > .nqbar'); if (b) b.remove();
+    if (!ms) return;
+    it.el.insertAdjacentHTML('beforeend', `<i class="nqbar"><b style="animation-duration:${ms}ms"></b></i>`);
+  }
+  // fresh: it has just come up (or grown); otherwise only shorten it when others are waiting
+  function nqTime(it, fresh) {
+    if (NQ.cur !== it) return;
+    const wait = NQ.items.length;
+    if (!fresh) {
+      if (it.sticky) { if (wait && !it.timer) it.timer = setTimeout(() => { if (NQ.cur === it && NQ.items.length) nqPark(it, true); }, 10000); return; }
+      if (!wait || it.end - performance.now() <= 2400) return;
+      it.ms = 2400; fresh = true;
+    }
+    clearTimeout(it.timer); it.timer = 0;
+    if (it.sticky) {
+      // a card that waits for an answer steps aside after a while when others wait, and comes back after them
+      nqBar(it, 0);
+      if (wait) it.timer = setTimeout(() => { if (NQ.cur === it && NQ.items.length) nqPark(it, true); }, 10000);
+      return;
+    }
+    const ms = wait ? Math.max(1500, Math.min(it.ms, 2400)) : it.ms;
+    it.end = performance.now() + ms;
+    nqBar(it, ms);
+    it.timer = setTimeout(() => nqKill(it), ms);
+  }
+  function nqKill(it) {
+    clearTimeout(it.timer);
+    if (it.out) return; it.out = true;
+    it.el.classList.add('out');
+    setTimeout(() => it.el.remove(), 320);
+  }
+  // pushed aside by an urgent one it comes back first; stepping aside for the others (back) it goes to the end
+  function nqPark(it, back) {
+    clearTimeout(it.timer); it.timer = 0; nqBar(it, 0);
+    // an offer nobody answered: it steps aside once and is let go the second time (ignoring it is a "no")
+    if (back && it.parked) { nqKill(it); return; }
+    if (back) { it.pri = 0; it.seq = ++NQ.seq; it.parked = 1; }
+    it.el.classList.add('nqwait'); it.el.classList.remove('nqin');
+    NQ.cur = null; NQ.items.push(it); nqPump();
+  }
+  function nqPump() {
     const box = $('#toasts');
-    const old = $$('.toast', box); while (old.length > 1) old.shift().remove();
+    if (NQ.cur && !box.contains(NQ.cur.el)) NQ.cur = null;
+    if (NQ.cur && !NQ.cur.out) {
+      const top = nqPick();
+      if (top && top.pri >= 2 && top.pri > NQ.cur.pri) nqPark(NQ.cur);
+    }
+    if (!NQ.cur || NQ.cur.out) {
+      if (!NQ.cur) {
+        const it = nqPick();
+        if (it) {
+          NQ.items.splice(NQ.items.indexOf(it), 1); NQ.cur = it;
+          it.el.classList.remove('nqwait'); void it.el.offsetWidth; it.el.classList.add('nqin');
+          if (it.onShow) { const f = it.onShow; it.onShow = null; f(); }
+          nqTime(it, true);
+        }
+      }
+    } else nqTime(NQ.cur);
+    nqDots();
+  }
+  // removed by anyone (a tap, its own close button, a timer): the next one comes up
+  let nqObs = null;
+  function nqWatch() {
+    if (nqObs) return; const box = $('#toasts'); if (!box) return;
+    nqObs = new MutationObserver(() => {
+      NQ.items = NQ.items.filter((it) => box.contains(it.el));
+      if (NQ.cur && !box.contains(NQ.cur.el)) { clearTimeout(NQ.cur.timer); NQ.cur = null; nqPump(); } else nqDots();
+    });
+    nqObs.observe(box, { childList: true });
+  }
+  // put an element in the line: { ms, pri, sticky, onShow }
+  function notify(el, o) {
+    o = o || {}; nqWatch();
+    const it = { el, ms: o.ms || 2400, pri: o.pri || 0, sticky: !!o.sticky, onShow: o.onShow, seq: ++NQ.seq, n: 1 };
+    el.classList.add('nqwait');
+    el._nq = it;
+    // a new offer replaces older ones still waiting in the line
+    if (it.sticky) NQ.items.filter((x) => x.sticky).forEach((x) => x.el.remove());
+    $('#toasts').appendChild(el);
+    NQ.items.push(it); nqPump();
+    return el;
+  }
+  UI.notify = notify;
+  // the "+N" gold of a toast, when it has exactly one
+  const plusRe = /\+\s*(\d[\d.,]*)/g;
+  const plusOf = (html) => { const m = html.replace(/<[^>]*>/g, ' ').match(plusRe); return m && m.length === 1 ? +m[0].replace(/[^\d]/g, '') : null; };
+  const nqNames = (g) => { const u = [...new Set(g.names.filter(Boolean))]; return esc(u.slice(0, 3).join(', ')) + (u.length > 3 ? '…' : ''); };
+  const MERGE = {
+    find: (g) => `${g.e} <span class="nqt"><span>${LH.lang === 'tr' ? 'Buluntular' : 'Finds'} · ${coin}+${fmt(g.gold)}</span><small>${nqNames(g)}</small></span>`,
+    built: (g) => `${ic('check')} <span class="nqt"><span>${LH.lang === 'tr' ? `${g.n} yapı tamamlandı` : `${g.n} buildings finished`}</span><small>${nqNames(g)}</small></span>`,
+  };
+  function toast(html, kind, ms, o) {
+    o = o || {};
+    const box = $('#toasts'); nqWatch();
+    const fb = performance.now() - NQ.tap < 700; // the answer to a tap shows at once
+    const key = o.group ? 'g:' + o.group : (kind || '') + '|' + html.replace(/\d[\d.,]*/g, '#');
+    // alike to one on screen or in the line: merge into it
+    const same = [NQ.cur, ...NQ.items].find((it) => it && !it.out && it.key === key && it.el.classList.contains('toast'));
+    if (same && !o.noMerge) {
+      same.n++;
+      const g = same.g;
+      if (o.group) { g.gold += o.gold || 0; g.names.push(o.name || ''); g.n = same.n; same.el.innerHTML = MERGE[o.group](g); }
+      else {
+        const add = plusOf(html);
+        if (add != null && same.sum != null) { same.sum += add; let last = null; same.html.replace(plusRe, (m) => (last = m)); same.el.innerHTML = last ? same.html.split(last).join('+' + fmt(same.sum)) : same.html; }
+        else same.el.innerHTML = same.html;
+      }
+      same.el.insertAdjacentHTML('beforeend', `<em class="nqx">×${same.n}</em>`);
+      hydrateIcons(same.el);
+      same.ms = Math.max(same.ms, ms || 2400);
+      if (NQ.cur === same) nqTime(same, true); else nqDots();
+      return same.el;
+    }
     const el = document.createElement('div');
     el.className = 'toast ' + (kind || '');
     el.innerHTML = html;
-    box.appendChild(el);
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, ms || 2400);
+    const pri = fb ? 3 : /\bbad\b/.test(kind || '') ? 2 : 0;
+    notify(el, { ms: ms || 2400, pri });
+    const it = el._nq; it.key = key; it.html = html; it.sum = plusOf(html);
+    if (o.group) it.g = { gold: o.gold || 0, names: [o.name || ''], e: o.e || '', n: 1 };
+    // a long line (the game left running): the oldest plain ones are dropped
+    const plain = NQ.items.filter((x) => !x.sticky && x.pri < 2);
+    if (plain.length > 12) plain.sort((a, b) => a.seq - b.seq).slice(0, plain.length - 12).forEach((x) => x.el.remove());
     return el;
   }
   UI.toast = toast;
@@ -306,7 +436,6 @@
     else if (UI.sheet) closeSheet(true);
   };
   function eventCard(ev, info) {
-    const box = $('#toasts');
     const el = document.createElement('div');
     el.className = 'event';
     let btns = '';
@@ -314,7 +443,8 @@
     else if (info.opts) btns = `<div class="row opts">${ev.opts.map((o, i) => { const g = G().optGold(o); return `<button class="btn ${i ? 'primary' : ''}" data-o="${i}"><span>${L(o.label)}</span>${g ? `<small>${g > 0 ? '+' : '−'}${coin}${fmt(Math.abs(g))}</small>` : ''}</button>`; }).join('')}</div>`;
     else if (ev.fix) btns = `<div class="row"><button class="btn" data-a="ok">${t('close')}</button><button class="btn dark" data-a="fix">${t('fixFor', { n: fmt(ev.fix) })}</button></div>`;
     el.innerHTML = `<h4>${ic('star')} ${L(ev.title)}</h4><p>${L(ev.text)}</p>${btns}`;
-    box.appendChild(el);
+    const ask = !!(info.choice || info.opts);
+    notify(el, { ms: ev.fix ? 9000 : 5500, pri: 1, sticky: ask });
     const kill = () => { el.classList.add('out'); setTimeout(() => el.remove(), 320); };
     el.addEventListener('click', (e) => {
       const a = e.target.closest('[data-a]');
@@ -333,7 +463,6 @@
       if (a.dataset.a === 'fix') { if (G().fixEvent(ev.id)) { sfx('coin'); toast(t('done'), 'good'); } else { sfx('error'); toast(t('tooPoor'), 'bad'); } }
       kill(); refreshHUD();
     });
-    if (!info.choice && !info.opts) setTimeout(kill, ev.fix ? 9000 : 5500);
   }
 
   // ---------- HUD -------------------------------------------------------------------
@@ -1766,14 +1895,13 @@
     el.innerHTML = `<div class="l2top"><span class="l2fl">🔥</span><div><h4>${t('streak', { n: d.streak })}</h4><p>${t('newDay')}</p></div><button class="l2x" data-a="later" aria-label="${t('close')}">${icon('close')}</button></div>
       <div class="l2days">${days}</div>
       <button class="btn primary l2get" data-a="get">${t('loginReward')} · ${coin}+${fmt(d.login)}</button>`;
-    $('#toasts').appendChild(el);
+    notify(el, { ms: 12000, pri: 1 });
     const kill = () => { el.classList.add('out'); setTimeout(() => el.remove(), 320); };
     el.addEventListener('click', (e) => {
       const a = e.target.closest('[data-a]'); if (!a) return;
       if (a.dataset.a === 'get') { const g = G().claimLogin(); if (g) { sfx('coin'); haptic('medium'); toast(`${coin} +${fmt(g)}`, 'good', 1600); } }
       kill(); refreshHUD();
     });
-    setTimeout(kill, 12000);
   }
 
   // ---------- bus line drafting --------------------------------------------------------------------------
@@ -1944,7 +2072,7 @@
       if (!m.priceTip && G().costOf(d) > d.cost) { m.priceTip = 1; G().saveMeta(); setTimeout(() => toast(`↑ ${t('priceTip')}`, '', 4200), 900); }
     });
     G().on('plot', () => { });
-    G().on('finished', (b) => { const d = LH.DEFS[b.id]; sfx('upgrade'); haptic('medium'); toast(`${ic('check')} ${t('builtDone', { b: L(d.name) })}`, 'good', 2600); hydrateIcons($('#toasts')); });
+    G().on('finished', (b) => { const d = LH.DEFS[b.id]; sfx('upgrade'); haptic('medium'); toast(`${ic('check')} ${t('builtDone', { b: L(d.name) })}`, 'good', 2600, { group: 'built', name: L(d.name) }); hydrateIcons($('#toasts')); });
     G().on('request', ({ tpl, h, gold }) => { sfx('coin'); haptic('light'); R().floater(h.x, h.y, '+' + fmt(gold), '#4a6f53'); toast(`${tpl.e} ${t('reqDone')} · ${coin}+${fmt(gold)}`, 'good', 2400); });
     G().on('research', (x) => { sfx('mission'); haptic('medium'); toast(`${ic('key')} ${t('researchDone', { r: L(x.name) })}`, 'good', 3200); hydrateIcons($('#toasts')); });
     G().on('fire', () => { sfx('event'); haptic('medium'); toast(`🔥 ${t('fire')}`, 'bad', 2600); });

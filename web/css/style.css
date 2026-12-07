@@ -2028,3 +2028,22 @@ body.night10 #qb14 .qs em, body.night10 #qb14 .qtray p { color: #dfe2ea; }
 .card .th .inv14 { position: absolute; left: 6px; bottom: 6px; display: flex; align-items: center; gap: 2px; font: 800 10.5px/1 var(--sans); color: #fff; background: #3c78be; border-radius: 7px; padding: 3px 5px; }
 .card .th .inv14 .ic { width: 10px; height: 10px; }
 .card .th:has(.inv14) { position: relative; }
+
+/* ---------- round 15: one notification at a time, the rest wait under it as dots ---------- */
+#toasts > .nqwait { display: none !important; }
+#toasts > .toast, #toasts > .event { position: relative; }
+#toasts > * { order: 0; }
+#nqDots { order: 2; display: flex; gap: 4px; align-items: center; justify-content: center; margin-top: -1px; padding: 4px 7px; border-radius: 9px; background: rgba(255, 253, 248, .82); box-shadow: 0 2px 8px rgba(40, 45, 35, .12); }
+#nqDots[hidden] { display: none; }
+#nqDots i { width: 6px; height: 6px; border-radius: 3px; background: #cfc9bb; }
+#nqDots i.on { width: 16px; background: var(--ink); }
+#nqDots b { font: 800 10px/1 var(--sans); color: var(--muted); margin-left: 2px; }
+.nqbar { position: absolute; left: 14px; right: 14px; bottom: 3px; height: 2px; border-radius: 1px; background: rgba(43, 45, 42, .08); overflow: hidden; pointer-events: none; }
+.nqbar b { display: block; height: 100%; width: 100%; background: currentColor; opacity: .28; transform-origin: left; animation: nqbar linear forwards; }
+.toast.good .nqbar b { background: var(--green); opacity: .55; }
+.toast.bad .nqbar b { background: var(--red); opacity: .55; }
+@keyframes nqbar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.toast .nqx { font: 800 11px/1 var(--sans); font-style: normal; color: #fff; background: var(--ink); border-radius: 7px; padding: 4px 6px; margin-left: 4px; flex: none; }
+.toast .nqt { display: flex; flex-direction: column; min-width: 0; }
+.toast .nqt small { font-weight: 600; font-size: 11.5px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+@media (prefers-reduced-motion: reduce) { .nqbar b { animation: none; transform: scaleX(.5); } }
