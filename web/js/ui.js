@@ -366,11 +366,12 @@
     if (same && !o.noMerge) {
       same.n++;
       const g = same.g;
-      if (o.group) { g.gold += o.gold || 0; g.names.push(o.name || ''); g.n = same.n; same.el.innerHTML = MERGE[o.group](g); }
+      if (o.group && MERGE[o.group]) { g.gold += o.gold || 0; g.names.push(o.name || ''); g.n = same.n; same.el.innerHTML = MERGE[o.group](g); }
       else {
-        const add = plusOf(html);
-        if (add != null && same.sum != null) { same.sum += add; let last = null; same.html.replace(plusRe, (m) => (last = m)); same.el.innerHTML = last ? same.html.split(last).join('+' + fmt(same.sum)) : same.html; }
-        else same.el.innerHTML = same.html;
+        // the newest text (a level-up says the latest level), with the gold of all of them added up
+        const add = plusOf(html); same.html = html;
+        if (add != null && same.sum != null) { same.sum += add; let last = null; html.replace(plusRe, (m) => (last = m)); same.el.innerHTML = last ? html.split(last).join('+' + fmt(same.sum)) : html; }
+        else same.el.innerHTML = html;
       }
       same.el.insertAdjacentHTML('beforeend', `<em class="nqx">×${same.n}</em>`);
       hydrateIcons(same.el);
@@ -384,7 +385,7 @@
     const pri = fb ? 3 : /\bbad\b/.test(kind || '') ? 2 : 0;
     notify(el, { ms: ms || 2400, pri });
     const it = el._nq; it.key = key; it.html = html; it.sum = plusOf(html);
-    if (o.group) it.g = { gold: o.gold || 0, names: [o.name || ''], e: o.e || '', n: 1 };
+    if (o.group && MERGE[o.group]) it.g = { gold: o.gold || 0, names: [o.name || ''], e: o.e || '', n: 1 };
     // a long line (the game left running): the oldest plain ones are dropped
     const plain = NQ.items.filter((x) => !x.sticky && x.pri < 2);
     if (plain.length > 12) plain.sort((a, b) => a.seq - b.seq).slice(0, plain.length - 12).forEach((x) => x.el.remove());
@@ -2081,7 +2082,7 @@
     G().on('weather', (k) => { const w = LH.WEATHER[k]; if (!w || k === 'clear' || k === 'cloudy') return; toast(`${w.e} ${t('wxStart', { w: L(w.name) })}${w.tip ? `<br><small>${L(w.tip)}</small>` : ''}`, '', 3400); refreshHUD(); });
     G().on('scenarioWon', (sc) => { sfx('stage'); haptic('heavy'); celebrate(L(sc.name), [], t('scenarioWon')); });
     G().on('story', (ch) => setTimeout(() => UI.storyDialog(ch), 500));
-    G().on('level', (l, gold) => { sfx('coin'); haptic('light'); toast(`🏅 <b>${t('levelUp', { n: l })}</b> ${coin}+${fmt(gold)}${l % 5 === 0 ? `<br><small>${t('perkInc', { n: Math.round((G().levelPerks(l).inc - 1) * 100) })}</small>` : ''}`, 'good', 3000); refreshHUD(); });
+    G().on('level', (l, gold) => { sfx('coin'); haptic('light'); toast(`🏅 <b>${t('levelUp', { n: l })}</b> ${coin}+${fmt(gold)}${l % 5 === 0 ? `<br><small>${t('perkInc', { n: Math.round((G().levelPerks(l).inc - 1) * 100) })}</small>` : ''}`, 'good', 3000, { group: 'level' }); refreshHUD(); });
     G().on('festival', () => { sfx('stage'); haptic('heavy'); if (R().fireworkVolley) R().fireworkVolley(6); toast(`🎉 ${t('festivalOn')}`, 'good', 3200); refreshHUD(); });
     G().on('set', (sd, si) => { sfx('mission'); haptic('medium'); R().sparkle(Math.floor(si.x), Math.floor(si.y), 1); toast(`${sd.e} ${t('newSet', { s: L(sd.name) })} · ${L(sd.desc)}`, 'good', 4200); });
     G().on('day', (d, mk) => { if (mk && S().blist.some((b) => LH.DEFS[b.id].proc)) toast(`📈 ${t('marketToast', { g: goodName(mk.good), m: mk.mult })}`, '', 3200); });
