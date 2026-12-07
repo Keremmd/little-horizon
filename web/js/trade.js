@@ -130,8 +130,8 @@
     for (let i = 0; i < len; i++) {
       const rx = x + dx * i, ry = y + dy * i;
       const rb = G.at(rx, ry); if (rb && rb.id === 'avenue') green++;
-      const kb = G.subAt && G.subAt(rx, ry); // a lamp or a bench on the street's own pavement counts too
-      if (kb && !(kb.bt > 0)) { if (LAMPS.has(kb.id)) lamps++; else if (kb.id === 'bench') benches++; }
+      for (const kb of [G.subAt && G.subAt(rx, ry), G.sub2At && G.sub2At(rx, ry)]) // a lamp and a bench on the street's own pavement count too
+        if (kb && !(kb.bt > 0)) { if (LAMPS.has(kb.id)) lamps++; else if (kb.id === 'bench') benches++; }
       for (const s of [-1, 1]) {
         const tx = rx + dy * s, ty = ry + dx * s, b = G.at(tx, ty);
         if (b) {

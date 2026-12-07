@@ -2533,11 +2533,18 @@
     if (!host || host === b || !G.kerbHost(host.id)) return null;
     const ghost = R.ghost && b.uid === 7;
     if (!ghost && !b.sub) return null;
+    // a lamp and a bench side by side: the second one (sub 2, or a ghost joining one) stands on the first one's kerb
+    const s1 = G.subAt(b.x, b.y), s2 = G.sub2At && G.sub2At(b.x, b.y);
+    const second = ghost ? !!(s1 && G.kerbItem(s1.id)) : b.sub === 2;
+    const first = s1 && s1 !== b && second ? roadKerb(s1) : null;
     const fs = G.kerbSides(b.x, b.y);
     // a road built next to it later can take its kerb: then it moves to a kerb that is still free
-    const side = (b.ks && fs.includes(b.ks) ? b.ks : ghost ? G.kerbPick(b.x, b.y, null) : fs[0] || b.ks) || 'v+';
+    const side = first ? first.side : (b.ks && fs.includes(b.ks) ? b.ks : ghost ? G.kerbPick(b.x, b.y, null) : fs[0] || b.ks) || 'v+';
     let du = side === 'u+' ? KERB_RD : side === 'u-' ? -KERB_RD : 0, dv = side === 'v+' ? KERB_RD : side === 'v-' ? -KERB_RD : 0;
-    if (host.id === 'avenue') { if (side[0] === 'u') dv += 0.26; else du += 0.26; } // the avenue's tree stands mid-kerb: beside it
+    // along the kerb: alone in the middle, a pair 0.2 apart each way; on an avenue clear of its mid-kerb tree
+    const pairOf = second ? 2 : !ghost && s2 ? 1 : 0;
+    const al = host.id === 'avenue' ? (pairOf === 1 ? -0.26 : 0.26) : pairOf === 1 ? -0.2 : pairOf === 2 ? 0.2 : 0;
+    if (side[0] === 'u') dv += al; else du += al;
     return { side, du, dv, dir: OPP[side] };
   }
   R.roadKerb = roadKerb;
@@ -2569,7 +2576,12 @@
   }
   R.roadStopSide = stopSide;
   R.pickPair = function (a, c, sx, sy) {
-    if (LH.DEFS[a.id].road) return c; // a lamp or a bench on a street: the street has nothing to show
+    if (LH.DEFS[a.id].road) { // a lamp or a bench on a street: the street has nothing to show; of two, the nearer
+      const c2 = LH.game.sub2At && LH.game.sub2At(a.x, a.y);
+      if (!c2) return c;
+      const dk = (b) => { const k = roadKerb(b); if (!k) return 1e9; const [x, y] = R.tileToScreen(a.x + 0.5 + k.du, a.y + 0.5 + k.dv, 6); return Math.hypot(x - sx, y - sy); };
+      return dk(c2) < dk(c) ? c2 : c;
+    }
     const side = kerbSide(a.x, a.y), d = (b) => { const [du, dv] = kerbOff(side, pairShift(b)); const [x, y] = R.tileToScreen(a.x + 0.5 + du, a.y + 0.5 + dv, 6); return Math.hypot(x - sx, y - sy); };
     return d(c) < d(a) ? c : a;
   };

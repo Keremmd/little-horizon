@@ -930,7 +930,7 @@
     if (UI.mode === 'grid') return UI.gridPaint(x, y, first);
     if (UI.mode === 'bulldoze') {
       let b = G().at(x, y);
-      const kb = b && LH.DEFS[b.id].road && G().subAt(x, y);
+      const kb = b && LH.DEFS[b.id].road && (G().sub2At(x, y) || G().subAt(x, y));
       if (kb && G().kerbItem(kb.id)) b = kb; // a lamp or a bench on the pavement goes first, the street stays
       if (b) {
         const d = LH.DEFS[b.id];

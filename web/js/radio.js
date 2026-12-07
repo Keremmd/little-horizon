@@ -33,7 +33,9 @@
     UI.infoHooks.push((b) => {
       const st = LH.state; if (!st || !G.subAt) return '';
       const host = G.at(b.x, b.y), sub = G.subAt(b.x, b.y);
-      const other = b === host ? sub : b === sub ? host : null;
+      const sub2 = G.sub2At ? G.sub2At(b.x, b.y) : null;
+      let other = b === host ? sub : b === sub ? host : null;
+      if (sub2 && (b === sub || b === sub2)) other = b === sub ? sub2 : sub; // a lamp and a bench on a street's pavement
       if (!other) return '';
       return `<button class="about-row pair-row" data-pair="${other.uid}"><img alt="" src="${LH.render.thumb(other.id, other.lv || 0)}"><span><small>${t('pairOther')}</small><b>${L(LH.DEFS[other.id].name)}</b></span><i class="chev">›</i></button>`;
     });

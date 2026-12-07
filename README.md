@@ -82,7 +82,7 @@ There are no timers to chase, and the game never needs the internet. Ads appear 
 - Wet asphalt and puddles after rain, autumn leaves at the kerb.
 - Waterfront buildings: the Yalı, Fisher's Hut, Seaside Café and Small Shipyard (one more ship for voyages).
 - A bench and a street lamp can share one tile and stand side by side (`G.pairable`, `st.subAt` in game.js).
-- A bench or a street lamp can also stand on a street's pavement (road, avenue, cobble, traffic lights): it is the road tile's sub, on the kerb nearest to the tap (`G.kerbPick`, saved as `b.ks`), drawn by `roadKerb` in render.js. One per street tile, none on a junction with no free kerb; the bulldozer takes it before the street, and removing the street takes it too. It counts for beautiful streets.
+- A bench or a street lamp can also stand on a street's pavement (road, avenue, cobble, traffic lights): it is the road tile's sub, on the kerb nearest to the tap (`G.kerbPick`, saved as `b.ks`), drawn by `roadKerb` in render.js. One per street tile, or a lamp and a bench side by side on the same kerb (the second is sub 2, `st.sub2At` / `G.sub2At`); none on a junction with no free kerb; the bulldozer takes it before the street, and removing the street takes it too. It counts for beautiful streets.
 - Bridges are painted in a straight line (the drag keeps the first axis, `paintTo` in main.js); bends and junctions on a bridge join their neighbours with sloped arms.
 - Parking lots next to each other join into one lot with a low fence on the outer sides; sides that touch a road stay open as the way in.
 - Radio Station (Services): music and news for the homes around it; homes ask for one ("We can't watch TV at home…").
