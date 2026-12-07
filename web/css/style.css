@@ -1610,7 +1610,8 @@ body.ttl-skip .ttl-story, body.ttl-skip .ttl-skiphint, body.ttl-skip .ttl-dawn, 
 .ttl-tilt.top { top: 0; height: 40vh; -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent); }
 .ttl-tilt.bot { bottom: 0; height: 38vh; -webkit-mask-image: linear-gradient(transparent, #000 62%); mask-image: linear-gradient(transparent, #000 62%); }
 .ttl-vig { inset: 0; z-index: 29; background: radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 58%, rgba(60,36,14,.26)); }
-body.ttl.menu canvas#game { filter: saturate(1.14) contrast(1.04); }
+/* no CSS filter on the map canvas: on a cold start iOS drew the filtered canvas at a low resolution (a soft, pale
+   title screen until the app went to the background and came back) */
 .ttl-place { left: 50%; top: 55vh; z-index: 31; display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px 7px 9px; border-radius: 20px; background: rgba(255,255,255,.86); box-shadow: 0 6px 18px rgba(40,30,20,.16); font-size: 13px; font-weight: 700; color: #33402f; white-space: nowrap; opacity: 0; transform: translate(-50%, 8px); transition: opacity .5s, transform .5s; }
 .ttl-place.on { opacity: 1; transform: translate(-50%, 0); }
 .ttl-place i { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: #4a6f53; color: #fff; align-items: center; justify-content: center; }

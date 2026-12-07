@@ -136,6 +136,11 @@
   // ---------- lifecycle -----------------------------------------------------------
   window.addEventListener('resize', () => R.resize());
   window.addEventListener('pageshow', () => R.resize());
+  // A fresh canvas a moment after start too, as on the way back from the background below: on a cold start iOS
+  // can set the canvas up before the web view knows the screen's sharpness, and the map stayed soft until the
+  // app was sent to the background and brought back.
+  // R.refresh: done at the start of the next frame, right before it is drawn, so there is no blank frame.
+  [700, 2000, 5000].forEach((ms) => setTimeout(() => R.refresh(), ms));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { G.save(); LH.audio.suspend(); }
     else { LH.audio.resume(); R.resize(); } // a fresh canvas on the way back: iOS may have dropped or shrunk the old one

@@ -4096,7 +4096,7 @@
     T += dt;
     const st = LH.state;
     if (!st || !ctx) return;
-    if (cv === mainCv && (!W || !cv.width || cv.width !== Math.round(W * dpr) || W !== window.innerWidth || H !== window.innerHeight || dpr !== wantDpr())) R.resize(); // also heals a canvas left at 0×0 or at the wrong sharpness
+    if (cv === mainCv && (R._fresh || !W || !cv.width || cv.width !== Math.round(W * dpr) || W !== window.innerWidth || H !== window.innerHeight || dpr !== wantDpr())) R.resize(); // also heals a canvas left at 0×0 or at the wrong sharpness
     // the title screen may drive the camera and the hour itself (title.js)
     if (R.menuMode) { if (R.menuCam) R.menuCam(cam, dt, T); else menuOrbit(st, dt); } else menuC = null;
     const hour = R.menuMode && R.menuHour != null ? R.menuHour : (st.time / 60) % 24;
@@ -5324,11 +5324,12 @@
     // iOS can report a 0×0 window for a moment (coming back from the background): keep the last good size then
     const iw = window.innerWidth, ih = window.innerHeight;
     if (!(iw > 0 && ih > 0)) return;
-    dpr = wantDpr();
+    dpr = wantDpr(); R._fresh = false;
     W = iw; H = ih;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
   };
+  R.refresh = () => { R._fresh = true; }; // a fresh canvas at the start of the next frame (main.js)
   R.size = () => [W, H];
   R.screenToWorld = (sx, sy) => [cam.x + (sx - W / 2) / cam.z, cam.y + (sy - H / 2) / cam.z];
   R.screenToTileF = function (sx, sy) {
