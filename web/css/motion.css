@@ -1,0 +1,48 @@
+/* ============================================================================
+   Motion trial (animasyon denemesi). Loaded after style.css, only in the trial copy.
+   Timing plan:
+     tap press ........ 70ms ease-out, release on a spring (~320ms), scale from the finger
+     sheet in ......... 360ms expo-out; contents follow 60ms later, 45ms apart, 10px travel
+     sheet out ........ 240ms ease-in (two thirds of the way in)
+     sheet drag ....... follows the finger; on release the flick speed decides close or spring back
+     toast in / out ... 300ms spring / 180ms ease-in with a 3px blur
+     goal text ........ new goal rises 8px out of a 3px blur, 260ms
+     building lands ... 130ms drop of 14px, squash, settle on a spring, dust (render.js)
+   ========================================================================== */
+:root {
+  --m-in: cubic-bezier(.16, 1, .3, 1);
+  --m-out: cubic-bezier(.5, 0, .9, .4);
+  --m-spring: cubic-bezier(.34, 1.4, .64, 1); /* replaced in JS by a real spring curve where linear() works */
+}
+
+/* ---------- sheet: in slower than out ---------- */
+#sheet { transition: transform .24s var(--m-out); }
+body.sheet-open #sheet { transition: transform .36s var(--m-in); }
+#scrim { transition: opacity .2s linear; }
+body.sheet-open #scrim { transition: opacity .3s linear; }
+#sheet.m-drag { transition: none !important; }
+#sheet .grab { position: relative; }
+#sheet .grab::after { content: ""; position: absolute; left: -40px; right: -40px; top: -12px; bottom: -14px; } /* a bigger handle for the thumb */
+
+/* ---------- tap: answers at once, from where the finger is ---------- */
+.m-pr { transition: scale .32s var(--m-spring); }
+.m-pr.m-down { scale: var(--m-s, .96); transition: scale .07s ease-out; }
+/* the old press effects would add up with the new one */
+#fab:active, .card:active, .gd-card:active, .elx-off:active, #qb14 .qbtn:active { transform: none; }
+
+/* ---------- toasts ---------- */
+.toast { animation: m-tin .3s var(--m-spring); }
+.toast.out { animation: m-tout .18s var(--m-out) forwards; }
+@keyframes m-tin { from { opacity: 0; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes m-tout { to { opacity: 0; transform: translateY(-4px) scale(.985); filter: blur(3px); } }
+
+/* ---------- goal card: a small win ---------- */
+#goalCard .gline { display: block; will-change: transform; }
+#goalCard.m-win { animation: m-win .5s var(--m-spring); }
+@keyframes m-win { 0% { transform: none; } 35% { transform: translateY(-4px) scale(1.03); } 100% { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .m-pr.m-down { scale: 1; opacity: .7; }
+  .m-pr { transition: opacity .15s !important; }
+  #goalCard.m-win { animation: none; }
+}

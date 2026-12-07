@@ -2703,12 +2703,22 @@
     let zs = 1;
     if (b.born) {
       const age = (performance.now() - b.born) / 650;
-      if (age < 1) {
+      if (age < 1 && LH.motion2 && !R.menuMode) {
+        // motion trial: a short drop (130ms), then it squashes and settles on a spring, dust where it lands
+        const t = age, d0 = 0.2;
+        if (LH.reduceMotion && LH.reduceMotion()) zs = 1;
+        else if (t < d0) { const k = t / d0; OY -= (1 - k * k) * 14; zs = 1.04; }
+        else {
+          const u = (t - d0) / (1 - d0); zs = 1 - 0.1 * Math.exp(-5 * u) * Math.cos(u * 11);
+          if (!b._pf) { b._pf = 1; const d = LH.DEFS[b.id]; if (d && !d.road && d.cat !== 'roads' && d.cat !== 'nature' && d.cat !== 'decor') R.puff(b.x, b.y, Math.min(2, d.size || 1)); }
+        }
+      }
+      else if (age < 1) {
         const t = age; zs = Math.max(0.02, 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2));
         // title-screen reveal (title.js): buildings drop in from the sky and kick up dust when they land
         if (R.menuMode && R.reveal) { OY -= Math.pow(Math.max(0, 1 - t * 1.7), 2) * 110; if (t > 0.55 && !b._pf) { b._pf = 1; const d = LH.DEFS[b.id]; if (d.size > 1 || d.cat !== 'decor') R.puff(b.x, b.y, d.size); } }
       }
-      else b.born = 0;
+      else { b.born = 0; b._pf = 0; }
     }
     const building = b.bt > 0;
     if (building) zs = Math.max(0.07, 1 - b.bt / (b.btT || b.bt));
