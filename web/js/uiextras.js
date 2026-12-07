@@ -62,7 +62,7 @@
     if (b && b.warn) {
       const st = body.querySelector('.status.bad'); if (!st) return;
       const m = { power: ['utilities', tr() ? 'Santral kur' : 'Build power'], water: ['utilities', tr() ? 'Su kur' : 'Build water'], road: ['roads', tr() ? 'Yol yap' : 'Build road'] }[b.warn];
-      if (m) { st.classList.add('fix'); st.insertAdjacentHTML('beforeend', `<button class="fixb" data-fix="${m[0]}">${ic('wrench')}${m[1]}</button>`); st.querySelector('[data-fix]').onclick = (e) => { e.stopPropagation(); UI.cat = m[0]; UI.openSheet('build'); }; }
+      if (m) { st.classList.add('fix'); st.insertAdjacentHTML('beforeend', `<button class="fixb" data-fix="${m[0]}">${ic('wrench')}${m[1]}</button>`); st.querySelector('[data-fix]').onclick = (e) => { e.stopPropagation(); UI.fix16 = { b, kind: b.warn, t: performance.now() }; UI.cat = m[0]; UI.openSheet('build'); }; }
     }
   });
   // build categories get icons

@@ -49,7 +49,9 @@
     const kinds = ['power', 'water', 'road'].filter((k) => n[k]);
     const icon = { power: 'bolt', water: 'drop', road: 'road' };
     const what = tr() ? { power: 'enerji', water: 'su', road: 'yol' } : { power: 'power', water: 'water', road: 'a road' };
-    const label = tr() ? `${kinds.map((k) => what[k]).join(' ya da ')} bekliyor` : `waiting for ${kinds.map((k) => what[k]).join(' or ')}`;
+    // short, so it is never cut: how many buildings wait (and for what, when it is only one thing)
+    const one = kinds.length === 1 ? kinds[0] : null;
+    const label = tr() ? `${tot} yapı ${one ? what[one] + ' ' : ''}bekliyor` : one ? `${tot} need ${what[one]}` : `${tot} waiting`;
     pin.innerHTML = `${kinds.map((k) => `<span class="k ${k}">${ic(icon[k])}<b>${n[k]}</b></span>`).join('')}<span class="lb">${label}</span><button type="button" class="fix">${tr() ? 'Çöz' : 'Fix'}${ic('chev')}</button>`;
     K.hydrateIcons(pin);
   }

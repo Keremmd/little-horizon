@@ -2047,3 +2047,40 @@ body.night10 #qb14 .qs em, body.night10 #qb14 .qtray p { color: #dfe2ea; }
 .toast .nqt { display: flex; flex-direction: column; min-width: 0; }
 .toast .nqt small { font-weight: 600; font-size: 11.5px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
 @media (prefers-reduced-motion: reduce) { .nqbar b { animation: none; transform: scaleX(.5); } }
+
+/* ---------- round 16: launch cards in the line, notifications on an open sheet's edge, "Go" on notifications ---------- */
+#toasts > .nqghost { display: none !important; }
+#toasts:has(> .nqghost:not(.nqwait)) > #nqDots { display: none; }
+#toasts.onsheet { position: fixed; left: 0; right: 0; top: var(--nqTop, 60%); margin: 0; transform: translateY(calc(-100% - 8px)); z-index: 25; }
+#toasts.onsheet > .toast { box-shadow: 0 6px 20px rgba(40, 45, 35, .22); }
+#toasts.onsheet > #nqDots { display: none; }
+.toast.tap16 { pointer-events: auto; cursor: pointer; }
+.toast .go16 { margin-left: 4px; height: 24px; padding: 0 6px 0 9px; border-radius: 8px; background: var(--ink); color: #fff; font: 750 11.5px/24px var(--sans); display: inline-flex; align-items: center; gap: 1px; flex: none; }
+.toast.bad .go16 { background: var(--red); }
+.toast .go16 .ic { width: 12px; height: 12px; }
+.event.wb16 .top { display: flex; align-items: center; gap: 10px; }
+.event.wb16 .mo { width: 40px; height: 40px; border-radius: 13px; background: #e4e8f3; display: grid; place-items: center; font-size: 20px; flex: none; }
+.event.wb16 h4 { margin: 0; font: 600 17px/1.2 var(--serif, Georgia, serif); }
+.event.wb16 p { margin: 2px 0 0; font: 600 12px/1.3 var(--sans); color: var(--muted); }
+.event.wb16 .big { margin: 10px 0; display: flex; align-items: center; gap: 6px; font: 800 26px/1 var(--sans); }
+.event.wb16 .big .coin { width: 20px; height: 20px; }
+.event.wb16 .btn { width: 100%; }
+/* the goal's name takes two lines when it needs them */
+#goalCard .gline { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.15; }
+#goalCard { height: auto; min-height: 46px; padding-top: 5px; padding-bottom: 5px; }
+/* collect all (Goals), where you are in the build strip, the fix pill while placing */
+.all16 { margin: 0 0 14px; display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 18px; background: #fbefcf; border: 1px solid rgba(181, 137, 44, .3); }
+.all16 .gi { font-size: 26px; flex: none; }
+.all16 .tx { flex: 1; min-width: 0; } .all16 b { display: block; font: 800 15px/1.2 var(--sans); } .all16 small { display: block; font: 600 11.5px/1.3 var(--sans); color: #7a6c4e; margin-top: 2px; }
+.all16 button { height: 40px; padding: 0 14px; border-radius: 13px; background: var(--green); color: #fff; font: 800 13px/40px var(--sans); display: flex; align-items: center; gap: 4px; white-space: nowrap; flex: none; }
+.all16 button .coin { width: 13px; height: 13px; }
+.cnt16 { display: flex; justify-content: space-between; align-items: center; margin: 2px 4px 8px; font: 700 12px/1 var(--sans); color: var(--muted); }
+.cnt16 b { color: var(--ink); }
+.fade16:not(.end16) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+#sheetBody .chips { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+#fix16 { position: fixed; left: 50%; transform: translateX(-50%); z-index: 15; display: flex; gap: 9px; align-items: center; background: rgba(255, 253, 248, .98); border: 1px solid rgba(43, 45, 42, .08); box-shadow: 0 6px 18px rgba(40, 45, 35, .16); border-radius: 15px; padding: 8px 14px 8px 9px; width: max-content; max-width: calc(100vw - 28px); pointer-events: none; }
+#fix16[hidden] { display: none; }
+#fix16 .k { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; flex: none; background: #fbefcf; color: #c08a1e; }
+#fix16 .k.water { background: #e2eef8; color: #3c78be; } #fix16 .k.road { background: #ebe8e1; color: var(--ink2); }
+#fix16 .k .ic { width: 16px; height: 16px; }
+#fix16 b { display: block; font: 750 13px/1.2 var(--sans); } #fix16 small { display: block; font: 600 11px/1.25 var(--sans); color: var(--muted); margin-top: 1px; }

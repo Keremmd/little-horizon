@@ -14,6 +14,7 @@
   body.b9 #nav .bar > button span { font-size: 11px; }
   .b9n { position: absolute; top: 5px; left: calc(50% + 5px); min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--gold); color: #3b2f12; font: 800 10.5px/18px Inter, system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px var(--paper); z-index: 1; }
   .b9n[hidden] { display: none; }
+  .b9n:empty { min-width: 10px; width: 10px; height: 10px; padding: 0; top: 7px; left: calc(50% + 8px); }
   body.b9 #fab { box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px rgba(74,111,83,.18), 0 10px 22px rgba(52,80,60,.36); background: radial-gradient(circle at 35% 30%, #6a9274, var(--green) 62%); transition: transform .2s var(--ease), background .35s, box-shadow .35s; }
   #fab .b9alt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .25s; }
   #fab > .ic:first-child { transition: opacity .25s; }
@@ -62,7 +63,7 @@
     requestAnimationFrame(tick);
     if (!LH.state || body.classList.contains('menu')) return;
     const s = forSale(), z = R.cam.z, m = z < 0.47;
-    const badge = landBtn.querySelector('.b9n'); badge.hidden = !s.n; if (badge.textContent !== String(s.n)) badge.textContent = s.n;
+    const badge = landBtn.querySelector('.b9n'), dot = !!LH.ui.landNew16; if (badge.hidden === dot) badge.hidden = !dot; if (badge.textContent) badge.textContent = '';
     if (m !== mapOn) { mapOn = m; body.classList.toggle('b9map', m); }
     const lab = m ? (tr() ? 'Arazi al' : 'Buy land') : (tr() ? 'İnşa' : 'Build');
     if (label.textContent !== lab) label.textContent = lab;
