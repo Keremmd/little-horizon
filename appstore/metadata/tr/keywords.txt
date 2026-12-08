@@ -1,1 +1,1 @@
-kasaba,izometrik,simülasyon,inşa,belediye,ada,mevsim,rahatlatıcı,internetsiz,strateji,widget
+city,builder,simülasyon,izometrik,belediye,ada,mevsim,rahatlatıcı,strateji,köy,metropol,oyunlar,bina

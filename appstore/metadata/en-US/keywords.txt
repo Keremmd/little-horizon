@@ -1,1 +1,1 @@
-isometric,simulation,building,mayor,island,village,seasons,relaxing,cozy,strategy,tycoon,widget
+sim,simulator,games,tycoon,village,mayor,isometric,island,cozy,relaxing,strategy,metropolis,seasons

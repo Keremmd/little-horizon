@@ -1,1 +1,1 @@
-A calm, offline town builder
+Offline Town Building Game
