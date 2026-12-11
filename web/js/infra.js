@@ -103,16 +103,26 @@
     return Math.min(5, n);
   };
   // bags by the homes when rubbish is left lying around; the mound on each landfill
+  // The list from prevExtra can be a cached one (a home's seasonal dressing, life.js): it is never changed in place.
+  // Adding the bags to it once per frame made it grow by two boxes every frame for as long as rubbish lay around,
+  // and the game slowed down to a crawl after a few minutes. The bags and the list with the bags are cached instead.
   const prevExtra = R.extraParts;
+  const bagsBy = new Map(), withBags = new WeakMap();
   R.extraParts = function (b, def) {
-    let out = prevExtra ? prevExtra(b, def) : null;
+    const out = prevExtra ? prevExtra(b, def) : null;
     const st = S();
     if (b.id === 'landfill') {
       const f = infra.fill(b).k;
-      (out = out || []).push(P('xheap', { u: 1.08, v: 1.12, r: 0.62, f }));
-    } else if (def.cat === 'homes' && st && st.x && st.x.trash && st.x.trash.u > 0.05 && LH.world.hash(b.uid, 5, 9) < st.x.trash.u * 1.2) {
+      return (out || []).concat([P('xheap', { u: 1.08, v: 1.12, r: 0.62, f })]);
+    }
+    if (def.cat === 'homes' && st && st.x && st.x.trash && st.x.trash.u > 0.05 && LH.world.hash(b.uid, 5, 9) < st.x.trash.u * 1.2) {
       const s = def.size;
-      (out = out || []).push(box(s - 0.24, s - 0.2, 0.08, 0.07, 3, '#3a3f44', fr('#4a5056')), box(s - 0.14, s - 0.17, 0.07, 0.06, 2.6, '#454b50', fr('#555b60')));
+      let bags = bagsBy.get(s);
+      if (!bags) bagsBy.set(s, (bags = [box(s - 0.24, s - 0.2, 0.08, 0.07, 3, '#3a3f44', fr('#4a5056')), box(s - 0.14, s - 0.17, 0.07, 0.06, 2.6, '#454b50', fr('#555b60'))]));
+      if (!out) return bags;
+      let w = withBags.get(out);
+      if (!w) withBags.set(out, (w = out.concat(bags)));
+      return w;
     }
     return out;
   };
